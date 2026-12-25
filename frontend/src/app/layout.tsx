@@ -22,6 +22,11 @@ export const metadata: Metadata = {
     template: "%s | Med-Predict",
   },
   description: "Symptom checker and patient dashboard for Med-Predict.",
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    shortcut: ["/icon.svg"],
+    apple: ["/apple-icon.svg"],
+  },
 };
 
 export default function RootLayout({
