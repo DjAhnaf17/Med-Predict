@@ -1,4 +1,8 @@
+"use client";
+
+import { useEffect, useRef } from "react";
 import Link from "next/link";
+import { animate } from "animejs";
 
 interface BrandLogoProps {
   href?: string;
@@ -6,6 +10,31 @@ interface BrandLogoProps {
 }
 
 export function BrandLogo({ href = "/login", size = "md" }: BrandLogoProps) {
+  const pulseRef = useRef<SVGPathElement | null>(null);
+
+  useEffect(() => {
+    const path = pulseRef.current;
+    if (!path) return;
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    if (prefersReduced) return;
+
+    const length = path.getTotalLength();
+    path.style.strokeDasharray = `${length}`;
+    path.style.strokeDashoffset = `${length}`;
+
+    const anim = animate(path, {
+      strokeDashoffset: [length, 0],
+      duration: 950,
+      ease: "outCubic",
+    });
+
+    return () => {
+      anim.pause();
+    };
+  }, []);
+
   const iconBox =
     size === "sm"
       ? "h-9 w-9 rounded-xl"
@@ -37,6 +66,7 @@ export function BrandLogo({ href = "/login", size = "md" }: BrandLogoProps) {
             strokeLinejoin="round"
           />
           <path
+            ref={pulseRef}
             d="M6.5 16H11.5L13.8 11.5L16.5 20.5L18.8 14L20.6 16H25.5"
             stroke="#FFFFFF"
             strokeWidth="2.1"

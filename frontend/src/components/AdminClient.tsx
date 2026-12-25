@@ -24,6 +24,8 @@ import {
   X,
 } from "lucide-react";
 import { LogoutButton } from "./LogoutButton";
+import { AnimatedNumber } from "./motion/AnimatedNumber";
+import { MotionReveal } from "./motion/MotionReveal";
 
 export interface AdminPatient {
   id: string;
@@ -578,7 +580,12 @@ export function AdminClient({
           )}
 
           {/* KPI Strip */}
-          <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <MotionReveal
+            staggerSelector=".admin-kpi"
+            y={12}
+            duration={0.45}
+            className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
+          >
             {[
               { label: "Total Patients", value: patients.length, icon: Users },
               { label: "Total Reports", value: reports.length, icon: FileText },
@@ -595,7 +602,7 @@ export function AdminClient({
             ].map(({ label, value, icon: Icon }) => (
               <article
                 key={label}
-                className="med-card-tint flex items-center gap-3.5 rounded-2xl p-4"
+                className="admin-kpi med-card-tint med-hover-lift flex items-center gap-3.5 rounded-2xl p-4"
               >
                 <div className="med-icon-ring flex h-12 w-12 shrink-0 items-center justify-center rounded-full">
                   <Icon className="h-5 w-5" />
@@ -604,11 +611,13 @@ export function AdminClient({
                   <p className="truncate text-[11px] font-medium text-[#4a5d79]">
                     {label}
                   </p>
-                  <p className="text-xl font-bold text-[#0f2544]">{value}</p>
+                  <p className="text-xl font-bold text-[#0f2544]">
+                    <AnimatedNumber value={value} />
+                  </p>
                 </div>
               </article>
             ))}
-          </section>
+          </MotionReveal>
 
           {/* Analytics Bar Chart */}
           {activeTab === "overview" && topConditionsChart.length > 0 && (
@@ -977,7 +986,10 @@ export function AdminClient({
 
       {/* Edit Patient Modal */}
       {editingPatient && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2544]/40 p-4 backdrop-blur-[2px]">
+        <div
+          data-lenis-prevent
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2544]/40 p-4 backdrop-blur-[2px]"
+        >
           <form
             onSubmit={savePatient}
             className="med-shell w-full max-w-lg space-y-4 rounded-2xl p-6"
@@ -1105,7 +1117,10 @@ export function AdminClient({
 
       {/* Edit Report Modal */}
       {editingReport && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2544]/40 p-4 backdrop-blur-[2px]">
+        <div
+          data-lenis-prevent
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2544]/40 p-4 backdrop-blur-[2px]"
+        >
           <form
             onSubmit={saveReport}
             className="med-shell w-full max-w-lg space-y-4 rounded-2xl p-6"

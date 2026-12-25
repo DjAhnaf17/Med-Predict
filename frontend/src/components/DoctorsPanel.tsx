@@ -17,6 +17,7 @@ import {
   Star,
 } from "lucide-react";
 import { BookSlotModal } from "./BookSlotModal";
+import { MotionReveal } from "./motion/MotionReveal";
 
 const ChennaiMap = dynamic(
   () => import("./ChennaiMap").then((m) => m.ChennaiMap),
@@ -241,11 +242,17 @@ export function DoctorsPanel({readOnly = false}: {readOnly?: boolean}) {
           No matching specialists found.
         </p>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <MotionReveal
+          staggerSelector=".doctor-card"
+          y={12}
+          duration={0.45}
+          scroll
+          className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
+        >
           {filtered.map((doc) => (
             <article
               key={doc.id}
-              className="med-card-soft flex flex-col justify-between gap-4 rounded-2xl p-5 transition hover:border-[#bfd2f7] hover:shadow-md hover:shadow-[#1246c8]/10"
+              className="doctor-card med-card-soft med-hover-lift flex flex-col justify-between gap-4 rounded-2xl p-5 hover:border-[#bfd2f7]"
             >
               <div>
                 <div className="flex items-start gap-3.5">
@@ -339,7 +346,7 @@ export function DoctorsPanel({readOnly = false}: {readOnly?: boolean}) {
               </div>
             </article>
           ))}
-        </div>
+        </MotionReveal>
       )}
 
       {bookingDoctor && (

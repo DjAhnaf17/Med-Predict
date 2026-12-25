@@ -71,7 +71,10 @@ export function ChennaiMap({ doctors }: { doctors: DemoDoctor[] }) {
   }, [doctors]);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#dce5f7] bg-white shadow-sm">
+    <div
+      data-lenis-prevent
+      className="overflow-hidden rounded-2xl border border-[#dce5f7] bg-white shadow-sm"
+    >
       <div
         ref={containerRef}
         className="h-[440px] w-full"

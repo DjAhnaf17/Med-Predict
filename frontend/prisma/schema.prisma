@@ -1,14 +1,14 @@
 // Prisma schema for Med-Predict User & Patient Data
-// Using SQLite for zero-friction local development.
-// Switch provider to "postgresql" and update DATABASE_URL for production.
+// Configured for PostgreSQL (Supabase / Neon) for Vercel production & cloud sync.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model User {

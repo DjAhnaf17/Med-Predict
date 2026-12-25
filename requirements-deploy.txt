@@ -1,0 +1,19 @@
+# Lean Linux deployment requirements for FastAPI backend (Render / Railway)
+# Excludes Apple Silicon MLX packages (mlx-lm) and frontend/UI tools.
+fastapi
+uvicorn
+pydantic
+python-dotenv
+xgboost
+scikit-learn
+joblib
+pandas
+numpy
+chromadb
+rank-bm25
+pypdf
+sse-starlette
+langgraph
+langchain
+langchain-google-genai
+huggingface-hub

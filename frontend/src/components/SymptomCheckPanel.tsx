@@ -327,7 +327,10 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
               No matching symptoms found.
             </p>
           ) : (
-            <div className="flex max-h-56 flex-wrap gap-1.5 overflow-y-auto pr-1">
+            <div
+              data-lenis-prevent
+              className="flex max-h-56 flex-wrap gap-1.5 overflow-y-auto pr-1"
+            >
               {filteredSymptoms.map((symptom) => {
                 const isSelected = selectedSymptoms.includes(symptom);
                 return (

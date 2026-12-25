@@ -28,6 +28,8 @@ import { BookingsPanel } from "./BookingsPanel";
 import { Appointments, type Visit } from "./Appointments";
 import { DoctorsPanel } from "./DoctorsPanel";
 import { LogoutButton } from "./LogoutButton";
+import { AnimatedNumber } from "./motion/AnimatedNumber";
+import { MotionReveal } from "./motion/MotionReveal";
 import { ProfilePanel } from "./ProfilePanel";
 import {
   SymptomCheckPanel,
@@ -625,12 +627,14 @@ export function DashboardClient({
             </section>
           ) : (
             <>
-              {/* Row 1: 3 KPI Cards */}
-              <section
-                aria-label="Account summary"
+              {/* Row 1: 3 KPI Cards with GSAP stagger & Anime.js count-up */}
+              <MotionReveal
+                staggerSelector=".dash-kpi"
+                y={12}
+                duration={0.48}
                 className="grid grid-cols-1 gap-4 sm:grid-cols-3"
               >
-                <article className="med-card-tint flex items-center gap-4 rounded-2xl p-5 transition hover:shadow-md hover:shadow-[#1246c8]/8">
+                <article className="dash-kpi med-card-tint med-hover-lift flex items-center gap-4 rounded-2xl p-5">
                   <div className="med-icon-ring flex h-16 w-16 shrink-0 items-center justify-center rounded-full">
                     <Stethoscope className="h-7 w-7" aria-hidden="true" />
                   </div>
@@ -639,7 +643,10 @@ export function DashboardClient({
                       {doctor ? "Pending Requests" : "Total Checks"}
                     </p>
                     <p className="mt-0.5 text-2xl font-bold tracking-tight text-[#0f2544]">
-                      {String(doctor ? pending : totalChecks).padStart(2, "0")}
+                      <AnimatedNumber
+                        value={doctor ? pending : totalChecks}
+                        pad={2}
+                      />
                     </p>
                     <p className="mt-0.5 text-[11px] text-[#6c7d96]">
                       {doctor ? "Awaiting review" : "Till Today"}
@@ -647,7 +654,7 @@ export function DashboardClient({
                   </div>
                 </article>
 
-                <article className="med-card-tint flex items-center gap-4 rounded-2xl p-5 transition hover:shadow-md hover:shadow-[#1246c8]/8">
+                <article className="dash-kpi med-card-tint med-hover-lift flex items-center gap-4 rounded-2xl p-5">
                   <div className="med-icon-ring flex h-16 w-16 shrink-0 items-center justify-center rounded-full">
                     <UserRoundCheck className="h-7 w-7" aria-hidden="true" />
                   </div>
@@ -656,7 +663,11 @@ export function DashboardClient({
                       {doctor ? "Accepted Visits" : "Profile Complete"}
                     </p>
                     <p className="mt-0.5 text-2xl font-bold tracking-tight text-[#0f2544]">
-                      {doctor ? String(accepted).padStart(2, "0") : profilePercent + "%"}
+                      {doctor ? (
+                        <AnimatedNumber value={accepted} pad={2} />
+                      ) : (
+                        <AnimatedNumber value={profilePercent} suffix="%" />
+                      )}
                     </p>
                     <p className="mt-0.5 text-[11px] text-[#6c7d96]">
                       {todayShort}
@@ -664,7 +675,7 @@ export function DashboardClient({
                   </div>
                 </article>
 
-                <article className="med-card-tint flex items-center gap-4 rounded-2xl p-5 transition hover:shadow-md hover:shadow-[#1246c8]/8">
+                <article className="dash-kpi med-card-tint med-hover-lift flex items-center gap-4 rounded-2xl p-5">
                   <div className="med-icon-ring flex h-16 w-16 shrink-0 items-center justify-center rounded-full">
                     <Clock className="h-7 w-7" aria-hidden="true" />
                   </div>
@@ -673,17 +684,21 @@ export function DashboardClient({
                       {doctor ? "Completed Visits" : "Saved Conditions"}
                     </p>
                     <p className="mt-0.5 text-2xl font-bold tracking-tight text-[#0f2544]">
-                      {String(doctor ? completed : conditions.length + allergies.length).padStart(
-                        2,
-                        "0"
-                      )}
+                      <AnimatedNumber
+                        value={
+                          doctor
+                            ? completed
+                            : conditions.length + allergies.length
+                        }
+                        pad={2}
+                      />
                     </p>
                     <p className="mt-0.5 text-[11px] text-[#6c7d96]">
                       {todayShort}
                     </p>
                   </div>
                 </article>
-              </section>
+              </MotionReveal>
 
               {/* Row 2: Main Summary Grid */}
               <section className="med-card-soft rounded-2xl p-4 sm:p-5">

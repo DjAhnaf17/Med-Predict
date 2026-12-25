@@ -14,7 +14,12 @@ function safeParse<T>(raw: string | null | undefined, fallback: T): T {
   }
 }
 
-async function PrintableReportContent({ id }: { id: string }) {
+async function PrintableReportContent({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
@@ -213,12 +218,11 @@ async function PrintableReportContent({ id }: { id: string }) {
   );
 }
 
-export default async function PrintReportPage({
+export default function PrintReportPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await params;
   return (
     <Suspense
       fallback={
@@ -227,7 +231,7 @@ export default async function PrintReportPage({
         </div>
       }
     >
-      <PrintableReportContent id={id} />
+      <PrintableReportContent params={params} />
     </Suspense>
   );
 }

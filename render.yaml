@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: med-predict-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements-deploy.txt && if [ ! -f models/xgb_disease_model.joblib ]; then python backend/ml/train_model.py; fi
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: MODEL_FAST
+        value: gemini-2.5-flash
+      - key: MODEL_REASONING
+        value: gemini-2.5-pro

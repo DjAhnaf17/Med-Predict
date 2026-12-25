@@ -17,9 +17,28 @@
 html,
 body {
   min-height: 100%;
+  overflow-x: clip;
   background-color: #dce6fa;
   color: #0f2544;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+/* Smooth GPU-composited hover helper */
+.med-hover-lift {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease;
+  will-change: transform;
+}
+.med-hover-lift:hover {
+  transform: translate3d(0, -2px, 0);
+}
+
+/* Lenis smooth-scroll hygiene */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
 }
 
 /* Soft periwinkle clinical backdrop inspired by clean medical dashboard systems */

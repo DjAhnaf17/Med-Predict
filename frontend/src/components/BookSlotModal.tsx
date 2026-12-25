@@ -71,7 +71,10 @@ export function BookSlotModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2544]/40 p-4 backdrop-blur-[2px]">
+    <div
+      data-lenis-prevent
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2544]/40 p-4 backdrop-blur-[2px]"
+    >
       <div className="med-shell w-full max-w-md rounded-2xl p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
