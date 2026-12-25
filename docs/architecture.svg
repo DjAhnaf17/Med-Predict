@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1400 876" width="1400" height="876" role="img" aria-labelledby="title desc">
+  <title id="title">Med-Predict local architecture</title>
+  <desc id="desc">The Next.js dashboard uses Prisma and SQLite for accounts and visits. FastAPI handles two routes. Symptom Check runs screening, XGBoost and guideline retrieval. AI Chat uses LangGraph, the classifier, MiniLM and MedGemma to select and verify a CSV excerpt.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#101f3b"/><stop offset="1" stop-color="#081224"/></linearGradient>
+    <pattern id="grid" width="80" height="40" patternUnits="userSpaceOnUse">
+      <path d="M0 0L80 40M80 0L0 40" stroke="#637fa7" stroke-opacity=".105"/>
+    </pattern>
+    <linearGradient id="glass" x2=".8" y2="1"><stop stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <marker id="arrow" orient="auto" markerWidth="9" markerHeight="9" refX="7" refY="4.5"><path fill="#a2bddc" d="M0 1L8 4.5 0 8Z"/></marker>
+    <g id="tile" stroke-linejoin="round">
+      <path d="M-79 26 0-13 79 26 0 65Z" fill="#030a16" opacity=".65"/>
+      <path d="M-72 9 0 45 72 9V21L0 57-72 21Z" fill="currentColor" opacity=".32"/>
+      <path d="M-72 9 0-27 72 9 0 45Z" fill="#152943" stroke="currentColor"/>
+      <path d="M-72-5 0 31 72-5V8L0 44-72 8Z" fill="currentColor"/>
+      <path d="M0 31 72-5V8L0 44Z" fill="#081f3c" opacity=".43"/>
+      <path d="M-72-5 0-41 72-5 0 31Z" fill="currentColor"/>
+      <path d="M-72-5 0-41 72-5 0 31Z" fill="url(#glass)" stroke="#fff" stroke-opacity=".55"/>
+      <path d="M-56 8l14 7" stroke="white" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g id="db" stroke="#102a46" stroke-width="3" fill="currentColor">
+      <path d="M-26-39V-8a26 11 0 0 0 52 0V-39"/>
+      <path d="M-26-24a26 11 0 0 0 52 0" fill="none"/>
+      <ellipse cy="-39" rx="26" ry="11" fill="#e6f6ff"/>
+    </g>
+    <g id="file" stroke="#183152" stroke-width="3" stroke-linejoin="round">
+      <path d="M-18-5V-49L9-56 21-47V-12Z" fill="#eff8ff"/>
+      <path d="M9-56V-44L21-47M-9-32 11-37M-9-23 6-27" fill="none"/>
+    </g>
+    <g id="graph" stroke="#102843" stroke-width="4" fill="white">
+      <path d="M-26-6 0-38 26-6Z" fill="none"/>
+      <circle cy="-38" r="8"/><circle cx="-26" cy="-6" r="8"/><circle cx="26" cy="-6" r="8"/>
+    </g>
+    <g id="bars" stroke="#17314b" stroke-width="3" fill="#f5fffa">
+      <path d="M-27-7v-16l12 6v16ZM-6-3v-32l12 6V3ZM15-10v-44l12 6v44Z"/>
+    </g>
+    <g id="screen" stroke="#132b48" stroke-width="3" stroke-linejoin="round">
+      <path d="M-34-51 34-39V4L-34-8Z" fill="#eff7ff"/>
+      <path d="M-34-40 34-28M-23-24l11 2 6-8 8 19 6-9 14 3" fill="none"/>
+    </g>
+    <g id="check" fill="none" stroke="#142b49" stroke-width="5"><circle cy="-23" r="24" fill="#f4fffc"/><path d="M-12-23l9 9 16-18"/></g>
+    <style>
+      text{font-family:Arial,Helvetica,sans-serif;fill:#f1f6ff;text-anchor:middle;font-weight:700;font-size:26px}
+      .sub{font-size:20px;font-weight:400;fill:#b9cce4}
+      .lane{font-family:monospace;font-size:18px;letter-spacing:2px;text-anchor:start}
+      .link{fill:none;stroke:#a2bddc;stroke-width:3;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1400" height="876" rx="28" fill="url(#bg)"/>
+  <rect width="1400" height="876" rx="28" fill="url(#grid)"/>
+  <path d="M35 312H1365M35 586H1365" stroke="#344b6c"/>
+  <text x="46" y="54" class="lane" style="fill:#93bbff">01 / APPLICATION</text>
+  <text x="106" y="357" class="lane" style="fill:#62e5c6">02 / SYMPTOM CHECK</text>
+  <text x="106" y="631" class="lane" style="fill:#c4afff">03 / AI CHAT</text>
+  <g class="link">
+    <path d="M601 151H322"/><path d="M799 151H1078"/>
+    <path d="M158 151H66V448H126"/><path d="M66 448V722H126"/>
+    <path d="M302 448H448"/><path d="M624 448H770"/><path d="M946 448H1092"/>
+    <path d="M302 722H448"/><path d="M624 722H770"/><path d="M946 722H1092"/>
+  </g>
+  <g color="#679eff">
+    <g transform="translate(240 151)"><use xlink:href="#tile"/><use xlink:href="#graph"/></g>
+    <g transform="translate(700 151)"><use xlink:href="#tile"/><use xlink:href="#screen"/></g>
+    <g transform="translate(1160 151)"><use xlink:href="#tile"/><use xlink:href="#db"/></g>
+  </g>
+  <text x="700" y="54" class="sub">Patient · Doctor · Admin</text>
+  <text x="460" y="132" class="sub">Model requests</text><text x="940" y="132" class="sub">Read / write</text>
+  <text x="240" y="248">FastAPI · 8000</text><text x="240" y="277" class="sub">Local inference</text>
+  <text x="700" y="248">Next.js · 3000</text><text x="700" y="277" class="sub">Dashboard and session checks</text>
+  <text x="1160" y="248">Prisma + SQLite</text><text x="1160" y="277" class="sub">Accounts, reports and visits</text>
+  <g color="#4adbbc">
+    <g transform="translate(214 448)"><use xlink:href="#tile"/><use xlink:href="#screen"/></g>
+    <g transform="translate(536 448)"><use xlink:href="#tile"/><use xlink:href="#bars"/></g>
+    <g transform="translate(858 448)"><use xlink:href="#tile"/><use xlink:href="#db"/></g>
+    <g transform="translate(1180 448)"><use xlink:href="#tile"/><use xlink:href="#file"/></g>
+  </g>
+  <text x="214" y="536">POST /predict</text><text x="214" y="565" class="sub">Screen for warning terms</text>
+  <text x="536" y="536">XGBoost</text><text x="536" y="565" class="sub">Rank candidate labels</text>
+  <text x="858" y="536">Guidelines</text><text x="858" y="565" class="sub">BM25 + ChromaDB</text>
+  <text x="1180" y="536">JSON response</text><text x="1180" y="565" class="sub">Scores, sources, specialists</text>
+  <g color="#ad91ff">
+    <g transform="translate(214 722)"><use xlink:href="#tile"/><use xlink:href="#graph"/></g>
+    <g transform="translate(536 722)"><use xlink:href="#tile"/><use xlink:href="#bars"/></g>
+    <g transform="translate(858 722)"><use xlink:href="#tile"/><use xlink:href="#db"/></g>
+    <g transform="translate(1180 722)"><use xlink:href="#tile"/><use xlink:href="#check"/></g>
+  </g>
+  <text x="214" y="810">POST /agents/stream</text><text x="214" y="839" class="sub">LangGraph intake</text>
+  <text x="536" y="810">XGBoost</text><text x="536" y="839" class="sub">After user confirmation</text>
+  <text x="858" y="810">Disease CSVs</text><text x="858" y="839" class="sub">MiniLM + ChromaDB</text>
+  <text x="1180" y="810">MedGemma</text><text x="1180" y="839" class="sub">Select excerpt or abstain</text>
+</svg>

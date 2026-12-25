@@ -1,333 +1,261 @@
 # Med-Predict
 
-**Med-Predict** is a full-stack symptom checking, disease prediction, and patient health tracking web application built with **Next.js 16**, **FastAPI**, **XGBoost**, and **Prisma**.
+A local research application for exploring symptom classification, evidence retrieval, and doctor–patient workflows. Patients can review model matches, share a saved report with a selected doctor, and read the doctor's response. Developers can trace each step from the browser to the source record.
 
-> **Medical Disclaimer:** Med-Predict is for informational and educational use only. It does **not** provide definitive medical diagnoses, prescriptions, or treatment advice. Always consult a licensed healthcare professional, and seek immediate emergency care for severe symptoms.
+[Quick start](#quick-start) · [Architecture](#architecture) · [AI Chat setup](#enable-ai-chat) · [Appointments](#appointments) · [API](#api-reference) · [Testing](#testing)
 
----
-
-## Key Features
-
-- **Email & Password Authentication**
-  - Private email and password accounts only—no third-party or social logins.
-  - Passwords hashed with `bcryptjs` (12 salt rounds).
-  - HTTP-only, `SameSite=Lax` signed JWT cookies (`jose`) backed by database `Session` records for instant revocation.
-  - Server-side route protection via Next.js 16 `proxy.ts`, `zod` input validation, and sliding-window rate limiting on auth endpoints.
-- **Interactive Patient Dashboard**
-  - Clean light clinical-blue responsive interface with a collapsible mobile navigation drawer.
-  - Real-time KPI cards (`Total Checks`, `Profile Complete %`, `Saved Conditions`), severity donut chart, breakdown bars, searchable recent checks, dynamic monthly calendar, and reminders.
-- **Symptom Checker & Disease Prediction**
-  - Searchable symptom chips served directly from the trained `XGBoost` model (`131` normalized symptoms across `41` conditions).
-  - Deterministic emergency red-flag screening (e.g., `chest pain` + `breathlessness`, `slurred speech`, `loss of consciousness`, `severe bleeding`) that stops normal prediction and displays an immediate warning.
-  - Ranked probable conditions with percentage bars, automatically saved to the patient's account history.
-- **Patient Profile & Check History**
-  - Edit `Full Name`, `Date of Birth`, `Sex`, `Pre-existing Conditions`, and `Allergies`, persisted in SQLite.
-  - View all saved checks, symptoms, notes, and ranked results under the **Reports** tab.
-- **Local MedGemma Text Generation Utility**
-  - Standalone Apple Silicon (`mlx`) helper in `backend/ml/medgemma.py` for offline text generation experiments.
-
----
+> [!WARNING]
+> Use fictional data. Med-Predict has no clinical validation. Its scores are uncalibrated, its phrase rules can miss emergencies, and a matching quotation only verifies wording. Do not use this demo to diagnose, prescribe, or make emergency decisions.
 
 ## Architecture
 
+[![Isometric flow map showing Next.js, SQLite, FastAPI and the two inference paths](docs/architecture.svg)](docs/architecture.svg)
+
+The **Next.js** server manages accounts, sessions, check history, and appointments through **Prisma and SQLite**. It sends inference requests to **FastAPI**. The two paths share an XGBoost classifier but retrieve different evidence.
+
+| | Symptom Check | AI Chat |
+|---|---|---|
+| Input | Selected symptoms, severity, optional notes | English messages, editable terms, explicit confirmation |
+| Request | `/api/checks` → `/predict` | `/api/agents` → `/agents/stream` |
+| Retrieval | BM25 keyword search and optional Chroma vectors, combined with reciprocal rank fusion | MiniLM embeddings and Chroma search restricted to the five classifier candidates |
+| Evidence | Sections from [local guidelines](data/raw/guidelines/) | A sentence from the closest disease description |
+| Response | JSON with ranked scores, guideline excerpts, a summary, and demo specialists | Newline-delimited JSON with progress events and a final response or abstention |
+| Model requirement | Template summary by default. FastAPI accepts `use_medgemma: true` when local weights are ready. | Full evidence selection requires the disease index and local MedGemma. |
+
+### A conversation through LangGraph
+
+Each message starts a new [graph invocation](backend/graph/workflow.py). The browser carries selected symptoms and the pending clarification into the next turn. Only the final confirmed check and its notes enter account history. The transcript stays in the open chat panel.
+
 ```mermaid
-flowchart LR
-    U["Patient Browser"] --> N["Next.js 16 Frontend<br/>(localhost:3000)"]
-    N --> P["Prisma ORM + SQLite<br/>(Users, Profiles, Sessions, Checks)"]
-    N -->|"Server-side API Proxy"| F["FastAPI Backend<br/>(127.0.0.1:8000)"]
-    F --> R["Red-Flag Checker<br/>(Emergency Rules)"]
-    F --> M["XGBoost Classifier<br/>(xgb_disease_model.joblib)"]
+flowchart TD
+    A[Message or confirmation] --> B{Urgent selection or flag?}
+    B -->|Yes| C[Stop and display warning]
+    B -->|No| D[Extract terms and resolve corrections]
+    D --> E{Ready and confirmed?}
+    E -->|No| F[Clarify or review symptoms]
+    F -->|Next turn| A
+    E -->|Yes| G[Rank five candidates with XGBoost]
+    G --> H[Retrieve matching CSV records]
+    H --> I{Labels aligned?}
+    I -->|No| J[Withhold results]
+    I -->|Yes| K[MedGemma selects a sentence]
+    K --> L{Source and excerpt match?}
+    L -->|No| J
+    L -->|Yes| M[Return ranked matches and cited excerpt]
 ```
 
----
+## Quick start
 
-## Tech Stack
+The basic demo runs without the disease CSVs, a GPU, or paid API keys. It includes the dashboard, a synthetic classifier, and the checked-in [guideline corpus](data/processed/rag_chunks.json). For the full dataset and conversational evidence selection, continue to [Enable AI Chat](#enable-ai-chat).
 
-| Layer | Technology |
-| :--- | :--- |
-| **Frontend** | Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS v4, Lucide Icons |
-| **Auth & Validation** | `bcryptjs`, `jose`, `zod`, Next.js `proxy.ts` |
-| **Database** | Prisma ORM v6 + SQLite (local; switchable to PostgreSQL via `DATABASE_URL`) |
-| **Backend API** | FastAPI, Uvicorn, Pydantic v2 |
-| **Machine Learning** | `XGBoost`, `scikit-learn`, `pandas`, `joblib` |
-| **Testing & Tooling** | `pytest`, ESLint, TypeScript (`tsc`) |
+Use **Python 3.12**, **Node.js with npm** (tested locally with Node 26), and Git. The commands below use a POSIX shell. Run setup in a new checkout to avoid replacing an existing environment file or trained classifier.
 
----
-
-## Project Structure
-
-```text
-Med-Predict/
-├── backend/
-│   ├── main.py                     # FastAPI entrypoint (/health, /symptoms, /predict)
-│   ├── config.py                   # Environment configuration
-│   ├── ml/
-│   │   ├── features.py             # Symptom normalization & model path
-│   │   ├── train_model.py          # XGBoost training script
-│   │   ├── ml_tool.py              # Callable top-k prediction wrapper
-│   │   └── medgemma.py             # Standalone Apple Silicon MLX utility
-│   └── tools/
-│       └── red_flag_checker.py     # Deterministic emergency symptom rules
-├── frontend/
-│   ├── prisma/
-│   │   ├── schema.prisma           # User, PatientProfile, Session, SymptomCheck
-│   │   └── migrations/
-│   └── src/
-│       ├── app/
-│       │   ├── login/page.tsx
-│       │   ├── register/page.tsx
-│       │   ├── dashboard/page.tsx
-│       │   └── api/                # auth, profile, symptoms, checks endpoints
-│       ├── components/             # AuthShell, Login/Register, Dashboard, SymptomCheck, Profile
-│       ├── lib/                    # auth, prisma, rate-limit, validation
-│       └── proxy.ts                # Next.js 16 route protection
-├── data/
-│   └── raw/                        # Symptom-disease CSV datasets (gitignored)
-├── models/                         # Saved xgb_disease_model.joblib (gitignored)
-├── tests/
-│   └── test_ml.py
-├── .env.example
-├── requirements.txt
-└── README.md
-```
-
----
-
-## Getting Started
-
-### Prerequisites
-- **Python 3.12** (3.11+ supported)
-- **Node.js 20+** and **npm**
-
-### 1. Clone the Repository
+### 1. Start the Python service
 
 ```bash
 git clone https://github.com/DjAhnaf17/Med-Predict.git
 cd Med-Predict
-```
-
-### 2. Set Up the Backend & Train the Model
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-python -m pip install -r requirements.txt
-cp .env.example .env
-```
-
-Place a symptom-disease CSV inside `data/raw/` (with a `disease`, `prognosis`, or `label` column and either a quoted symptom list, numbered `Symptom_1..N` columns, or 0/1 symptom columns). If no CSV is present, the trainer uses a small synthetic demo dataset.
-
-```bash
-python backend/ml/train_model.py
-```
-
-This generates `models/xgb_disease_model.joblib`.
-
-### 3. Start the FastAPI Server
-
-```bash
-uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload
-```
-
-- API URL: `http://127.0.0.1:8000`
-- Swagger Docs: `http://127.0.0.1:8000/docs`
-
-### 4. Set Up the Frontend & Database
-
-In a second terminal:
-
-```bash
-cd frontend
-npm install
-cp .env.example .env
-```
-
-Generate a random `AUTH_SECRET` and paste it into `frontend/.env`:
-
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
-
-Apply database migrations and generate the Prisma client:
-
-```bash
-npx prisma migrate dev
-```
-
-*(Optional)* Browse database records visually with Prisma Studio:
-
-```bash
-npx prisma studio
-```
-
-### 5. Start the Frontend
-
-```bash
-npm run dev
-```
-
-Open **`http://localhost:3000`**, create an account with your email and password, and use the **Dashboard**, **Symptom Check**, **Reports**, and **Profile** views.
-
----
-
-## Environment Variables
-
-### Backend (`.env` / `.env.example`)
-
-```env
-GOOGLE_API_KEY=your_key_here
-OPENAI_API_KEY=your_key_here
-MODEL_REASONING=gemini-2.5-pro
-MODEL_FAST=gemini-2.5-flash
-MAX_TRIAGE_RETRIES=2
-MAX_RAG_RETRIES=2
-MAX_SAFETY_RETRIES=2
-```
-
-### Frontend (`frontend/.env` / `frontend/.env.example`)
-
-```env
-DATABASE_URL="file:./dev.db"
-AUTH_SECRET="replace-with-a-secure-random-32-byte-hex-secret"
-BACKEND_API_URL="http://127.0.0.1:8000"
-```
-
-To deploy with **PostgreSQL** (e.g., Supabase or Neon), change `provider = "postgresql"` in `frontend/prisma/schema.prisma`, set `DATABASE_URL` in your deployment environment, and run migrations.
-
----
-
-## API Reference
-
-### FastAPI Backend (`http://127.0.0.1:8000`)
-
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/health` | Health status, loaded model flag, symptom/disease counts |
-| `GET` | `/symptoms` | Normalized symptom vocabulary from the trained model |
-| `POST` | `/predict` | Deterministic red-flag check and ranked `XGBoost` predictions |
-
-### Next.js API Routes (`http://localhost:3000`)
-
-| Method | Endpoint | Auth | Description |
-| :--- | :--- | :---: | :--- |
-| `POST` | `/api/auth/register` | No | Register user, initialize `PatientProfile`, issue session cookie |
-| `POST` | `/api/auth/login` | No | Verify credentials and start session |
-| `POST` | `/api/auth/logout` | No | Revoke DB session and clear cookie |
-| `GET` | `/api/auth/me` | Yes | Return authenticated user profile (without `passwordHash`) |
-| `GET` / `PATCH` | `/api/profile` | Yes | Fetch or update patient profile fields |
-| `GET` | `/api/symptoms` | Yes | Proxy symptom vocabulary from FastAPI |
-| `GET` / `POST` | `/api/checks` | Yes | Fetch check history or run a prediction and save to SQLite |
-
----
-
-## Verification
-
-```bash
-# Backend unit tests
+python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pytest -q
+python -m pip install -r requirements.txt
+cp -n .env.example .env
+python backend/ml/train_model.py
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
 
-# Frontend lint, typecheck, and production build
+With no CSV in `data/raw/`, training creates 30 synthetic rows across six labels. Open [the health endpoint](http://127.0.0.1:8000/health) and check for `"model_loaded": true` and `"synthetic_model": true`. A missing classifier returns a JSON status of `degraded`.
+
+### 2. Start Next.js
+
+Open a second terminal at the repository root. This setup creates the frontend environment file only if it is missing and generates a local session secret without printing it.
+
+```bash
 cd frontend
+npm ci
+node <<'NODE'
+const fs = require("node:fs")
+const { randomBytes } = require("node:crypto")
+if (!fs.existsSync(".env")) {
+  const template = fs.readFileSync(".env.example", "utf8")
+  const secret = randomBytes(32).toString("hex")
+  const config = template.replace(/^AUTH_SECRET=.*$/m, "AUTH_SECRET=" + secret)
+  fs.writeFileSync(".env", config, { flag: "wx", mode: 0o600 })
+}
+NODE
+npx prisma generate
+npx prisma migrate deploy
+npm run dev -- --hostname 127.0.0.1
+```
+
+If you already have `frontend/.env`, replace the example `AUTH_SECRET` with a unique random value. Keep the same hostname throughout a browser session.
+
+### 3. Try one check
+
+1. [Register a fictional patient](http://127.0.0.1:3000/register) and open **Dashboard → Symptom Check**.
+2. Select **itching** and **skin rash**, then run the check.
+3. Open **Reports** to inspect the saved result and print view.
+
+For a direct backend smoke test, run this in another terminal.
+
+```bash
+curl -fsS http://127.0.0.1:8000/predict \
+  -H 'Content-Type: application/json' \
+  -d '{"symptoms":["itching","skin rash"],"top_k":3}'
+```
+
+This call exercises inference only. The authenticated Next.js route handles saving reports.
+
+## Enable AI Chat
+
+The full local path uses **Apple silicon**, **MLX-LM**, and the text portion of [MedGemma 1.5 4B IT](https://huggingface.co/google/medgemma-1.5-4b-it). Allow space for roughly 8.6 GB of original weights, a 2.1 GiB converted copy, and the embedding model. The repository excludes weights, local databases, and source CSVs.
+
+### Prepare the data
+
+Download the [Disease Symptom Prediction dataset](https://www.kaggle.com/datasets/itachi9604/disease-symptom-description-dataset) and review its terms before use. Keep the filenames and case shown below.
+
+| Local path | Purpose |
+|---|---|
+| `data/raw/dataset.csv` | Disease labels and numbered symptom columns |
+| `data/reference/symptom_Description.csv` | Source sentences for the chat response |
+| `data/reference/symptom_precaution.csv` | Reference metadata |
+| `data/reference/Symptom-severity.csv` | Symptom weights for inspection |
+
+The sample archive used during development contained 4,920 rows, 41 disease labels and 131 symptoms, but only **304 distinct symptom combinations**. Keep repeated combinations together when designing evaluation splits. Successful retrieval tests do not establish diagnostic accuracy.
+
+### Train, index, and convert
+
+Stop FastAPI first. Run these commands from the repository root with the virtual environment active. Training replaces `models/xgb_disease_model.joblib`. Run the MedGemma preparation step once after accepting the model terms and obtaining access.
+
+```bash
+source .venv/bin/activate
+python backend/ml/train_model.py data/raw/dataset.csv
+python -m backend.rag.embeddings
+python -m backend.rag.disease_index
+hf auth login
+python -m backend.ml.medgemma --prepare
+```
+
+The classifier also accepts a quoted symptom list or binary symptom columns, but the [CSV index builder](backend/rag/disease_index.py) expects the four-file layout above. Keep its disease labels aligned with the trained model.
+
+Verify the cached models and restart FastAPI.
+
+```bash
+HF_HUB_OFFLINE=1 python -m backend.rag.pipeline itching "skin rash" "nodal skin eruptions"
+HF_HUB_OFFLINE=1 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+In **AI Chat**, try “My head is pounding” and review the suggested term. Add “also nausea” or correct the selection with “remove nausea”. Confirm at least two terms to request evidence. The model may abstain. The two-term threshold is a demo heuristic.
+
+<details>
+<summary>Index maintenance and standalone tools</summary>
+
+| Command from the repository root | Effect |
+|---|---|
+| `python -m backend.rag.ingest` | Rebuilds the guideline corpus and attempts to recreate the Chroma collection under `data/processed/chroma/`. Accepts Markdown, text and PDF files. BM25 remains available if dense indexing fails. |
+| `python -m backend.rag.disease_index` | Refreshes the separate CSV collection under `data/chroma_db/` after reference changes. |
+| `python -m backend.ml.medgemma "Reply with only READY."` | Runs the converted text model directly. |
+| `python -m streamlit run rag_demo.py --server.address 127.0.0.1` | Opens the standalone [evidence explorer](http://127.0.0.1:8501) with sample queries. |
+
+Restart the Python process after replacing cached models or indexes. The Hugging Face offline flag applies to Hub downloads. Chroma's guideline embedder has its own cache.
+
+</details>
+
+## Appointments
+
+Patients and doctors share the [dashboard layout](frontend/src/components/DashboardClient.tsx). The [appointments API](frontend/src/app/api/appointments/route.ts) scopes requests by the authenticated account. Demo directory bookings under `/api/bookings` are separate from doctor appointments and never grant report access.
+
+```mermaid
+sequenceDiagram
+    actor P as Patient
+    participant A as Next.js and SQLite
+    actor D as Assigned doctor
+    P->>A: Request a 30-minute slot
+    opt Patient consents to sharing one saved report
+        P->>A: Attach own report
+    end
+    D->>A: Review assigned requests
+    alt Accept
+        D->>A: Reserve slot
+        D->>A: Send recommendation and complete visit
+        P->>A: Refresh appointments
+        A-->>P: Show doctor's recommendation
+    else Decline or patient cancels
+        A->>A: Close request and unlink report
+    end
+```
+
+1. Register a separate fictional account for the doctor. Public registration creates a patient account.
+2. An administrator can assign the **DOCTOR** role and specialty. For local setup, a trusted operator can run the following from `frontend/` with a registered, unused account.
+
+   ```bash
+   node scripts/approve-doctor.mjs doctor@example.invalid "General Medicine"
+   ```
+
+3. Use a separate browser session for [doctor sign-in](http://127.0.0.1:3000/doctor/login). In the patient session, open **Appointments**, select the doctor, choose a time and optionally attach a report.
+4. The selected doctor can see the report as soon as it is shared. Accepting a request declines competing pending requests for that slot. Recommendations appear in the app after refresh.
+
+The [admin panel](http://127.0.0.1:3000/admin) manages accounts, reports, and demo bookings. Review the [admin bootstrap script](frontend/scripts/create-admin.mjs) before granting administrator access. Administrators can view saved reports.
+
+## Configuration
+
+| File | Variables | Use |
+|---|---|---|
+| [Frontend example](frontend/.env.example) | `DATABASE_URL`, `AUTH_SECRET`, `BACKEND_API_URL` | Local SQLite, signed sessions, server-side FastAPI URL |
+| Frontend | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Optional email delivery for sign-in codes |
+| [Backend example](.env.example) | `MEDGEMMA_MODEL_ID`, `MAX_TRIAGE_RETRIES` | Model repository and conversational retry limit |
+| Backend | `GOOGLE_API_KEY`, `OPENAI_API_KEY`, `MODEL_REASONING`, `MODEL_FAST`, `MAX_RAG_RETRIES`, `MAX_SAFETY_RETRIES` | Additional settings loaded by [config.py](backend/config.py). The documented local path requires no paid API key. |
+
+> [!IMPORTANT]
+> Keep FastAPI on loopback. Its direct endpoints do not require a Next.js session. Without SMTP credentials, development sign-in exposes a local OTP preview. Keep secrets, patient data, generated indexes and session databases out of commits. Load only trusted Joblib artifacts.
+
+## API reference
+
+[FastAPI interactive docs](http://127.0.0.1:8000/docs) · [Python routes](backend/main.py) · [Next.js route handlers](frontend/src/app/api)
+
+| Method and path | Purpose |
+|---|---|
+| `GET /health` · `GET /symptoms` | Inspect the classifier and its vocabulary |
+| `GET /doctors?disease=migraine` | Query the fictional specialist directory |
+| `GET /rag/search?q=migraine&top_k=3` | Search the guideline corpus |
+| `POST /predict` | Run a structured symptom check |
+| `POST /agents/stream` | Stream graph events as `application/x-ndjson` |
+
+The browser calls Next.js under `/api`. [Authentication](frontend/src/app/api/auth) handles registration, password and OTP verification, session lookup and logout. [Checks](frontend/src/app/api/checks/route.ts) and [agents](frontend/src/app/api/agents/route.ts) persist account history. [Appointments](frontend/src/app/api/appointments/route.ts) supports `GET`, `POST` and `PATCH` for listing, requesting and updating visits.
+
+## Testing
+
+Run the first command with the synthetic classifier. The full suite includes checks for the reference dataset, disease-to-specialist mappings and local index. It does not measure clinical performance.
+
+```bash
+python -m pytest -q tests/test_ml.py tests/test_agents.py
+python -m pytest -q
+```
+
+Run frontend checks from `frontend/`. The production build may need network access for fonts.
+
+```bash
 npm run lint
 npx tsc --noEmit
 npm run build
 ```
 
----
+### Troubleshooting
 
-## Local MedGemma Utility (Apple Silicon)
+| Symptom | Where to look |
+|---|---|
+| Health returns `degraded` | Train the classifier, then restart FastAPI. |
+| Chat reports missing labels | Train and index from the same dataset. The synthetic classifier cannot substitute for the CSV index. |
+| Conversion refuses to overwrite an existing directory | Check the existing model with the standalone prompt before preparing another copy. |
+| No bookable doctors | Approve a dedicated account. The sample directory contains fictional listings. |
+| No login code | Check the local development preview or the SMTP configuration. |
 
-With access to Google's gated MedGemma model, sign in via `hf auth login` and run once to create a local 4-bit MLX copy:
+## Code map
 
-```bash
-python -m backend.ml.medgemma --prepare
-python -m backend.ml.medgemma "Reply with only the word READY."
-```
-
----
-
-## Security Notes
-
-- Never commit `.env`, `frontend/.env`, `dev.db`, or private patient datasets.
-- Only load trusted `.joblib` model artifacts.
-- Keep deterministic red-flag checks enabled for critical emergency symptoms.
-
-## Phase 2 local retrieval
-
-Keep dataset.csv in data/raw and put symptom_Description.csv, symptom_precaution.csv
-and Symptom-severity.csv in data/reference. These files, weights and the local
-index are excluded from Git. After preparing MedGemma, run from the project root:
-
-```sh
-source .venv/bin/activate
-python -m backend.rag.embeddings  # one-time MiniLM download
-python -m backend.rag.disease_index # repeat after changing CSVs
-HF_HUB_OFFLINE=1 python -m backend.rag.pipeline itching "skin rash" "nodal skin eruptions"
-python -m pytest -q
-```
-
-Use backend.rag.disease_index.retrieve(query, top_k=5) to inspect raw reference
-records. Exact names take priority, then smaller cosine distances rank first.
-The CLI rejects unknown symptoms and restricts search to the five XGBoost labels.
-MedGemma selects one of the first nine sentences in the closest description
-or abstains. Output includes the source label. Precautions and symptom weights
-are stored for inspection only. Source matching checks provenance only.
-The CSVs and model outputs have no clinical validation or emergency screening.
-
-### Interactive local demo
-
-With the index and converted model ready, start the viewer from the project root.
-
-```sh
-HF_HUB_OFFLINE=1 .venv/bin/python -m streamlit run rag_demo.py --server.address 127.0.0.1 --server.port 8501 --browser.gatherUsageStats false
-```
-
-Open http://127.0.0.1:8501. Sample queries run automatically. For custom
-selections use Run RAG. Expand a retrieved record to read its source description.
-
-## Phase 3 dashboard
-
-With the models and index above ready, use two terminals from the project root.
-
-```sh
-HF_HUB_OFFLINE=1 .venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
-```
-
-```sh
-cd frontend
-npm run dev -- --hostname 127.0.0.1
-```
-
-Keep FastAPI on loopback. It has no built-in authentication. Next.js uses
-the existing session and Prisma setup and proxies POST /api/agents to
-POST /agents/stream. Each newline-delimited JSON event reports a completed
-step, followed by a final status or an error. The previous /predict and
-/api/checks endpoints remain available.
-
-In Dashboard → AI Chat, enter “I have itching” and press Enter.
-Add “and a skin rash”, review the selected terms and confirm. The two-term
-minimum is a demo heuristic. The English phrase matcher and emergency rules
-can miss information or trigger on a negation. Urgent selections stop the run.
-Only confirmed checks persist to history. Agent queries, source excerpts and
-retrieval distances are transient. Notes are saved and screened for flags,
-but only selected terms go to XGBoost and retrieval. MedGemma selects a
-sentence from one CSV record. This is not a clinical evaluation.
-
-### Conversational intake
-
-The chat keeps its transcript in React state until the panel closes or you
-select Start over. Each turn sends the current message, selected terms,
-pending clarification, attempt count, notes and severity to the local workflow.
-No transcript is added to Prisma. Confirmed checks still store terms and notes.
-
-Try “My head is pounding”, accept or decline the proposed match, then add
-“also nausea”. Type “remove nausea” to correct the list, or “summary” to
-review it. “Cough and fever” prompts for mild, high or skip. Press Enter to
-send or Shift+Enter for a new line. Select Confirm and run check for evidence.
-
-Exact phrase rules run first. For unmatched phrases, MiniLM shortlists up to
-eight terms and MedGemma may select one for confirmation. Ambiguous language,
-multiple symptoms and negations can be missed. Only workflow progress and
-the final answer are streamed. The CSV index for this flow is independent
-of the hybrid guideline index.
+| Area | Entry points |
+|---|---|
+| Web UI | [App Router](frontend/src/app) · [Dashboard components](frontend/src/components) |
+| Identity and persistence | [Session helpers](frontend/src/lib/auth.ts) · [Prisma schema](frontend/prisma/schema.prisma) · [Migrations](frontend/prisma/migrations) |
+| Classification | [Training](backend/ml/train_model.py) · [Prediction](backend/ml/ml_tool.py) |
+| Conversation | [Intake](backend/agents/conversation.py) · [LangGraph workflow](backend/graph/workflow.py) · [Streaming API](backend/graph/api.py) |
+| Retrieval | [Guideline search](backend/rag/retriever.py) · [Disease index](backend/rag/disease_index.py) · [Source selection](backend/rag/pipeline.py) |
+| Verification | [Tests](tests) · [Standalone demo](rag_demo.py) |
