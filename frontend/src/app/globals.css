@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --color-med-blue: #1246c8;
+  --color-med-blue-hover: #0e38a4;
+  --color-med-navy: #0f2544;
+  --color-med-tint: #eef3fd;
+  --color-med-canvas: #dce6fa;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  min-height: 100%;
+  background-color: #dce6fa;
+  color: #0f2544;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+/* Soft periwinkle clinical backdrop inspired by clean medical dashboard systems */
+.med-page-bg {
+  background-color: #dce6fa;
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(255, 255, 255, 0.45), transparent 34%),
+    radial-gradient(circle at 88% 85%, rgba(18, 70, 200, 0.1), transparent 40%),
+    linear-gradient(145deg, #d7e2f8 0%, #e4ecfc 50%, #d4e0f7 100%);
+}
+
+/* Primary elevated white application frame */
+.med-shell {
+  background: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 32px 72px -28px rgba(18, 52, 130, 0.22),
+    0 8px 24px -10px rgba(18, 52, 130, 0.1);
+}
+
+/* Soft tinted blue surface cards */
+.med-card-tint {
+  background-color: #eff4ff;
+  border: 1px solid #e2ebfc;
+}
+
+/* Crisp white inner card */
+.med-card-soft {
+  background-color: #f7f9fe;
+  border: 1px solid #e8eefb;
+}
+
+/* Circular royal blue icon badge ring matching the reference cards */
+.med-icon-ring {
+  border: 3.5px solid #1246c8;
+  background-color: #eef3ff;
+  color: #1246c8;
+}
+
+/* Subtle entrance */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeSlideUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up {
+    animation: none;
+  }
+}
+
+/* Clean light autofill styling */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #0f2544;
+  -webkit-box-shadow: 0 0 0 1000px #f3f6fd inset;
+  transition: background-color 9999s ease-in-out 0s;
+  caret-color: #1246c8;
+}

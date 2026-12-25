@@ -25,3 +25,17 @@ Without a CSV, training uses 30 synthetic examples in memory. Training replaces
 `models/xgb_disease_model.joblib`. Only load trusted artifacts. Predictions
 ignore unknown symptoms and reject input with no matches. The top results retain
 their probabilities across all classes. The model has no clinical validation.
+
+## Local MedGemma text generation
+
+On Apple silicon with access to Google's gated model, activate the venv,
+install requirements, and authenticate with `hf auth login`. Run once to
+download the original weights and create a local 4-bit MLX copy:
+
+```sh
+python -m backend.ml.medgemma --prepare
+```
+
+For subsequent offline text prompts run
+`python -m backend.ml.medgemma "Reply with only the word READY."`.
+This standalone development tool does not process images or retrieve documents.

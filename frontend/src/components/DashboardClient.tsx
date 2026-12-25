@@ -1,0 +1,1080 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  AlertTriangle,
+  Bell,
+  CalendarDays,
+  Check,
+  Clock,
+  FileText,
+  LayoutGrid,
+  Mail,
+  Menu,
+  MessageSquare,
+  Search,
+  Settings,
+  Stethoscope,
+  User,
+  UserRoundCheck,
+  X,
+} from "lucide-react";
+import { LogoutButton } from "./LogoutButton";
+import { ProfilePanel } from "./ProfilePanel";
+import {
+  SymptomCheckPanel,
+  type SavedSymptomCheck,
+} from "./SymptomCheckPanel";
+
+export interface DashboardUser {
+  id: string;
+  email: string;
+  fullName: string;
+  role: string;
+  consentAt: string | null;
+  createdAt: string;
+  patientProfile: {
+    id: string;
+    dateOfBirth: string | null;
+    sex: string | null;
+    preExistingConditions: string | null;
+    allergies: string | null;
+  } | null;
+}
+
+type NavKey =
+  | "dashboard"
+  | "appointments"
+  | "symptom-check"
+  | "reports"
+  | "profile"
+  | "settings";
+
+const NAV_ITEMS: { key: NavKey; label: string; icon: typeof LayoutGrid }[] = [
+  { key: "dashboard", label: "Dashboard", icon: LayoutGrid },
+  { key: "appointments", label: "Appointments", icon: CalendarDays },
+  { key: "symptom-check", label: "Symptom Check", icon: Stethoscope },
+  { key: "reports", label: "Reports", icon: FileText },
+  { key: "profile", label: "Profile", icon: User },
+  { key: "settings", label: "Settings", icon: Settings },
+];
+
+function parseJsonList(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((v): v is string => typeof v === "string")
+      : [];
+  } catch {
+    return raw
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "MP";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function formatTimeBadge(iso: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(iso));
+}
+
+function formatDateShort(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(iso));
+}
+
+export function DashboardClient({
+  initialUser,
+  initialChecks,
+}: {
+  initialUser: DashboardUser;
+  initialChecks: SavedSymptomCheck[];
+}) {
+  const [user, setUser] = useState<DashboardUser>(initialUser);
+  const [checks, setChecks] = useState<SavedSymptomCheck[]>(initialChecks);
+  const [activeNav, setActiveNav] = useState<NavKey>("dashboard");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [dismissedIds, setDismissedIds] = useState<string[]>([]);
+  const [approvedIds, setApprovedIds] = useState<string[]>([]);
+
+  const initials = getInitials(user.fullName);
+  const shortPatientId = user.id.slice(-10).toUpperCase();
+
+  const joinedLabel = useMemo(
+    () => formatDateShort(user.createdAt),
+    [user.createdAt]
+  );
+
+  const dateOfBirth = user.patientProfile?.dateOfBirth ?? null;
+  const dobLabel = useMemo(() => {
+    if (!dateOfBirth) return "Not set";
+    return new Intl.DateTimeFormat("en-GB", {
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+    }).format(new Date(dateOfBirth));
+  }, [dateOfBirth]);
+
+  const conditions = parseJsonList(user.patientProfile?.preExistingConditions);
+  const allergies = parseJsonList(user.patientProfile?.allergies);
+
+  const filledFields = [
+    Boolean(user.fullName),
+    Boolean(user.email),
+    Boolean(dateOfBirth),
+    Boolean(user.patientProfile?.sex),
+    conditions.length > 0,
+    allergies.length > 0,
+  ].filter(Boolean).length;
+  const profilePercent = Math.round((filledFields / 6) * 100);
+
+  const calendarData = useMemo(() => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const today = now.getDate();
+    const monthLabel = new Intl.DateTimeFormat("en-US", {
+      month: "long",
+      year: "numeric",
+    }).format(now);
+
+    const firstDayIndex = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const prevMonthDays = new Date(year, month, 0).getDate();
+
+    const cells: { day: number; inMonth: boolean; isToday: boolean }[] = [];
+    for (let i = firstDayIndex - 1; i >= 0; i--) {
+      cells.push({ day: prevMonthDays - i, inMonth: false, isToday: false });
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      cells.push({ day: d, inMonth: true, isToday: d === today });
+    }
+    const remaining = (7 - (cells.length % 7)) % 7;
+    for (let d = 1; d <= remaining; d++) {
+      cells.push({ day: d, inMonth: false, isToday: false });
+    }
+    return { monthLabel, cells };
+  }, []);
+
+  const filteredChecks = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return checks;
+    return checks.filter(
+      (item) =>
+        item.topCondition.toLowerCase().includes(q) ||
+        item.symptoms.some((s) => s.toLowerCase().includes(q)) ||
+        item.notes.toLowerCase().includes(q)
+    );
+  }, [checks, searchQuery]);
+
+  // Live severity counts for bars & donut chart
+  const severityCounts = useMemo(() => {
+    const counts = { routine: 0, mild: 0, moderate: 0, urgent: 0 };
+    for (const c of checks) {
+      if (c.isEmergency || c.severity === "urgent") counts.urgent += 1;
+      else if (c.severity === "moderate") counts.moderate += 1;
+      else if (c.severity === "routine") counts.routine += 1;
+      else counts.mild += 1;
+    }
+    return counts;
+  }, [checks]);
+
+  const totalChecks = checks.length;
+  const donutCircumference = 2 * Math.PI * 64; // ~402.12
+  const routineArc =
+    totalChecks > 0
+      ? ((severityCounts.routine + severityCounts.mild) / totalChecks) *
+        donutCircumference
+      : 0;
+  const moderateArc =
+    totalChecks > 0
+      ? (severityCounts.moderate / totalChecks) * donutCircumference
+      : 0;
+  const urgentArc =
+    totalChecks > 0
+      ? (severityCounts.urgent / totalChecks) * donutCircumference
+      : 0;
+
+  const reminders = [
+    {
+      id: "rem-profile",
+      initials: "PF",
+      avatarBg: "bg-[#d8e4fc] text-[#1246c8]",
+      title: "Complete profile details",
+      subtitle: `${profilePercent}% filled`,
+      action: () => setActiveNav("profile"),
+    },
+    {
+      id: "rem-check",
+      initials: "SY",
+      avatarBg: "bg-[#fbe2dc] text-[#b4432d]",
+      title: "Run a symptom check",
+      subtitle: totalChecks === 0 ? "No checks yet" : `${totalChecks} saved`,
+      action: () => setActiveNav("symptom-check"),
+    },
+  ];
+  const visibleReminders = reminders.filter((r) => !dismissedIds.includes(r.id));
+
+  const historyBadges = [
+    ...(conditions.length > 0
+      ? conditions.map((label, idx) => ({
+          label,
+          tone:
+            idx % 3 === 0
+              ? "bg-[#f8e6bd] text-[#8f6007]"
+              : idx % 3 === 1
+                ? "bg-[#cfe0fb] text-[#1246c8]"
+                : "bg-[#fbe2dc] text-[#b4432d]",
+        }))
+      : [{ label: "No conditions", tone: "bg-[#e5ecf9] text-[#5a6b84]" }]),
+    ...(allergies.length > 0
+      ? allergies.map((label) => ({
+          label: `Allergy: ${label}`,
+          tone: "bg-[#fbe2dc] text-[#b4432d]",
+        }))
+      : [{ label: "No allergies", tone: "bg-[#dce7fb] text-[#1246c8]" }]),
+  ];
+
+  const todayShort = formatDateShort(new Date().toISOString());
+
+  function handleCheckCreated(newCheck: SavedSymptomCheck) {
+    setChecks((prev) => [newCheck, ...prev]);
+  }
+
+  function handleProfileUpdated(updated: {
+    fullName: string;
+    patientProfile: DashboardUser["patientProfile"];
+  }) {
+    setUser((prev) => ({
+      ...prev,
+      fullName: updated.fullName,
+      patientProfile: updated.patientProfile,
+    }));
+  }
+
+  const sidebarContent = (
+    <div className="flex h-full flex-col">
+      <div className="flex flex-col items-center px-4 pt-8 pb-6 text-center">
+        <div className="flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-[#2b63e8] to-[#1246c8] text-2xl font-bold text-white shadow-lg shadow-[#1246c8]/25 ring-4 ring-white">
+          {initials}
+        </div>
+        <h2 className="mt-4 max-w-[180px] truncate text-[15px] font-bold text-[#1246c8]">
+          {user.fullName}
+        </h2>
+        <p className="mt-0.5 max-w-[185px] truncate text-[11px] font-medium text-[#6c7d96]">
+          {user.email}
+        </p>
+        <div className="mt-3 h-px w-full bg-[#e3eaf7]" />
+      </div>
+
+      <nav aria-label="Main navigation" className="flex-1 space-y-1 px-3">
+        {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
+          const isActive = activeNav === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => {
+                setActiveNav(key);
+                setMobileMenuOpen(false);
+              }}
+              className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1246c8]/60 ${
+                isActive
+                  ? "bg-[#eaf0fd] font-semibold text-[#1246c8]"
+                  : "font-medium text-[#3d4f69] hover:bg-[#edf2fc] hover:text-[#1246c8]"
+              }`}
+            >
+              <Icon
+                className={`h-[18px] w-[18px] shrink-0 ${
+                  isActive ? "text-[#1246c8]" : "text-[#5a6b84]"
+                }`}
+                aria-hidden="true"
+              />
+              <span>{label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      <div className="mt-auto px-3 pt-4 pb-6">
+        <LogoutButton variant="sidebar" />
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="med-page-bg relative min-h-screen w-full overflow-x-hidden p-3 sm:p-5 lg:p-8">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 overflow-hidden"
+      >
+        <div className="absolute -top-36 left-1/2 h-[32rem] w-[32rem] -translate-x-1/2 rounded-full border-2 border-dashed border-[#1246c8]/15" />
+        <div className="absolute -bottom-24 -left-16 h-72 w-72 rounded-full bg-[#1246c8]/[0.06]" />
+      </div>
+
+      <div className="med-shell animate-fade-up relative z-10 mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-[1360px] overflow-hidden rounded-[24px] sm:rounded-[28px]">
+        <aside className="hidden w-[228px] shrink-0 border-r border-[#edf1f9] bg-[#f6f8fc] lg:flex lg:flex-col">
+          {sidebarContent}
+        </aside>
+
+        {mobileMenuOpen && (
+          <div className="fixed inset-0 z-50 flex lg:hidden">
+            <button
+              type="button"
+              aria-label="Close navigation menu"
+              onClick={() => setMobileMenuOpen(false)}
+              className="fixed inset-0 bg-[#0f2544]/35 backdrop-blur-[2px]"
+            />
+            <aside className="relative z-10 flex h-full w-64 flex-col bg-[#f6f8fc] shadow-2xl">
+              <button
+                type="button"
+                aria-label="Close menu"
+                onClick={() => setMobileMenuOpen(false)}
+                className="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-lg text-[#5a6b84] hover:bg-[#e5ecfa]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+              {sidebarContent}
+            </aside>
+          </div>
+        )}
+
+        <main className="flex min-w-0 flex-1 flex-col gap-5 bg-white p-4 sm:p-6">
+          {/* Header Bar */}
+          <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#f5f7fc] px-4 py-3 sm:px-6">
+            <h1 className="text-xl font-bold tracking-tight text-[#0f2544] sm:text-[22px]">
+              {NAV_ITEMS.find((n) => n.key === activeNav)?.label ?? "Dashboard"}
+            </h1>
+
+            <div className="flex items-center gap-2.5 sm:gap-3.5">
+              <button
+                type="button"
+                onClick={() => setActiveNav("symptom-check")}
+                aria-label="Start symptom check"
+                className="hidden h-9 w-9 items-center justify-center rounded-lg text-[#3d4f69] transition hover:bg-white hover:text-[#1246c8] sm:flex"
+              >
+                <Mail className="h-[18px] w-[18px]" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveNav("reports")}
+                aria-label="View saved checks"
+                className="relative hidden h-9 w-9 items-center justify-center rounded-lg text-[#3d4f69] transition hover:bg-white hover:text-[#1246c8] sm:flex"
+              >
+                <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
+                {checks.some((c) => c.isEmergency) && (
+                  <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-[#d14d35] ring-2 ring-[#f5f7fc]" />
+                )}
+              </button>
+
+              <div className="relative hidden w-44 sm:block md:w-56">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#7386a3]"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search checks"
+                  aria-label="Search checks"
+                  className="h-9 w-full rounded-lg border border-transparent bg-[#e8edf7] pr-3 pl-9 text-xs text-[#0f2544] placeholder-[#7386a3] transition focus:border-[#1246c8]/40 focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label="Open navigation menu"
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#3d4f69] transition hover:bg-white hover:text-[#1246c8] lg:hidden"
+              >
+                <Menu className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+          </header>
+
+          {/* Active Tab Content */}
+          {activeNav === "symptom-check" ? (
+            <SymptomCheckPanel onCheckCreated={handleCheckCreated} />
+          ) : activeNav === "profile" ? (
+            <ProfilePanel
+              user={user}
+              onProfileUpdated={handleProfileUpdated}
+            />
+          ) : activeNav === "reports" ? (
+            <section className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-[#5a6b84]">
+                  {filteredChecks.length} saved check
+                  {filteredChecks.length === 1 ? "" : "s"}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveNav("symptom-check")}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#1246c8] px-3.5 text-xs font-semibold text-white hover:bg-[#0e38a4]"
+                >
+                  <Stethoscope className="h-3.5 w-3.5" />
+                  <span>New Check</span>
+                </button>
+              </div>
+
+              {filteredChecks.length === 0 ? (
+                <div className="med-card-tint flex flex-col items-center justify-center rounded-2xl px-6 py-14 text-center">
+                  <div className="med-icon-ring flex h-14 w-14 items-center justify-center rounded-full">
+                    <FileText className="h-6 w-6" />
+                  </div>
+                  <p className="mt-4 text-sm font-semibold text-[#0f2544]">
+                    No saved checks yet
+                  </p>
+                  <p className="mt-1 text-xs text-[#5a6b84]">
+                    Run your first symptom check to see results here.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid gap-3.5">
+                  {filteredChecks.map((item) => (
+                    <article
+                      key={item.id}
+                      className="med-card-soft rounded-2xl p-4 sm:p-5"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            {item.isEmergency && (
+                              <AlertTriangle className="h-4 w-4 text-[#d14d35]" />
+                            )}
+                            <h3 className="text-sm font-bold text-[#1246c8]">
+                              {item.topCondition}
+                            </h3>
+                          </div>
+                          <p className="text-xs capitalize text-[#5a6b84]">
+                            {item.symptoms.join(", ")}
+                          </p>
+                          {item.notes && (
+                            <p className="text-xs text-[#4a5d79]">
+                              Note: {item.notes}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="rounded-md bg-[#eff4ff] px-2.5 py-1 text-[10.5px] font-semibold capitalize text-[#1246c8]">
+                            {item.severity}
+                          </span>
+                          <span className="text-[11px] text-[#6c7d96]">
+                            {formatDateShort(item.createdAt)} ·{" "}
+                            {formatTimeBadge(item.createdAt)}
+                          </span>
+                        </div>
+                      </div>
+
+                      {item.isEmergency && item.emergencyReason ? (
+                        <p className="mt-3 rounded-lg bg-[#fef1ee] px-3 py-2 text-xs text-[#a63421]">
+                          {item.emergencyReason}
+                        </p>
+                      ) : item.predictions.length > 0 ? (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {item.predictions.slice(0, 4).map((p) => (
+                            <span
+                              key={p.disease}
+                              className="rounded-md bg-white px-2.5 py-1 text-[11px] font-medium text-[#0f2544] ring-1 ring-[#e2ebfc]"
+                            >
+                              {p.disease}{" "}
+                              <strong className="text-[#1246c8]">
+                                {Math.round(p.probability * 100)}%
+                              </strong>
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+          ) : activeNav === "appointments" || activeNav === "settings" ? (
+            <section className="med-card-tint flex flex-col items-center justify-center rounded-2xl px-6 py-16 text-center">
+              <div className="med-icon-ring flex h-14 w-14 items-center justify-center rounded-full">
+                {activeNav === "appointments" ? (
+                  <CalendarDays className="h-6 w-6" />
+                ) : (
+                  <Settings className="h-6 w-6" />
+                )}
+              </div>
+              <h2 className="mt-4 text-base font-bold text-[#0f2544]">
+                {activeNav === "appointments"
+                  ? "Appointments coming soon"
+                  : "Account settings"}
+              </h2>
+              <p className="mt-1 max-w-sm text-xs text-[#5a6b84]">
+                {activeNav === "appointments"
+                  ? "Use Symptom Check to prepare questions before visiting a doctor."
+                  : "Manage your name and health details in the Profile tab."}
+              </p>
+              <button
+                type="button"
+                onClick={() =>
+                  setActiveNav(
+                    activeNav === "appointments" ? "symptom-check" : "profile"
+                  )
+                }
+                className="mt-5 inline-flex h-10 items-center rounded-xl bg-[#1246c8] px-5 text-xs font-semibold text-white hover:bg-[#0e38a4]"
+              >
+                {activeNav === "appointments"
+                  ? "Go to Symptom Check"
+                  : "Edit Profile"}
+              </button>
+            </section>
+          ) : (
+            <>
+              {/* Row 1: 3 KPI Cards */}
+              <section
+                aria-label="Account summary"
+                className="grid grid-cols-1 gap-4 sm:grid-cols-3"
+              >
+                <article className="med-card-tint flex items-center gap-4 rounded-2xl p-5 transition hover:shadow-md hover:shadow-[#1246c8]/8">
+                  <div className="med-icon-ring flex h-16 w-16 shrink-0 items-center justify-center rounded-full">
+                    <Stethoscope className="h-7 w-7" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-[#4a5d79]">
+                      Total Checks
+                    </p>
+                    <p className="mt-0.5 text-2xl font-bold tracking-tight text-[#0f2544]">
+                      {String(totalChecks).padStart(2, "0")}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#6c7d96]">
+                      Till Today
+                    </p>
+                  </div>
+                </article>
+
+                <article className="med-card-tint flex items-center gap-4 rounded-2xl p-5 transition hover:shadow-md hover:shadow-[#1246c8]/8">
+                  <div className="med-icon-ring flex h-16 w-16 shrink-0 items-center justify-center rounded-full">
+                    <UserRoundCheck className="h-7 w-7" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-[#4a5d79]">
+                      Profile Complete
+                    </p>
+                    <p className="mt-0.5 text-2xl font-bold tracking-tight text-[#0f2544]">
+                      {profilePercent}%
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#6c7d96]">
+                      {todayShort}
+                    </p>
+                  </div>
+                </article>
+
+                <article className="med-card-tint flex items-center gap-4 rounded-2xl p-5 transition hover:shadow-md hover:shadow-[#1246c8]/8">
+                  <div className="med-icon-ring flex h-16 w-16 shrink-0 items-center justify-center rounded-full">
+                    <Clock className="h-7 w-7" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-[#4a5d79]">
+                      Saved Conditions
+                    </p>
+                    <p className="mt-0.5 text-2xl font-bold tracking-tight text-[#0f2544]">
+                      {String(conditions.length + allergies.length).padStart(
+                        2,
+                        "0"
+                      )}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#6c7d96]">
+                      {todayShort}
+                    </p>
+                  </div>
+                </article>
+              </section>
+
+              {/* Row 2: Main Summary Grid */}
+              <section className="med-card-soft rounded-2xl p-4 sm:p-5">
+                <div className="grid grid-cols-1 gap-5 xl:grid-cols-[0.88fr_1.05fr_1.07fr]">
+                  {/* Donut Chart */}
+                  <div className="flex flex-col">
+                    <h2 className="text-sm font-semibold text-[#0f2544]">
+                      Checks Summary {calendarData.monthLabel}
+                    </h2>
+                    <div className="mt-5 flex flex-1 flex-col items-center justify-center">
+                      <svg
+                        viewBox="0 0 180 180"
+                        className="h-44 w-44"
+                        role="img"
+                        aria-label="Checks summary donut chart"
+                      >
+                        <circle
+                          cx="90"
+                          cy="90"
+                          r="64"
+                          fill="none"
+                          stroke="#cfdcf9"
+                          strokeWidth="28"
+                        />
+                        {totalChecks > 0 && (
+                          <>
+                            <circle
+                              cx="90"
+                              cy="90"
+                              r="64"
+                              fill="none"
+                              stroke="#1246c8"
+                              strokeWidth="28"
+                              strokeDasharray={`${routineArc} ${donutCircumference}`}
+                              strokeDashoffset="0"
+                            />
+                            <circle
+                              cx="90"
+                              cy="90"
+                              r="64"
+                              fill="none"
+                              stroke="#f2b73b"
+                              strokeWidth="28"
+                              strokeDasharray={`${moderateArc} ${donutCircumference}`}
+                              strokeDashoffset={-routineArc}
+                            />
+                            <circle
+                              cx="90"
+                              cy="90"
+                              r="64"
+                              fill="none"
+                              stroke="#e06b53"
+                              strokeWidth="28"
+                              strokeDasharray={`${urgentArc} ${donutCircumference}`}
+                              strokeDashoffset={-(routineArc + moderateArc)}
+                            />
+                          </>
+                        )}
+                      </svg>
+
+                      <ul className="mt-5 w-full max-w-[190px] space-y-2 text-xs text-[#3d4f69]">
+                        <li className="flex items-center justify-between">
+                          <span className="flex items-center gap-2">
+                            <span className="h-2.5 w-2.5 rounded-[2px] bg-[#1246c8]" />
+                            Routine / Mild
+                          </span>
+                          <span className="font-semibold">
+                            {severityCounts.routine + severityCounts.mild}
+                          </span>
+                        </li>
+                        <li className="flex items-center justify-between">
+                          <span className="flex items-center gap-2">
+                            <span className="h-2.5 w-2.5 rounded-[2px] bg-[#f2b73b]" />
+                            Moderate
+                          </span>
+                          <span className="font-semibold">
+                            {severityCounts.moderate}
+                          </span>
+                        </li>
+                        <li className="flex items-center justify-between">
+                          <span className="flex items-center gap-2">
+                            <span className="h-2.5 w-2.5 rounded-[2px] bg-[#e06b53]" />
+                            Urgent
+                          </span>
+                          <span className="font-semibold">
+                            {severityCounts.urgent}
+                          </span>
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  {/* Recent Checks */}
+                  <div className="med-card-tint flex flex-col rounded-2xl p-4">
+                    <h2 className="text-sm font-semibold text-[#1246c8]">
+                      Recent Checks
+                    </h2>
+                    <div className="mt-3 flex items-center justify-between text-[11px] font-semibold text-[#4a5d79]">
+                      <span>Condition / Symptoms</span>
+                      <span>Time</span>
+                    </div>
+
+                    <ul className="mt-2.5 flex-1 space-y-2.5">
+                      {filteredChecks.length === 0 ? (
+                        <li className="flex flex-col items-center justify-center rounded-xl bg-white/70 px-4 py-8 text-center">
+                          <p className="text-xs font-medium text-[#4a5d79]">
+                            No symptom checks yet
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setActiveNav("symptom-check")}
+                            className="mt-3 rounded-lg bg-[#1246c8] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#0e38a4]"
+                          >
+                            Start first check
+                          </button>
+                        </li>
+                      ) : (
+                        filteredChecks.slice(0, 4).map((item) => (
+                          <li
+                            key={item.id}
+                            className="flex items-center justify-between gap-2.5 rounded-xl bg-white/70 px-2.5 py-2 transition hover:bg-white"
+                          >
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <span
+                                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                                  item.isEmergency
+                                    ? "bg-[#fbe2dc] text-[#b4432d]"
+                                    : "bg-[#d8e4fc] text-[#1246c8]"
+                                }`}
+                              >
+                                {item.isEmergency
+                                  ? "!"
+                                  : item.topCondition.slice(0, 2).toUpperCase()}
+                              </span>
+                              <div className="min-w-0">
+                                <p className="truncate text-xs font-semibold text-[#1246c8]">
+                                  {item.topCondition}
+                                </p>
+                                <p className="truncate text-[10.5px] capitalize text-[#5a6b84]">
+                                  {item.symptoms.join(", ")}
+                                </p>
+                              </div>
+                            </div>
+                            <span className="shrink-0 rounded-md bg-[#cddcfb] px-2.5 py-1 text-[10.5px] font-semibold text-[#1246c8]">
+                              {formatTimeBadge(item.createdAt)}
+                            </span>
+                          </li>
+                        ))
+                      )}
+                    </ul>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveNav("reports")}
+                      className="mt-3 w-fit text-xs font-semibold text-[#1246c8] hover:underline"
+                    >
+                      See All
+                    </button>
+                  </div>
+
+                  {/* Patient Details */}
+                  <div className="med-card-tint flex flex-col rounded-2xl p-4">
+                    <h2 className="text-sm font-semibold text-[#1246c8]">
+                      Patient Details
+                    </h2>
+
+                    <div className="mt-3 flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1246c8] text-xs font-bold text-white shadow-sm">
+                          {initials}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold text-[#1246c8]">
+                            {user.fullName}
+                          </p>
+                          <p className="truncate text-[11px] text-[#5a6b84]">
+                            Patient Account
+                          </p>
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p className="text-[11px] font-semibold text-[#1246c8]">
+                          Patient ID
+                        </p>
+                        <p className="font-mono text-[10px] text-[#5a6b84]">
+                          {shortPatientId}
+                        </p>
+                      </div>
+                    </div>
+
+                    <dl className="mt-4 grid grid-cols-3 gap-x-2 gap-y-3 border-t border-[#dbe5f9] pt-3.5 text-[11px]">
+                      <div>
+                        <dt className="font-semibold text-[#0f2544]">D.O.B</dt>
+                        <dd className="mt-0.5 truncate text-[#5a6b84]">
+                          {dobLabel}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="font-semibold text-[#0f2544]">Sex</dt>
+                        <dd className="mt-0.5 truncate text-[#5a6b84]">
+                          {user.patientProfile?.sex ?? "Not set"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="font-semibold text-[#0f2544]">Role</dt>
+                        <dd className="mt-0.5 truncate text-[#5a6b84]">
+                          {user.role}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="font-semibold text-[#0f2544]">
+                          Reg. Date
+                        </dt>
+                        <dd className="mt-0.5 truncate text-[#5a6b84]">
+                          {joinedLabel}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="font-semibold text-[#0f2544]">Status</dt>
+                        <dd className="mt-0.5 truncate font-medium text-[#1e9e5a]">
+                          Active
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="font-semibold text-[#0f2544]">
+                          Consent
+                        </dt>
+                        <dd className="mt-0.5 truncate text-[#5a6b84]">
+                          {user.consentAt ? "Accepted" : "Pending"}
+                        </dd>
+                      </div>
+                    </dl>
+
+                    <div className="mt-4">
+                      <p className="text-[11px] font-semibold text-[#1246c8]">
+                        Health History
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {historyBadges.slice(0, 4).map((badge) => (
+                          <span
+                            key={badge.label}
+                            className={`rounded-md px-2.5 py-1 text-[10.5px] font-medium ${badge.tone}`}
+                          >
+                            {badge.label}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-3 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setActiveNav("symptom-check")}
+                        className="inline-flex h-8 items-center justify-center gap-1 rounded-md bg-[#1246c8] px-2 text-[10.5px] font-semibold text-white transition hover:bg-[#0e38a4]"
+                      >
+                        <Stethoscope
+                          className="h-3 w-3 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span className="truncate">Check</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveNav("reports")}
+                        className="inline-flex h-8 items-center justify-center gap-1 rounded-md border border-[#1246c8]/60 bg-white px-2 text-[10.5px] font-semibold text-[#1246c8] transition hover:bg-[#e5edfd]"
+                      >
+                        <FileText
+                          className="h-3 w-3 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span className="truncate">Records</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveNav("profile")}
+                        className="inline-flex h-8 items-center justify-center gap-1 rounded-md border border-[#1246c8]/60 bg-white px-2 text-[10.5px] font-semibold text-[#1246c8] transition hover:bg-[#e5edfd]"
+                      >
+                        <User
+                          className="h-3 w-3 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span className="truncate">Profile</span>
+                      </button>
+                    </div>
+
+                    <p className="mt-3 text-[10.5px] text-[#6c7d96]">
+                      For informational use only. Consult a doctor for medical
+                      advice.
+                    </p>
+                  </div>
+                </div>
+              </section>
+
+              {/* Row 3: Breakdown | Reminders | Calendar */}
+              <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                <article className="med-card-soft rounded-2xl p-5">
+                  <h2 className="text-sm font-semibold text-[#0f2544]">
+                    Checks Breakdown
+                  </h2>
+                  <div className="mt-4 space-y-3.5 text-xs text-[#4a5d79]">
+                    {[
+                      {
+                        label: "Routine",
+                        count: severityCounts.routine,
+                        color: "bg-[#1246c8]",
+                      },
+                      {
+                        label: "Mild",
+                        count: severityCounts.mild,
+                        color: "bg-[#1e9e5a]",
+                      },
+                      {
+                        label: "Moderate",
+                        count: severityCounts.moderate,
+                        color: "bg-[#e89124]",
+                      },
+                      {
+                        label: "Urgent",
+                        count: severityCounts.urgent,
+                        color: "bg-[#2bb3c0]",
+                      },
+                    ].map((row) => {
+                      const width =
+                        totalChecks > 0
+                          ? Math.round((row.count / totalChecks) * 100)
+                          : 0;
+                      return (
+                        <div
+                          key={row.label}
+                          className="grid grid-cols-[68px_1fr_24px] items-center gap-3"
+                        >
+                          <span>{row.label}</span>
+                          <div className="h-2 w-full overflow-hidden rounded-full bg-[#e3eaf8]">
+                            <div
+                              className={`h-full rounded-full ${row.color}`}
+                              style={{ width: `${width}%` }}
+                            />
+                          </div>
+                          <span className="text-right text-[11px] font-semibold text-[#5a6b84]">
+                            {row.count}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </article>
+
+                <article className="med-card-tint rounded-2xl p-5">
+                  <h2 className="text-sm font-semibold text-[#1246c8]">
+                    Reminders
+                  </h2>
+                  <ul className="mt-3.5 space-y-3">
+                    {visibleReminders.length === 0 ? (
+                      <li className="py-5 text-center text-xs text-[#6c7d96]">
+                        All caught up!
+                      </li>
+                    ) : (
+                      visibleReminders.map((item) => {
+                        const isDone = approvedIds.includes(item.id);
+                        return (
+                          <li
+                            key={item.id}
+                            className="flex items-center justify-between gap-2"
+                          >
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <span
+                                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${item.avatarBg}`}
+                              >
+                                {item.initials}
+                              </span>
+                              <div className="min-w-0">
+                                <p
+                                  className={`truncate text-xs font-semibold ${
+                                    isDone
+                                      ? "text-[#1e9e5a] line-through"
+                                      : "text-[#1246c8]"
+                                  }`}
+                                >
+                                  {item.title}
+                                </p>
+                                <p className="truncate text-[10.5px] text-[#5a6b84]">
+                                  {item.subtitle}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              <button
+                                type="button"
+                                aria-label="Mark complete"
+                                onClick={() =>
+                                  setApprovedIds((prev) =>
+                                    prev.includes(item.id)
+                                      ? prev.filter((x) => x !== item.id)
+                                      : [...prev, item.id]
+                                  )
+                                }
+                                className="flex h-6 w-6 items-center justify-center rounded bg-[#d2e0fb] text-[#1e9e5a] transition hover:bg-[#c0d4fa]"
+                              >
+                                <Check
+                                  className="h-3.5 w-3.5"
+                                  strokeWidth={2.8}
+                                />
+                              </button>
+                              <button
+                                type="button"
+                                aria-label="Dismiss reminder"
+                                onClick={() =>
+                                  setDismissedIds((prev) => [...prev, item.id])
+                                }
+                                className="flex h-6 w-6 items-center justify-center rounded bg-[#fce3dc] text-[#d14d35] transition hover:bg-[#f9cfc4]"
+                              >
+                                <X className="h-3.5 w-3.5" strokeWidth={2.8} />
+                              </button>
+                              <button
+                                type="button"
+                                aria-label="Open task"
+                                onClick={item.action}
+                                className="flex h-6 w-6 items-center justify-center rounded bg-[#c9f0ec] text-[#128f88] transition hover:bg-[#b2e7e1]"
+                              >
+                                <MessageSquare className="h-3 w-3" />
+                              </button>
+                            </div>
+                          </li>
+                        );
+                      })
+                    )}
+                  </ul>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDismissedIds([]);
+                      setApprovedIds([]);
+                    }}
+                    className="mt-3 text-xs font-semibold text-[#1246c8] hover:underline"
+                  >
+                    Reset
+                  </button>
+                </article>
+
+                <article className="med-card-soft rounded-2xl p-5">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-semibold text-[#1246c8]">
+                      Calendar
+                    </h2>
+                    <span className="text-xs font-semibold text-[#1246c8]">
+                      {calendarData.monthLabel}
+                    </span>
+                  </div>
+
+                  <div className="mt-3.5 grid grid-cols-7 gap-y-2 text-center text-[11px]">
+                    {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((day) => (
+                      <span key={day} className="font-semibold text-[#0f2544]">
+                        {day}
+                      </span>
+                    ))}
+                    {calendarData.cells.map((cell, idx) => (
+                      <span
+                        key={`${cell.day}-${idx}`}
+                        className={`mx-auto flex h-6 w-6 items-center justify-center rounded-md text-[11px] ${
+                          cell.isToday
+                            ? "bg-[#1246c8] font-bold text-white shadow-sm"
+                            : cell.inMonth
+                              ? "font-medium text-[#3d4f69]"
+                              : "text-[#b6c2d6]"
+                        }`}
+                      >
+                        {cell.day}
+                      </span>
+                    ))}
+                  </div>
+                </article>
+              </section>
+            </>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}

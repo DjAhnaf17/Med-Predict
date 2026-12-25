@@ -13,3 +13,5 @@ MODEL_FAST = os.getenv("MODEL_FAST")
 MAX_TRIAGE_RETRIES = int(os.getenv("MAX_TRIAGE_RETRIES", "2"))
 MAX_RAG_RETRIES = int(os.getenv("MAX_RAG_RETRIES", "2"))
 MAX_SAFETY_RETRIES = int(os.getenv("MAX_SAFETY_RETRIES", "2"))
+
+MEDGEMMA_MODEL_ID = os.getenv("MEDGEMMA_MODEL_ID", "google/medgemma-1.5-4b-it")

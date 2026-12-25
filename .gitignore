@@ -4,3 +4,4 @@ __pycache__/
 .pytest_cache/
 models/*.joblib
 data/raw/*.csv
+models/medgemma-mlx-4bit/
