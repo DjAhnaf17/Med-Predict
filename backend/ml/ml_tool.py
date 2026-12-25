@@ -1,0 +1,27 @@
+"""Rank model outputs for development use only."""
+import warnings
+
+import joblib
+
+from .features import MODEL_PATH, normalize
+
+
+def predict_disease_ml(symptoms: list[str], top_k: int = 5) -> list[dict]:
+    """Rank probabilities across all classes. Ignore unknown symptoms if any match."""
+    if type(top_k) is not int or top_k < 1:
+        raise ValueError("top_k must be a positive integer")
+    if not isinstance(symptoms, list) or not all(isinstance(s, str) for s in symptoms):
+        raise TypeError("symptoms must be a list of strings")
+    if not MODEL_PATH.exists():
+        raise FileNotFoundError("Run python backend/ml/train_model.py first.")
+    bundle = joblib.load(MODEL_PATH)
+    encoder = bundle["symptom_encoder"]
+    known = set(map(normalize, symptoms)).intersection(encoder.classes_)
+    if not known:
+        raise ValueError("No recognized symptoms supplied")
+    if bundle["synthetic"]:
+        warnings.warn("Synthetic demo model. Scores have no clinical validity.", stacklevel=2)
+    probabilities = bundle["model"].predict_proba(encoder.transform([known]))[0]
+    labels = bundle["label_encoder"].classes_
+    return [{"disease": str(labels[i]), "probability": float(probabilities[i])}
+            for i in probabilities.argsort()[::-1][:top_k]]

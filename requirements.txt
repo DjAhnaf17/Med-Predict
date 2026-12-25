@@ -1,0 +1,16 @@
+langgraph
+langchain
+langchain-google-genai
+xgboost
+scikit-learn
+joblib
+pandas
+numpy
+chromadb
+fastapi
+uvicorn
+sse-starlette
+streamlit
+pydantic
+python-dotenv
+pytest
