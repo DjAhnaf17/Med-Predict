@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   Bell,
@@ -12,13 +13,20 @@ import {
   Mail,
   Menu,
   MessageSquare,
+  Printer,
   Search,
   Settings,
+  ShieldCheck,
   Stethoscope,
   User,
   UserRoundCheck,
+  Users,
   X,
 } from "lucide-react";
+import { ConversationPanel } from "./ConversationPanel";
+import { BookingsPanel } from "./BookingsPanel";
+import { Appointments, type Visit } from "./Appointments";
+import { DoctorsPanel } from "./DoctorsPanel";
 import { LogoutButton } from "./LogoutButton";
 import { ProfilePanel } from "./ProfilePanel";
 import {
@@ -31,6 +39,7 @@ export interface DashboardUser {
   email: string;
   fullName: string;
   role: string;
+  specialty?: string | null;
   consentAt: string | null;
   createdAt: string;
   patientProfile: {
@@ -44,7 +53,9 @@ export interface DashboardUser {
 
 type NavKey =
   | "dashboard"
+  | "doctors"
   | "appointments"
+  | "ai-chat"
   | "symptom-check"
   | "reports"
   | "profile"
@@ -52,9 +63,11 @@ type NavKey =
 
 const NAV_ITEMS: { key: NavKey; label: string; icon: typeof LayoutGrid }[] = [
   { key: "dashboard", label: "Dashboard", icon: LayoutGrid },
-  { key: "appointments", label: "Appointments", icon: CalendarDays },
+  { key: "ai-chat", label: "AI Chat", icon: MessageSquare },
   { key: "symptom-check", label: "Symptom Check", icon: Stethoscope },
+  { key: "doctors", label: "Doctors", icon: Users },
   { key: "reports", label: "Reports", icon: FileText },
+  { key: "appointments", label: "Appointments", icon: CalendarDays },
   { key: "profile", label: "Profile", icon: User },
   { key: "settings", label: "Settings", icon: Settings },
 ];
@@ -111,7 +124,49 @@ export function DashboardClient({
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
   const [approvedIds, setApprovedIds] = useState<string[]>([]);
 
-  const initials = getInitials(user.fullName);
+  const doctor = user.role === "DOCTOR";
+  const [visits, setVisits] = useState<Visit[]>([]);
+  const [visitError, setVisitError] = useState(false);
+  useEffect(() => {
+    if (!doctor || activeNav === "appointments") return;
+    let request: AbortController | undefined;
+    async function refresh() {
+      request?.abort();
+      const controller = new AbortController();
+      request = controller;
+      try {
+        const response = await fetch("/api/appointments", {cache: "no-store", signal: controller.signal});
+        if (!response.ok) throw Error();
+        const data = await response.json();
+        if (!controller.signal.aborted) {
+          setVisits(data.appointments);
+          setVisitError(false);
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setVisits([]);
+          setVisitError(true);
+        }
+      }
+    }
+    void refresh();
+    window.addEventListener("focus", refresh);
+    return () => {
+      request?.abort();
+      window.removeEventListener("focus", refresh);
+    };
+  }, [doctor, activeNav]);
+
+  const pending = visits.filter(v => v.status === "PENDING").length;
+  const accepted = visits.filter(v => v.status === "ACCEPTED").length;
+  const completed = visits.filter(v => v.status === "COMPLETED").length;
+  const shared = useMemo(() => visits.flatMap(v => v.report ? [{
+    ...v.report, id: v.id, patientName: v.patient.fullName, emergencyReason: null,
+  }] : []).sort((a,b) => b.createdAt.localeCompare(a.createdAt)), [visits]);
+  const summaryChecks = doctor ? shared : checks;
+  const initials = getInitials(doctor
+    ? user.fullName.replace(/^dr\.?\s+/i, "").replace(/\s*\(demo\)$/i, "")
+    : user.fullName);
   const shortPatientId = user.id.slice(-10).toUpperCase();
 
   const joinedLabel = useMemo(
@@ -170,30 +225,34 @@ export function DashboardClient({
     return { monthLabel, cells };
   }, []);
 
+  const [showOwn, setShowOwn] = useState(false);
+  const sharedView = doctor && (activeNav !== "reports" || !showOwn);
+  const displayed: (SavedSymptomCheck & {patientName?: string})[] = sharedView ? shared : checks;
   const filteredChecks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return checks;
-    return checks.filter(
+    if (!q) return displayed;
+    return displayed.filter(
       (item) =>
+        item.patientName?.toLowerCase().includes(q) ||
         item.topCondition.toLowerCase().includes(q) ||
         item.symptoms.some((s) => s.toLowerCase().includes(q)) ||
         item.notes.toLowerCase().includes(q)
     );
-  }, [checks, searchQuery]);
+  }, [displayed, searchQuery]);
 
   // Live severity counts for bars & donut chart
   const severityCounts = useMemo(() => {
     const counts = { routine: 0, mild: 0, moderate: 0, urgent: 0 };
-    for (const c of checks) {
+    for (const c of summaryChecks) {
       if (c.isEmergency || c.severity === "urgent") counts.urgent += 1;
       else if (c.severity === "moderate") counts.moderate += 1;
       else if (c.severity === "routine") counts.routine += 1;
       else counts.mild += 1;
     }
     return counts;
-  }, [checks]);
+  }, [summaryChecks]);
 
-  const totalChecks = checks.length;
+  const totalChecks = summaryChecks.length;
   const donutCircumference = 2 * Math.PI * 64; // ~402.12
   const routineArc =
     totalChecks > 0
@@ -209,7 +268,12 @@ export function DashboardClient({
       ? (severityCounts.urgent / totalChecks) * donutCircumference
       : 0;
 
-  const reminders = [
+  const reminders = doctor ? [
+    {id: "requests", initials: "AP", avatarBg: "bg-[#d8e4fc] text-[#1246c8]",
+      title: "Review requests", subtitle: pending + " pending", action: () => setActiveNav("appointments")},
+    {id: "reports", initials: "RP", avatarBg: "bg-[#fbe2dc] text-[#b4432d]",
+      title: "Review reports", subtitle: shared.length + " shared", action: () => {setShowOwn(false); setActiveNav("reports");}},
+  ] : [
     {
       id: "rem-profile",
       initials: "PF",
@@ -229,7 +293,10 @@ export function DashboardClient({
   ];
   const visibleReminders = reminders.filter((r) => !dismissedIds.includes(r.id));
 
-  const historyBadges = [
+  const historyBadges = doctor ? [
+    {label: user.specialty || "Doctor", tone: "bg-[#cfe0fb] text-[#1246c8]"},
+    {label: shared.length + " shared reports", tone: "bg-[#dce7fb] text-[#1246c8]"},
+  ] : [
     ...(conditions.length > 0
       ? conditions.map((label, idx) => ({
           label,
@@ -310,6 +377,18 @@ export function DashboardClient({
         })}
       </nav>
 
+      {user.role === "ADMIN" && (
+        <div className="px-3 pt-2">
+          <Link
+            href="/admin"
+            className="flex w-full items-center gap-3 rounded-xl bg-[#eaf0fd] px-3.5 py-2.5 text-sm font-semibold text-[#1246c8] ring-1 ring-[#cfe0fb] transition hover:bg-[#dce7fc]"
+          >
+            <ShieldCheck className="h-[18px] w-[18px] shrink-0" />
+            <span>Admin Panel</span>
+          </Link>
+        </div>
+      )}
+
       <div className="mt-auto px-3 pt-4 pb-6">
         <LogoutButton variant="sidebar" />
       </div>
@@ -363,20 +442,20 @@ export function DashboardClient({
             <div className="flex items-center gap-2.5 sm:gap-3.5">
               <button
                 type="button"
-                onClick={() => setActiveNav("symptom-check")}
-                aria-label="Start symptom check"
+                onClick={() => setActiveNav(doctor ? "appointments" : "symptom-check")}
+                aria-label={doctor ? "Open appointments" : "Start symptom check"}
                 className="hidden h-9 w-9 items-center justify-center rounded-lg text-[#3d4f69] transition hover:bg-white hover:text-[#1246c8] sm:flex"
               >
                 <Mail className="h-[18px] w-[18px]" aria-hidden="true" />
               </button>
               <button
                 type="button"
-                onClick={() => setActiveNav("reports")}
+                onClick={() => {setShowOwn(false); setActiveNav("reports");}}
                 aria-label="View saved checks"
                 className="relative hidden h-9 w-9 items-center justify-center rounded-lg text-[#3d4f69] transition hover:bg-white hover:text-[#1246c8] sm:flex"
               >
                 <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
-                {checks.some((c) => c.isEmergency) && (
+                {summaryChecks.some((c) => c.isEmergency) && (
                   <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-[#d14d35] ring-2 ring-[#f5f7fc]" />
                 )}
               </button>
@@ -407,9 +486,19 @@ export function DashboardClient({
             </div>
           </header>
 
+          {visitError && activeNav !== "appointments" && <p role="alert">Unable to refresh patient requests. Open Appointments to retry.</p>}
           {/* Active Tab Content */}
-          {activeNav === "symptom-check" ? (
+          {activeNav === "ai-chat" ? (
+            <ConversationPanel onCheckCreated={handleCheckCreated} />
+          ) : activeNav === "symptom-check" ? (
             <SymptomCheckPanel onCheckCreated={handleCheckCreated} />
+          ) : activeNav === "doctors" ? (
+            <div className="space-y-4">
+              {!doctor && <button onClick={()=>setActiveNav("appointments")} className="rounded-xl bg-[#1246c8] px-4 py-3 text-sm font-semibold text-white">
+                Request an appointment with an approved doctor
+              </button>}
+              <DoctorsPanel readOnly={doctor} />
+            </div>
           ) : activeNav === "profile" ? (
             <ProfilePanel
               user={user}
@@ -417,9 +506,14 @@ export function DashboardClient({
             />
           ) : activeNav === "reports" ? (
             <section className="space-y-4">
+              {doctor && <div className="flex w-fit gap-1 rounded-xl bg-[#eff4ff] p-1 text-sm">
+                {["Patient reports", "My checks"].map((label,i) => <button key={label}
+                  aria-pressed={showOwn === Boolean(i)} onClick={()=>setShowOwn(Boolean(i))}
+                  className="rounded-lg px-4 py-2 aria-pressed:bg-[#1246c8] aria-pressed:text-white">{label}</button>)}
+              </div>}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs text-[#5a6b84]">
-                  {filteredChecks.length} saved check
+                  {filteredChecks.length} {sharedView ? "shared report" : "saved check"}
                   {filteredChecks.length === 1 ? "" : "s"}
                 </p>
                 <button
@@ -438,10 +532,10 @@ export function DashboardClient({
                     <FileText className="h-6 w-6" />
                   </div>
                   <p className="mt-4 text-sm font-semibold text-[#0f2544]">
-                    No saved checks yet
+                    {sharedView ? "No shared reports found" : "No saved checks yet"}
                   </p>
                   <p className="mt-1 text-xs text-[#5a6b84]">
-                    Run your first symptom check to see results here.
+                    {sharedView ? "Patients can attach a report to an appointment." : "Run your first symptom check to see results here."}
                   </p>
                 </div>
               ) : (
@@ -458,7 +552,7 @@ export function DashboardClient({
                               <AlertTriangle className="h-4 w-4 text-[#d14d35]" />
                             )}
                             <h3 className="text-sm font-bold text-[#1246c8]">
-                              {item.topCondition}
+                              {item.patientName && item.patientName + " · "}{item.topCondition}
                             </h3>
                           </div>
                           <p className="text-xs capitalize text-[#5a6b84]">
@@ -470,10 +564,17 @@ export function DashboardClient({
                             </p>
                           )}
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="rounded-md bg-[#eff4ff] px-2.5 py-1 text-[10.5px] font-semibold capitalize text-[#1246c8]">
                             {item.severity}
                           </span>
+                          {sharedView ? <button className="text-xs font-semibold text-blue-700" onClick={()=>setActiveNav("appointments")}>Appointments</button> : <Link
+                            href={`/reports/${item.id}/print`}
+                            className="inline-flex h-7 items-center gap-1 rounded-md border border-[#1246c8]/50 bg-white px-2.5 text-[10.5px] font-semibold text-[#1246c8] hover:bg-[#eff4ff]"
+                          >
+                            <Printer className="h-3 w-3" />
+                            <span>PDF</span>
+                          </Link>}
                           <span className="text-[11px] text-[#6c7d96]">
                             {formatDateShort(item.createdAt)} ·{" "}
                             {formatTimeBadge(item.createdAt)}
@@ -505,38 +606,22 @@ export function DashboardClient({
                 </div>
               )}
             </section>
-          ) : activeNav === "appointments" || activeNav === "settings" ? (
-            <section className="med-card-tint flex flex-col items-center justify-center rounded-2xl px-6 py-16 text-center">
-              <div className="med-icon-ring flex h-14 w-14 items-center justify-center rounded-full">
-                {activeNav === "appointments" ? (
-                  <CalendarDays className="h-6 w-6" />
-                ) : (
-                  <Settings className="h-6 w-6" />
-                )}
-              </div>
-              <h2 className="mt-4 text-base font-bold text-[#0f2544]">
-                {activeNav === "appointments"
-                  ? "Appointments coming soon"
-                  : "Account settings"}
-              </h2>
-              <p className="mt-1 max-w-sm text-xs text-[#5a6b84]">
-                {activeNav === "appointments"
-                  ? "Use Symptom Check to prepare questions before visiting a doctor."
-                  : "Manage your name and health details in the Profile tab."}
-              </p>
-              <button
-                type="button"
-                onClick={() =>
-                  setActiveNav(
-                    activeNav === "appointments" ? "symptom-check" : "profile"
-                  )
-                }
-                className="mt-5 inline-flex h-10 items-center rounded-xl bg-[#1246c8] px-5 text-xs font-semibold text-white hover:bg-[#0e38a4]"
-              >
-                {activeNav === "appointments"
-                  ? "Go to Symptom Check"
-                  : "Edit Profile"}
-              </button>
+          ) : activeNav === "appointments" && doctor ? (
+            <Appointments doctor />
+          ) : activeNav === "appointments" ? (
+            <div className="space-y-6">
+              <Appointments checks={checks} />
+              <details className="rounded-xl bg-white p-4 text-sm">
+                <summary className="cursor-pointer font-medium">Demo bookings · separate from doctor appointments</summary>
+                <BookingsPanel onGoToDoctors={()=>setActiveNav("doctors")}/>
+              </details>
+            </div>
+          ) : activeNav === "settings" ? (
+            <section className="med-card-tint rounded-2xl p-10 text-center">
+              <Settings className="mx-auto text-blue-700"/>
+              <h2 className="my-4 font-semibold">Account settings</h2>
+              <button className="rounded-xl bg-[#1246c8] px-5 py-3 text-sm text-white"
+                onClick={()=>setActiveNav("profile")}>{doctor ? "View Profile" : "Edit Profile"}</button>
             </section>
           ) : (
             <>
@@ -551,13 +636,13 @@ export function DashboardClient({
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-medium text-[#4a5d79]">
-                      Total Checks
+                      {doctor ? "Pending Requests" : "Total Checks"}
                     </p>
                     <p className="mt-0.5 text-2xl font-bold tracking-tight text-[#0f2544]">
-                      {String(totalChecks).padStart(2, "0")}
+                      {String(doctor ? pending : totalChecks).padStart(2, "0")}
                     </p>
                     <p className="mt-0.5 text-[11px] text-[#6c7d96]">
-                      Till Today
+                      {doctor ? "Awaiting review" : "Till Today"}
                     </p>
                   </div>
                 </article>
@@ -568,10 +653,10 @@ export function DashboardClient({
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-medium text-[#4a5d79]">
-                      Profile Complete
+                      {doctor ? "Accepted Visits" : "Profile Complete"}
                     </p>
                     <p className="mt-0.5 text-2xl font-bold tracking-tight text-[#0f2544]">
-                      {profilePercent}%
+                      {doctor ? String(accepted).padStart(2, "0") : profilePercent + "%"}
                     </p>
                     <p className="mt-0.5 text-[11px] text-[#6c7d96]">
                       {todayShort}
@@ -585,10 +670,10 @@ export function DashboardClient({
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-medium text-[#4a5d79]">
-                      Saved Conditions
+                      {doctor ? "Completed Visits" : "Saved Conditions"}
                     </p>
                     <p className="mt-0.5 text-2xl font-bold tracking-tight text-[#0f2544]">
-                      {String(conditions.length + allergies.length).padStart(
+                      {String(doctor ? completed : conditions.length + allergies.length).padStart(
                         2,
                         "0"
                       )}
@@ -606,7 +691,7 @@ export function DashboardClient({
                   {/* Donut Chart */}
                   <div className="flex flex-col">
                     <h2 className="text-sm font-semibold text-[#0f2544]">
-                      Checks Summary {calendarData.monthLabel}
+                      {doctor ? "Shared report severity" : "Checks Summary " + calendarData.monthLabel}
                     </h2>
                     <div className="mt-5 flex flex-1 flex-col items-center justify-center">
                       <svg
@@ -694,7 +779,7 @@ export function DashboardClient({
                   {/* Recent Checks */}
                   <div className="med-card-tint flex flex-col rounded-2xl p-4">
                     <h2 className="text-sm font-semibold text-[#1246c8]">
-                      Recent Checks
+                      {doctor ? "Recent Patient Reports" : "Recent Checks"}
                     </h2>
                     <div className="mt-3 flex items-center justify-between text-[11px] font-semibold text-[#4a5d79]">
                       <span>Condition / Symptoms</span>
@@ -705,14 +790,14 @@ export function DashboardClient({
                       {filteredChecks.length === 0 ? (
                         <li className="flex flex-col items-center justify-center rounded-xl bg-white/70 px-4 py-8 text-center">
                           <p className="text-xs font-medium text-[#4a5d79]">
-                            No symptom checks yet
+                            {doctor ? "No shared reports found" : "No symptom checks yet"}
                           </p>
                           <button
                             type="button"
-                            onClick={() => setActiveNav("symptom-check")}
+                            onClick={() => setActiveNav(doctor ? "appointments" : "symptom-check")}
                             className="mt-3 rounded-lg bg-[#1246c8] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#0e38a4]"
                           >
-                            Start first check
+                            {doctor ? "View appointments" : "Start first check"}
                           </button>
                         </li>
                       ) : (
@@ -735,7 +820,7 @@ export function DashboardClient({
                               </span>
                               <div className="min-w-0">
                                 <p className="truncate text-xs font-semibold text-[#1246c8]">
-                                  {item.topCondition}
+                                  {item.patientName && item.patientName + " · "}{item.topCondition}
                                 </p>
                                 <p className="truncate text-[10.5px] capitalize text-[#5a6b84]">
                                   {item.symptoms.join(", ")}
@@ -752,7 +837,7 @@ export function DashboardClient({
 
                     <button
                       type="button"
-                      onClick={() => setActiveNav("reports")}
+                      onClick={() => {setShowOwn(false); setActiveNav("reports");}}
                       className="mt-3 w-fit text-xs font-semibold text-[#1246c8] hover:underline"
                     >
                       See All
@@ -762,7 +847,7 @@ export function DashboardClient({
                   {/* Patient Details */}
                   <div className="med-card-tint flex flex-col rounded-2xl p-4">
                     <h2 className="text-sm font-semibold text-[#1246c8]">
-                      Patient Details
+                      {doctor ? "Doctor Details" : "Patient Details"}
                     </h2>
 
                     <div className="mt-3 flex items-center justify-between gap-3">
@@ -775,13 +860,13 @@ export function DashboardClient({
                             {user.fullName}
                           </p>
                           <p className="truncate text-[11px] text-[#5a6b84]">
-                            Patient Account
+                            {doctor ? "Doctor Account" : "Patient Account"}
                           </p>
                         </div>
                       </div>
                       <div className="shrink-0 text-right">
                         <p className="text-[11px] font-semibold text-[#1246c8]">
-                          Patient ID
+                          {doctor ? "Doctor ID" : "Patient ID"}
                         </p>
                         <p className="font-mono text-[10px] text-[#5a6b84]">
                           {shortPatientId}
@@ -791,15 +876,15 @@ export function DashboardClient({
 
                     <dl className="mt-4 grid grid-cols-3 gap-x-2 gap-y-3 border-t border-[#dbe5f9] pt-3.5 text-[11px]">
                       <div>
-                        <dt className="font-semibold text-[#0f2544]">D.O.B</dt>
+                        <dt className="font-semibold text-[#0f2544]">{doctor ? "Pending" : "D.O.B"}</dt>
                         <dd className="mt-0.5 truncate text-[#5a6b84]">
-                          {dobLabel}
+                          {doctor ? pending : dobLabel}
                         </dd>
                       </div>
                       <div>
-                        <dt className="font-semibold text-[#0f2544]">Sex</dt>
+                        <dt className="font-semibold text-[#0f2544]">{doctor ? "Accepted" : "Sex"}</dt>
                         <dd className="mt-0.5 truncate text-[#5a6b84]">
-                          {user.patientProfile?.sex ?? "Not set"}
+                          {doctor ? accepted : user.patientProfile?.sex ?? "Not set"}
                         </dd>
                       </div>
                       <div>
@@ -824,17 +909,17 @@ export function DashboardClient({
                       </div>
                       <div>
                         <dt className="font-semibold text-[#0f2544]">
-                          Consent
+                          {doctor ? "Completed" : "Consent"}
                         </dt>
                         <dd className="mt-0.5 truncate text-[#5a6b84]">
-                          {user.consentAt ? "Accepted" : "Pending"}
+                          {doctor ? completed : user.consentAt ? "Accepted" : "Pending"}
                         </dd>
                       </div>
                     </dl>
 
                     <div className="mt-4">
                       <p className="text-[11px] font-semibold text-[#1246c8]">
-                        Health History
+                        {doctor ? "Practice" : "Health History"}
                       </p>
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {historyBadges.slice(0, 4).map((badge) => (
@@ -851,18 +936,18 @@ export function DashboardClient({
                     <div className="mt-4 grid grid-cols-3 gap-2">
                       <button
                         type="button"
-                        onClick={() => setActiveNav("symptom-check")}
+                        onClick={() => setActiveNav(doctor ? "appointments" : "symptom-check")}
                         className="inline-flex h-8 items-center justify-center gap-1 rounded-md bg-[#1246c8] px-2 text-[10.5px] font-semibold text-white transition hover:bg-[#0e38a4]"
                       >
                         <Stethoscope
                           className="h-3 w-3 shrink-0"
                           aria-hidden="true"
                         />
-                        <span className="truncate">Check</span>
+                        <span className="truncate">{doctor ? "Visits" : "Check"}</span>
                       </button>
                       <button
                         type="button"
-                        onClick={() => setActiveNav("reports")}
+                        onClick={() => {setShowOwn(false); setActiveNav("reports");}}
                         className="inline-flex h-8 items-center justify-center gap-1 rounded-md border border-[#1246c8]/60 bg-white px-2 text-[10.5px] font-semibold text-[#1246c8] transition hover:bg-[#e5edfd]"
                       >
                         <FileText
@@ -885,8 +970,7 @@ export function DashboardClient({
                     </div>
 
                     <p className="mt-3 text-[10.5px] text-[#6c7d96]">
-                      For informational use only. Consult a doctor for medical
-                      advice.
+                      {doctor ? "Open Appointments to respond to patients." : "For informational use only. Consult a doctor for medical advice."}
                     </p>
                   </div>
                 </div>
@@ -896,7 +980,7 @@ export function DashboardClient({
               <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                 <article className="med-card-soft rounded-2xl p-5">
                   <h2 className="text-sm font-semibold text-[#0f2544]">
-                    Checks Breakdown
+                    {doctor ? "Report Breakdown" : "Checks Breakdown"}
                   </h2>
                   <div className="mt-4 space-y-3.5 text-xs text-[#4a5d79]">
                     {[

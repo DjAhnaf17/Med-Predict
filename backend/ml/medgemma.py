@@ -26,7 +26,7 @@ def load_local():
     return load(str(MODEL_DIR))
 
 
-def generate_text(prompt: str, max_tokens: int = 256) -> str:
+def generate_text(prompt: str, max_tokens: int = 256, *, choices=None) -> str:
     if not prompt.strip() or max_tokens < 1:
         raise ValueError("Provide a nonempty prompt and positive token limit")
     model, tokenizer = load_local()
@@ -35,7 +35,24 @@ def generate_text(prompt: str, max_tokens: int = 256) -> str:
     tokens = tokenizer.apply_chat_template(
         [{"role": "user", "content": prompt}], tokenize=True, add_generation_prompt=True, return_dict=False
     )
-    return generate(model, tokenizer, prompt=tokens, max_tokens=max_tokens, verbose=False)
+    processors = []
+    if choices:
+        import mlx.core as mx
+        ids = [tokenizer.encode(x, add_special_tokens=False) for x in choices]
+        if any(len(x) != 1 for x in ids):
+            raise ValueError("Choices must be single tokens")
+        allowed = mx.array([x[0] for x in ids])
+        def restrict(_, logits):
+            mask = mx.full_like(logits, -float("inf"))
+            mask[..., allowed] = 0
+            return logits + mask
+        processors.append(restrict)
+        max_tokens = 1
+        tokens += tokenizer.encode("<unused94>thought\n<unused95>", add_special_tokens=False)
+    output = generate(model, tokenizer, prompt=tokens, max_tokens=max_tokens, verbose=False, logits_processors=processors)
+    if "<unused94>" in output and "<unused95>" not in output:
+        raise RuntimeError("Generation ended before the final answer")
+    return output.rsplit("<unused95>", 1)[-1].strip()
 
 
 if __name__ == "__main__":

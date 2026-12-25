@@ -1,12 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { createSessionAndSetCookie, verifyPassword } from "@/lib/auth";
+import { verifyPassword } from "@/lib/auth";
+import {
+  generateOtpCode,
+  hashOtpCode,
+  OTP_TTL_MINUTES,
+  sendLoginOtpEmail,
+} from "@/lib/otp";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { loginSchema } from "@/lib/validation";
 
-// Precomputed valid bcrypt hash (cost 12) for constant-ish timing when user does not exist
 const DUMMY_HASH =
   "$2b$12$C6UzMDM.H6dfI/f/IKcEe.lY9E9cX1sL2xQ5h6k8j9mN0pQ1rS2tU";
+
+function maskEmail(email: string): string {
+  const [local, domain] = email.split("@");
+  if (!local || !domain) return email;
+  if (local.length <= 2) return `${local[0] ?? "*"}***@${domain}`;
+  return `${local.slice(0, 2)}${"*".repeat(Math.min(4, local.length - 2))}@${domain}`;
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -55,7 +67,6 @@ export async function POST(request: NextRequest) {
         fullName: true,
         role: true,
         passwordHash: true,
-        createdAt: true,
       },
     });
 
@@ -64,35 +75,52 @@ export async function POST(request: NextRequest) {
       user?.passwordHash ?? DUMMY_HASH
     );
 
-    if (!user || !isValid) {
+    if (!user || !isValid || (body.doctor === true && user.role !== "DOCTOR")) {
       return NextResponse.json(
         { error: "Invalid email or password." },
         { status: 401 }
       );
     }
 
-    const response = NextResponse.json(
+    // Invalidate any previous unused OTPs for this user
+    await prisma.emailOtp.updateMany({
+      where: { userId: user.id, usedAt: null },
+      data: { usedAt: new Date() },
+    });
+
+    const code = generateOtpCode();
+    const expiresAt = new Date(Date.now() + OTP_TTL_MINUTES * 60_000);
+
+    const challenge = await prisma.emailOtp.create({
+      data: {
+        userId: user.id,
+        email: user.email,
+        codeHash: hashOtpCode(user.email, code),
+        rememberMe,
+        expiresAt,
+      },
+      select: { id: true, expiresAt: true },
+    });
+
+    const delivery = await sendLoginOtpEmail({
+      to: user.email,
+      fullName: user.fullName,
+      code,
+    });
+
+    return NextResponse.json(
       {
-        user: {
-          id: user.id,
-          email: user.email,
-          fullName: user.fullName,
-          role: user.role,
-          createdAt: user.createdAt,
-        },
+        otpRequired: true,
+        challengeId: challenge.id,
+        maskedEmail: maskEmail(user.email),
+        expiresAt: challenge.expiresAt.toISOString(),
+        deliveredVia: delivery.deliveredVia,
+        ...(delivery.devPreviewOtp
+          ? { devPreviewOtp: delivery.devPreviewOtp }
+          : {}),
       },
       { status: 200 }
     );
-
-    await createSessionAndSetCookie({
-      userId: user.id,
-      role: user.role,
-      rememberMe,
-      request,
-      response,
-    });
-
-    return response;
   } catch (error) {
     console.error("[auth/login] Unexpected error:", error);
     return NextResponse.json(

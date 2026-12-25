@@ -1,23 +1,32 @@
 """FastAPI backend for Med-Predict."""
 
 from functools import lru_cache
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 import joblib
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from backend.graph.api import router as agent_router
 from backend.ml.features import MODEL_PATH, normalize
 from backend.ml.ml_tool import predict_disease_ml
+from backend.rag.retriever import retrieve_guidelines
+from backend.tools.clinical_explainer import generate_clinical_summary
 from backend.tools.red_flag_checker import check_red_flags
+from backend.tools.specialist_directory import (
+    DEMO_DISCLAIMER,
+    get_recommended_doctors,
+    list_all_specialists,
+)
 
 DISCLAIMER = (
     "For informational use only. These results are not a medical diagnosis or "
     "prescription. Always consult a licensed healthcare professional."
 )
 
-app = FastAPI(title="Med-Predict API", version="0.2.0")
+app = FastAPI(title="Med-Predict API", version="0.3.0")
+app.include_router(agent_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -45,6 +54,7 @@ class PredictRequest(BaseModel):
     top_k: int = Field(default=5, ge=1, le=10)
     notes: str = Field(default="", max_length=1000)
     severity: Literal["routine", "mild", "moderate", "urgent"] = "mild"
+    use_medgemma: bool = False
 
 
 class DiseasePrediction(BaseModel):
@@ -58,6 +68,10 @@ class PredictResponse(BaseModel):
     unrecognized_symptoms: list[str]
     is_emergency: bool
     emergency_reason: Optional[str] = None
+    recommended_doctors: list[dict[str, Any]] = Field(default_factory=list)
+    guideline_chunks: list[dict[str, Any]] = Field(default_factory=list)
+    clinical_summary: Optional[dict[str, Any]] = None
+    demo_doctors_notice: str = DEMO_DISCLAIMER
     disclaimer: str
     synthetic_model: bool
 
@@ -92,6 +106,26 @@ def list_symptoms():
     return {"symptoms": symptoms}
 
 
+@app.get("/doctors")
+def list_doctors(disease: Optional[str] = Query(default=None)):
+    """Return demo Chennai specialists (optionally ranked for a specific disease)."""
+    if disease:
+        return {
+            "doctors": get_recommended_doctors([disease], limit=3),
+            "notice": DEMO_DISCLAIMER,
+        }
+    return {
+        "doctors": list_all_specialists(),
+        "notice": DEMO_DISCLAIMER,
+    }
+
+
+@app.get("/rag/search")
+def rag_search(q: str = Query(..., min_length=2), top_k: int = Query(default=5, ge=1, le=10)):
+    """Direct hybrid RAG search over ingested medical guidelines."""
+    return {"query": q, "results": retrieve_guidelines(q, top_k=top_k)}
+
+
 @app.post("/predict", response_model=PredictResponse)
 def predict(payload: PredictRequest):
     is_emergency, emergency_reason = check_red_flags(
@@ -118,7 +152,7 @@ def predict(payload: PredictRequest):
             if raw.strip() not in unrecognized:
                 unrecognized.append(raw.strip())
 
-    # If emergency red-flag detected, return immediate warning without normal prediction
+    # If emergency red-flag detected, return immediate warning + cardiology/ER specialist
     if is_emergency:
         return PredictResponse(
             predictions=[],
@@ -126,6 +160,8 @@ def predict(payload: PredictRequest):
             unrecognized_symptoms=unrecognized,
             is_emergency=True,
             emergency_reason=emergency_reason,
+            recommended_doctors=get_recommended_doctors(["heart attack", "paralysis (brain hemorrhage)"], limit=2),
+            guideline_chunks=[],
             disclaimer=(
                 "Please seek emergency medical care immediately. Do not rely on "
                 "this app during a medical emergency."
@@ -140,6 +176,18 @@ def predict(payload: PredictRequest):
         )
 
     ranked = predict_disease_ml(recognized, top_k=payload.top_k)
+    top_diseases = [item["disease"] for item in ranked]
+
+    doctors = get_recommended_doctors(top_diseases, limit=3)
+
+    rag_query = " ".join(top_diseases[:2] + recognized[:5])
+    guidelines = retrieve_guidelines(rag_query, top_k=4)
+    summary = generate_clinical_summary(
+        top_condition=top_diseases[0] if top_diseases else "Unknown",
+        symptoms=recognized,
+        chunks=guidelines,
+        use_medgemma=payload.use_medgemma,
+    )
 
     return PredictResponse(
         predictions=[DiseasePrediction(**item) for item in ranked],
@@ -147,6 +195,9 @@ def predict(payload: PredictRequest):
         unrecognized_symptoms=unrecognized,
         is_emergency=False,
         emergency_reason=None,
+        recommended_doctors=doctors,
+        guideline_chunks=guidelines,
+        clinical_summary=summary,
         disclaimer=DISCLAIMER,
         synthetic_model=bool(bundle.get("synthetic", False)),
     )

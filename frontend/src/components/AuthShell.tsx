@@ -8,13 +8,14 @@ import {
 import { BrandLogo } from "./BrandLogo";
 
 interface AuthShellProps {
-  mode: "login" | "register";
+  mode: "login" | "register" | "doctor";
   title: string;
   subtitle: string;
   children: React.ReactNode;
 }
 
 export function AuthShell({ mode, title, subtitle, children }: AuthShellProps) {
+  const doctor = mode === "doctor";
   return (
     <div className="med-page-bg relative flex min-h-screen w-full items-center justify-center overflow-x-hidden px-4 py-8 sm:px-6 lg:py-12">
       {/* Subtle geometric arcs echoing the reference backdrop */}
@@ -38,11 +39,10 @@ export function AuthShell({ mode, title, subtitle, children }: AuthShellProps) {
             <BrandLogo size="lg" />
 
             <h1 className="mt-10 max-w-sm text-[2rem] leading-[1.2] font-bold tracking-tight text-[#0f2544]">
-              Check symptoms and get clear next steps.
+              {doctor ? "Review patient requests in one place." : "Check symptoms and get clear next steps."}
             </h1>
             <p className="mt-3 max-w-sm text-[15px] leading-relaxed text-[#5a6b84]">
-              Sign in to view your dashboard, update your health profile, and
-              review past symptom checks.
+              {doctor ? "Sign in to manage appointments, review shared reports and respond to patients." : "Sign in to view your dashboard, update your health profile, and review past symptom checks."}
             </p>
 
             {/* Clean mini dashboard preview cards matching the reference aesthetic */}
@@ -53,10 +53,10 @@ export function AuthShell({ mode, title, subtitle, children }: AuthShellProps) {
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-[#0f2544]">
-                    Symptom checks
+                    {doctor ? "Appointments" : "Symptom checks"}
                   </p>
                   <p className="text-xs text-[#5a6b84]">
-                    Answer a few quick questions about how you feel.
+                    {doctor ? "Accept or decline individual patient requests." : "Answer a few quick questions about how you feel."}
                   </p>
                 </div>
               </div>
@@ -67,10 +67,10 @@ export function AuthShell({ mode, title, subtitle, children }: AuthShellProps) {
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-[#0f2544]">
-                    Health profile
+                    {doctor ? "Patient reports" : "Health profile"}
                   </p>
                   <p className="text-xs text-[#5a6b84]">
-                    Keep your allergies and past conditions in one place.
+                    {doctor ? "Read the reports patients share with you." : "Keep your allergies and past conditions in one place."}
                   </p>
                 </div>
               </div>
@@ -81,10 +81,10 @@ export function AuthShell({ mode, title, subtitle, children }: AuthShellProps) {
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-[#0f2544]">
-                    Past records
+                    {doctor ? "Recommendations" : "Past records"}
                   </p>
                   <p className="text-xs text-[#5a6b84]">
-                    Look back at previous checks before visiting a doctor.
+                    {doctor ? "Send a follow-up directly to your patient." : "Look back at previous checks before visiting a doctor."}
                   </p>
                 </div>
               </div>
@@ -96,7 +96,7 @@ export function AuthShell({ mode, title, subtitle, children }: AuthShellProps) {
               className="h-4 w-4 shrink-0 text-[#1246c8]"
               aria-hidden="true"
             />
-            <span>Email and password login only.</span>
+            <span>Sign in with your password and email code.</span>
           </div>
         </section>
 
@@ -122,18 +122,18 @@ export function AuthShell({ mode, title, subtitle, children }: AuthShellProps) {
                     : "text-[#5a6b84] hover:text-[#0f2544]"
                 }`}
               >
-                Sign In
+                {doctor ? "Patient" : "Sign In"}
               </Link>
               <Link
-                href="/register"
-                aria-current={mode === "register" ? "page" : undefined}
+                href={doctor ? "/doctor/login" : "/register"}
+                aria-current={mode !== "login" ? "page" : undefined}
                 className={`flex h-10 items-center justify-center rounded-lg text-sm font-semibold transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1246c8]/60 ${
-                  mode === "register"
+                  mode !== "login"
                     ? "bg-[#1246c8] text-white shadow-sm"
                     : "text-[#5a6b84] hover:text-[#0f2544]"
                 }`}
               >
-                Sign Up
+                {doctor ? "Doctor" : "Sign Up"}
               </Link>
             </nav>
 

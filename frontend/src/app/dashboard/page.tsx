@@ -8,7 +8,7 @@ import type { SavedSymptomCheck } from "@/components/SymptomCheckPanel";
 
 export const metadata: Metadata = {
   title: "Dashboard",
-  description: "Your Med-Predict patient dashboard.",
+  description: "Your Med-Predict dashboard.",
 };
 
 function DashboardLoading() {
@@ -69,6 +69,10 @@ async function DashboardContent() {
     redirect("/login");
   }
 
+  const clinician = user.role === "DOCTOR"
+    ? await prisma.user.findUnique({where: {id: user.id}, select: {specialty: true}})
+    : null;
+
   const savedChecks = await prisma.symptomCheck.findMany({
     where: { userId: user.id },
     orderBy: { createdAt: "desc" },
@@ -82,6 +86,7 @@ async function DashboardContent() {
         email: user.email,
         fullName: user.fullName,
         role: user.role,
+        specialty: clinician?.specialty,
         consentAt: user.consentAt ? user.consentAt.toISOString() : null,
         createdAt: user.createdAt.toISOString(),
         patientProfile: user.patientProfile

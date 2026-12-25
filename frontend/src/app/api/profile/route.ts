@@ -40,6 +40,7 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
+  if (user.role === "DOCTOR") return NextResponse.json({error: "Contact your administrator to update your profile."}, {status: 403});
   const body = await request.json().catch(() => null);
   const parsed = profileUpdateSchema.safeParse(body);
   if (!parsed.success) {

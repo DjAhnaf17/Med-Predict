@@ -84,6 +84,21 @@ export function ProfilePanel({ user, onProfileUpdated }: ProfilePanelProps) {
     }
   }
 
+  if (user.role === "DOCTOR") {
+    return <section className="med-card-soft max-w-2xl space-y-5 rounded-2xl p-5 sm:p-6">
+      <div>
+        <h2 className="text-base font-bold text-[#0f2544]">Doctor Profile</h2>
+        <p className="mt-1 text-xs text-[#5a6b84]">Contact your administrator to update your professional details.</p>
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {[["Full name",user.fullName],["Email",user.email],["Specialty",user.specialty || "Not set"],["Role","Doctor"]].map(([label,value]) =>
+          <label key={label} className="space-y-1.5 text-xs font-semibold text-[#0f2544]">{label}
+            <input value={value} readOnly className="mt-1.5 h-11 w-full rounded-xl border border-[#dce5f7] bg-[#f7f9fe] px-3.5 text-sm font-normal"/>
+          </label>)}
+      </div>
+    </section>;
+  }
+
   return (
     <form
       onSubmit={handleSubmit}

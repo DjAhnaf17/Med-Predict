@@ -24,6 +24,11 @@ model User {
   patientProfile PatientProfile?
   sessions       Session[]
   symptomChecks  SymptomCheck[]
+  specialty      String?
+  visits         Appointment[]   @relation("PatientVisits")
+  consultations  Appointment[]   @relation("DoctorVisits")
+  demoBookings   DemoBooking[]
+  auditLogs      AdminAuditLog[] @relation("AdminActor")
 
   @@index([email])
 }
@@ -56,6 +61,7 @@ model SymptomCheck {
   id              String   @id @default(cuid())
   userId          String
   user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appointments    Appointment[]
   symptoms        String   // JSON array of strings
   notes           String   @default("")
   severity        String   @default("mild") // routine | mild | moderate | urgent
@@ -66,4 +72,70 @@ model SymptomCheck {
   createdAt       DateTime @default(now())
 
   @@index([userId, createdAt])
+}
+
+model Appointment {
+  id             String        @id @default(cuid())
+  patientId      String
+  doctorId       String
+  reportId       String?
+  patient        User          @relation("PatientVisits", fields: [patientId], references: [id], onDelete: Cascade)
+  doctor         User          @relation("DoctorVisits", fields: [doctorId], references: [id], onDelete: Cascade)
+  report         SymptomCheck? @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  startsAt       DateTime
+  status         String        @default("PENDING")
+  recommendation String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([patientId, startsAt])
+  @@index([doctorId, startsAt])
+}
+
+model DemoBooking {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  doctorId     String
+  doctorName   String
+  specialty    String
+  clinic       String
+  area         String
+  phone        String
+  scheduledFor DateTime
+  reason       String   @default("")
+  status       String   @default("PENDING") // PENDING | CONFIRMED | COMPLETED | CANCELLED
+  createdAt    DateTime @default(now())
+
+  @@index([userId, scheduledFor])
+  @@index([status])
+}
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation("AdminActor", fields: [actorId], references: [id], onDelete: SetNull)
+  actorEmail String
+  action     String
+  targetType String
+  targetId   String
+  summary    String
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model EmailOtp {
+  id         String    @id @default(cuid())
+  userId     String
+  email      String
+  codeHash   String
+  rememberMe Boolean   @default(false)
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([email, createdAt])
+  @@index([userId])
 }

@@ -6,7 +6,7 @@ import joblib
 from .features import MODEL_PATH, normalize
 
 
-def predict_disease_ml(symptoms: list[str], top_k: int = 5) -> list[dict]:
+def predict_disease_ml(symptoms: list[str], top_k: int = 5, *, strict: bool = False) -> list[dict]:
     """Rank probabilities across all classes. Ignore unknown symptoms if any match."""
     if type(top_k) is not int or top_k < 1:
         raise ValueError("top_k must be a positive integer")
@@ -19,6 +19,8 @@ def predict_disease_ml(symptoms: list[str], top_k: int = 5) -> list[dict]:
     known = set(map(normalize, symptoms)).intersection(encoder.classes_)
     if not known:
         raise ValueError("No recognized symptoms supplied")
+    if strict and set(map(normalize, symptoms)) != known:
+        raise ValueError("Unrecognized symptom in input")
     if bundle["synthetic"]:
         warnings.warn("Synthetic demo model. Scores have no clinical validity.", stacklevel=2)
     probabilities = bundle["model"].predict_proba(encoder.transform([known]))[0]

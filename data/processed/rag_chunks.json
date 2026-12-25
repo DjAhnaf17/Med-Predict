@@ -1,0 +1,290 @@
+[
+  {
+    "id": "bronchial_asthma::0",
+    "content": "Bronchial Asthma \u2014 Overview\nBronchial asthma is a chronic condition where the airways become inflamed and narrowed, leading to wheezing, shortness of breath, chest tightness, or coughing.",
+    "metadata": {
+      "disease_name": "Bronchial Asthma",
+      "specialty": "Pulmonologist",
+      "source": "WHO / NHS Educational Summary",
+      "last_updated": "2026-12-25",
+      "section": "Overview",
+      "file": "bronchial_asthma.md"
+    }
+  },
+  {
+    "id": "bronchial_asthma::1",
+    "content": "Bronchial Asthma \u2014 Safe Home Care\n- Avoid known triggers such as smoke, strong chemical fumes, dust mites, and heavy pollen.\n- Keep your living space well ventilated and free of indoor smoke.\n- Track symptom frequency and share changes during routine medical visits.\n- Follow the written asthma action plan provided by your licensed physician.",
+    "metadata": {
+      "disease_name": "Bronchial Asthma",
+      "specialty": "Pulmonologist",
+      "source": "WHO / NHS Educational Summary",
+      "last_updated": "2026-12-25",
+      "section": "Safe Home Care",
+      "file": "bronchial_asthma.md"
+    }
+  },
+  {
+    "id": "bronchial_asthma::2",
+    "content": "Bronchial Asthma \u2014 When to See a Doctor\nSee a pulmonologist if coughing or wheezing interrupts sleep or daily activity. Seek emergency care immediately if you cannot speak in full sentences, your lips look bluish, or breathing rapidly worsens.",
+    "metadata": {
+      "disease_name": "Bronchial Asthma",
+      "specialty": "Pulmonologist",
+      "source": "WHO / NHS Educational Summary",
+      "last_updated": "2026-12-25",
+      "section": "When to See a Doctor",
+      "file": "bronchial_asthma.md"
+    }
+  },
+  {
+    "id": "bronchial_asthma::3",
+    "content": "Bronchial Asthma \u2014 Questions for Your Doctor\n- What indoor or seasonal triggers should I watch for?\n- How should I monitor my breathing at home?\n- What exact warning signs require emergency care?",
+    "metadata": {
+      "disease_name": "Bronchial Asthma",
+      "specialty": "Pulmonologist",
+      "source": "WHO / NHS Educational Summary",
+      "last_updated": "2026-12-25",
+      "section": "Questions for Your Doctor",
+      "file": "bronchial_asthma.md"
+    }
+  },
+  {
+    "id": "common_cold::0",
+    "content": "Common Cold \u2014 Overview\nThe common cold is a mild viral infection of the nose and throat. Most adults recover within 7 to 10 days without needing prescription medication.",
+    "metadata": {
+      "disease_name": "Common Cold",
+      "specialty": "General Physician",
+      "source": "NHS / CDC Educational Summary",
+      "last_updated": "2026-12-25",
+      "section": "Overview",
+      "file": "common_cold.md"
+    }
+  },
+  {
+    "id": "common_cold::1",
+    "content": "Common Cold \u2014 Safe Home Care\n- Rest well and stay hydrated with warm water, broth, or herbal tea.\n- Use saline nasal sprays or gentle steam inhalation to ease congestion.\n- Gargle with warm salt water to soothe a mild sore throat.\n- Avoid smoking and secondhand smoke while recovering.",
+    "metadata": {
+      "disease_name": "Common Cold",
+      "specialty": "General Physician",
+      "source": "NHS / CDC Educational Summary",
+      "last_updated": "2026-12-25",
+      "section": "Safe Home Care",
+      "file": "common_cold.md"
+    }
+  },
+  {
+    "id": "common_cold::2",
+    "content": "Common Cold \u2014 When to See a Doctor\nSeek medical evaluation if symptoms last longer than 10 days, you develop a persistent high fever, ear pain, severe sinus pain, or difficulty breathing.",
+    "metadata": {
+      "disease_name": "Common Cold",
+      "specialty": "General Physician",
+      "source": "NHS / CDC Educational Summary",
+      "last_updated": "2026-12-25",
+      "section": "When to See a Doctor",
+      "file": "common_cold.md"
+    }
+  },
+  {
+    "id": "common_cold::3",
+    "content": "Common Cold \u2014 Questions for Your Doctor\n- Could these symptoms be allergies or a sinus infection instead?\n- What warning signs should make me come back sooner?\n- How long should I wait before returning to normal work or exercise?",
+    "metadata": {
+      "disease_name": "Common Cold",
+      "specialty": "General Physician",
+      "source": "NHS / CDC Educational Summary",
+      "last_updated": "2026-12-25",
+      "section": "Questions for Your Doctor",
+      "file": "common_cold.md"
+    }
+  },
+  {
+    "id": "diabetes::0",
+    "content": "Diabetes \u2014 Overview\nDiabetes affects how the body turns food into energy, causing elevated blood sugar levels. Common signs include increased thirst, frequent urination, fatigue, and blurred vision.",
+    "metadata": {
+      "disease_name": "Diabetes",
+      "specialty": "Endocrinologist",
+      "source": "WHO / CDC Educational Summary",
+      "last_updated": "2026-12-25",
+      "section": "Overview",
+      "file": "diabetes.md"
+    }
+  },
+  {
+    "id": "diabetes::1",
+    "content": "Diabetes \u2014 Safe Home Care\n- Maintain regular meal times rich in fiber and low in refined sugars.\n- Stay hydrated with plain water rather than sweetened beverages.\n- Keep a consistent daily walking or gentle activity routine once cleared by your doctor.\n- Record fasting or routine test readings in a log before appointments.",
+    "metadata": {
+      "disease_name": "Diabetes",
+      "specialty": "Endocrinologist",
+      "source": "WHO / CDC Educational Summary",
+      "last_updated": "2026-12-25",
+      "section": "Safe Home Care",
+      "file": "diabetes.md"
+    }
+  },
+  {
+    "id": "diabetes::2",
+    "content": "Diabetes \u2014 When to See a Doctor\nConsult an endocrinologist or physician promptly if you experience persistent thirst, fatigue, unexplained weight change, or slow-healing sores. Seek urgent care for confusion, severe vomiting, or rapid breathing.",
+    "metadata": {
+      "disease_name": "Diabetes",
+      "specialty": "Endocrinologist",
+      "source": "WHO / CDC Educational Summary",
+      "last_updated": "2026-12-25",
+      "section": "When to See a Doctor",
+      "file": "diabetes.md"
+    }
+  },
+  {
+    "id": "diabetes::3",
+    "content": "Diabetes \u2014 Questions for Your Doctor\n- Which blood tests should I schedule to check long-term sugar control?\n- What dietary adjustments fit my daily routine best?\n- How often should I have routine eye, kidney, and foot checks?",
+    "metadata": {
+      "disease_name": "Diabetes",
+      "specialty": "Endocrinologist",
+      "source": "WHO / CDC Educational Summary",
+      "last_updated": "2026-12-25",
+      "section": "Questions for Your Doctor",
+      "file": "diabetes.md"
+    }
+  },
+  {
+    "id": "gerd::0",
+    "content": "GERD \u2014 Overview\nGastroesophageal reflux disease (GERD) occurs when stomach acid frequently flows back into the esophagus, causing heartburn, sour taste, or chest discomfort after meals.",
+    "metadata": {
+      "disease_name": "GERD",
+      "specialty": "Gastroenterologist & Hepatologist",
+      "source": "NHS / CDC Educational Summary",
+      "last_updated": "2026-12-25",
+      "section": "Overview",
+      "file": "gerd.md"
+    }
+  },
+  {
+    "id": "gerd::1",
+    "content": "GERD \u2014 Safe Home Care\n- Eat smaller, more frequent meals instead of large heavy meals.\n- Avoid lying down for at least 2 to 3 hours after eating.\n- Raise the head of your bed slightly if symptoms happen at night.\n- Identify and reduce common triggers such as spicy foods, caffeine, late-night snacks, and smoking.",
+    "metadata": {
+      "disease_name": "GERD",
+      "specialty": "Gastroenterologist & Hepatologist",
+      "source": "NHS / CDC Educational Summary",
+      "last_updated": "2026-12-25",
+      "section": "Safe Home Care",
+      "file": "gerd.md"
+    }
+  },
+  {
+    "id": "gerd::2",
+    "content": "GERD \u2014 When to See a Doctor\nConsult a gastroenterologist if symptoms occur more than twice a week, cause difficulty swallowing, unexplained weight loss, or persistent vomiting. Seek emergency care if chest pain spreads to the arm or jaw or comes with shortness of breath.",
+    "metadata": {
+      "disease_name": "GERD",
+      "specialty": "Gastroenterologist & Hepatologist",
+      "source": "NHS / CDC Educational Summary",
+      "last_updated": "2026-12-25",
+      "section": "When to See a Doctor",
+      "file": "gerd.md"
+    }
+  },
+  {
+    "id": "gerd::3",
+    "content": "GERD \u2014 Questions for Your Doctor\n- Do I need any diagnostic tests to confirm acid reflux?\n- Which dietary or lifestyle changes are most helpful for me?\n- What symptoms would indicate a need for urgent follow-up?",
+    "metadata": {
+      "disease_name": "GERD",
+      "specialty": "Gastroenterologist & Hepatologist",
+      "source": "NHS / CDC Educational Summary",
+      "last_updated": "2026-12-25",
+      "section": "Questions for Your Doctor",
+      "file": "gerd.md"
+    }
+  },
+  {
+    "id": "hypertension::0",
+    "content": "Hypertension \u2014 Overview\nHypertension (high blood pressure) often causes no obvious symptoms, which is why regular blood pressure checks are important for protecting heart, kidney, and brain health.",
+    "metadata": {
+      "disease_name": "Hypertension",
+      "specialty": "Cardiologist",
+      "source": "WHO / CDC Educational Summary",
+      "last_updated": "2026-12-25",
+      "section": "Overview",
+      "file": "hypertension.md"
+    }
+  },
+  {
+    "id": "hypertension::1",
+    "content": "Hypertension \u2014 Safe Home Care\n- Limit excess salt intake and focus on balanced meals with vegetables, fruits, and whole grains.\n- Stay physically active as cleared by your healthcare professional.\n- Manage stress, prioritize regular sleep, and avoid tobacco.\n- Keep a home blood pressure log with times and readings to share with your doctor.",
+    "metadata": {
+      "disease_name": "Hypertension",
+      "specialty": "Cardiologist",
+      "source": "WHO / CDC Educational Summary",
+      "last_updated": "2026-12-25",
+      "section": "Safe Home Care",
+      "file": "hypertension.md"
+    }
+  },
+  {
+    "id": "hypertension::2",
+    "content": "Hypertension \u2014 When to See a Doctor\nSchedule a routine visit for repeated elevated readings. Seek immediate emergency care if very high blood pressure comes with chest pain, shortness of breath, vision changes, severe headache, or numbness.",
+    "metadata": {
+      "disease_name": "Hypertension",
+      "specialty": "Cardiologist",
+      "source": "WHO / CDC Educational Summary",
+      "last_updated": "2026-12-25",
+      "section": "When to See a Doctor",
+      "file": "hypertension.md"
+    }
+  },
+  {
+    "id": "hypertension::3",
+    "content": "Hypertension \u2014 Questions for Your Doctor\n- What blood pressure target range is appropriate for me?\n- How often should I check and log readings at home?\n- What daily habits will have the biggest positive impact?",
+    "metadata": {
+      "disease_name": "Hypertension",
+      "specialty": "Cardiologist",
+      "source": "WHO / CDC Educational Summary",
+      "last_updated": "2026-12-25",
+      "section": "Questions for Your Doctor",
+      "file": "hypertension.md"
+    }
+  },
+  {
+    "id": "migraine::0",
+    "content": "Migraine \u2014 Overview\nA migraine is a recurring headache disorder that typically causes moderate to severe throbbing pain, often on one side of the head, and may come with nausea or sensitivity to light and sound.",
+    "metadata": {
+      "disease_name": "Migraine",
+      "specialty": "Neurologist",
+      "source": "NHS / WHO Educational Summary",
+      "last_updated": "2026-12-25",
+      "section": "Overview",
+      "file": "migraine.md"
+    }
+  },
+  {
+    "id": "migraine::1",
+    "content": "Migraine \u2014 Safe Home Care\n- Rest in a quiet, darkened room during an attack.\n- Place a cool or warm cloth across your forehead or neck.\n- Sip water regularly and keep a consistent sleep and meal schedule.\n- Track potential triggers such as stress, skipped meals, bright screens, or dehydration in a headache diary.",
+    "metadata": {
+      "disease_name": "Migraine",
+      "specialty": "Neurologist",
+      "source": "NHS / WHO Educational Summary",
+      "last_updated": "2026-12-25",
+      "section": "Safe Home Care",
+      "file": "migraine.md"
+    }
+  },
+  {
+    "id": "migraine::2",
+    "content": "Migraine \u2014 When to See a Doctor\nSee a neurologist promptly if headaches become more frequent, disrupt daily life, or change in pattern. Seek emergency care for a sudden \"thunderclap\" headache, fever with stiff neck, weakness, confusion, or slurred speech.",
+    "metadata": {
+      "disease_name": "Migraine",
+      "specialty": "Neurologist",
+      "source": "NHS / WHO Educational Summary",
+      "last_updated": "2026-12-25",
+      "section": "When to See a Doctor",
+      "file": "migraine.md"
+    }
+  },
+  {
+    "id": "migraine::3",
+    "content": "Migraine \u2014 Questions for Your Doctor\n- What triggers might be contributing to my headaches?\n- Would keeping a headache log help guide my care plan?\n- When should I seek urgent evaluation instead of resting at home?",
+    "metadata": {
+      "disease_name": "Migraine",
+      "specialty": "Neurologist",
+      "source": "NHS / WHO Educational Summary",
+      "last_updated": "2026-12-25",
+      "section": "Questions for Your Doctor",
+      "file": "migraine.md"
+    }
+  }
+]

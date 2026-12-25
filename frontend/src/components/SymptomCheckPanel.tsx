@@ -1,15 +1,31 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import Link from "next/link";
 import {
   AlertCircle,
   AlertTriangle,
+  BookOpen,
+  CalendarDays,
   CheckCircle2,
+  ExternalLink,
   Loader2,
+  MapPin,
+  Phone,
+  Printer,
   Search,
   Stethoscope,
   X,
 } from "lucide-react";
+import { BookSlotModal } from "./BookSlotModal";
+import { DoctorAvatar, type DemoDoctor } from "./DoctorsPanel";
+
+interface ClinicalSummary {
+  engine: string;
+  explanation: string;
+  home_care: string[];
+  doctor_questions: string[];
+}
 
 export interface CheckPrediction {
   disease: string;
@@ -26,6 +42,19 @@ export interface SavedSymptomCheck {
   isEmergency: boolean;
   emergencyReason: string | null;
   createdAt: string;
+}
+
+interface GuidelineChunk {
+  id: string;
+  content: string;
+  source: string;
+  score: number;
+  metadata?: {
+    disease_name?: string;
+    section?: string;
+    specialty?: string;
+    source?: string;
+  };
 }
 
 interface SymptomCheckPanelProps {
@@ -55,9 +84,14 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [latestResult, setLatestResult] = useState<{
     check: SavedSymptomCheck;
+    recommendedDoctors: DemoDoctor[];
+    guidelineChunks: GuidelineChunk[];
+    clinicalSummary: ClinicalSummary | null;
+    demoDoctorsNotice: string;
     disclaimer: string;
     syntheticModel: boolean;
   } | null>(null);
+  const [bookingDoctor, setBookingDoctor] = useState<DemoDoctor | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -138,6 +172,16 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
       const savedCheck = data.check as SavedSymptomCheck;
       setLatestResult({
         check: savedCheck,
+        recommendedDoctors: Array.isArray(data.recommendedDoctors)
+          ? data.recommendedDoctors
+          : [],
+        guidelineChunks: Array.isArray(data.guidelineChunks)
+          ? data.guidelineChunks
+          : [],
+        clinicalSummary: data.clinicalSummary ?? null,
+        demoDoctorsNotice:
+          data.demoDoctorsNotice ??
+          "Demo specialist profiles and phone numbers are fictional entries for academic showcase only.",
         disclaimer:
           data.disclaimer ??
           "For informational use only. Always consult a doctor for medical advice.",
@@ -151,8 +195,72 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
     }
   }
 
+  function renderDoctorCards(docs: DemoDoctor[]) {
+    return (
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <p className="text-xs font-bold text-[#1246c8]">
+            Recommended Specialists (Chennai)
+          </p>
+          <span className="rounded bg-[#fde8c8] px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-[#8f6007]">
+            Demo
+          </span>
+        </div>
+        {docs.slice(0, 2).map((doc) => (
+          <div
+            key={doc.id}
+            className="flex items-center justify-between gap-3 rounded-xl bg-white p-3 shadow-sm ring-1 ring-[#e2ebfc]"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <DoctorAvatar src={doc.photo} name={doc.name} size="sm" />
+              <div className="min-w-0">
+                <p className="truncate text-xs font-bold text-[#0f2544]">
+                  {doc.name}
+                </p>
+                <p className="truncate text-[10.5px] font-semibold text-[#1246c8]">
+                  {doc.specialty}
+                </p>
+                <p className="truncate text-[10px] text-[#5a6b84]">
+                  {doc.area} · {doc.phone}
+                </p>
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setBookingDoctor(doc)}
+                className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#1246c8]/50 bg-white px-2 text-[10.5px] font-semibold text-[#1246c8] hover:bg-[#eff4ff]"
+              >
+                <CalendarDays className="h-3 w-3" />
+                <span>Book</span>
+              </button>
+              <a
+                href={`tel:${doc.phone.replace(/\s+/g, "")}`}
+                aria-label={`Call ${doc.name} (demo)`}
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#dce5f7] bg-[#f7f9fe] text-[#1246c8] hover:bg-[#eff4ff]"
+              >
+                <Phone className="h-3.5 w-3.5" />
+              </a>
+              <a
+                href={doc.map_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Open ${doc.area} in Maps`}
+                className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#1246c8] px-2.5 text-[10.5px] font-semibold text-white hover:bg-[#0e38a4]"
+              >
+                <MapPin className="h-3 w-3" />
+                <span>Map</span>
+                <ExternalLink className="h-2.5 w-2.5 opacity-80" />
+              </a>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   return (
-    <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.15fr_0.85fr]">
+    <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.12fr_0.88fr]">
       {/* Form */}
       <form
         onSubmit={handleSubmit}
@@ -168,7 +276,6 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
           </p>
         </div>
 
-        {/* Search input */}
         <div className="relative">
           <Search
             className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#7386a3]"
@@ -183,7 +290,6 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
           />
         </div>
 
-        {/* Selected Pills */}
         {selectedSymptoms.length > 0 && (
           <div className="space-y-1.5">
             <p className="text-[11px] font-semibold text-[#1246c8]">
@@ -205,7 +311,6 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
           </div>
         )}
 
-        {/* Symptom Chips */}
         <div className="rounded-xl border border-[#e3eaf8] bg-white p-3">
           {loadingVocab ? (
             <div className="flex items-center justify-center gap-2 py-8 text-xs text-[#5a6b84]">
@@ -244,7 +349,6 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
           )}
         </div>
 
-        {/* Severity */}
         <div className="space-y-2">
           <p className="text-xs font-semibold text-[#0f2544]">Severity</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -265,7 +369,6 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
           </div>
         </div>
 
-        {/* Notes */}
         <div className="space-y-1.5">
           <label
             htmlFor="symptom-notes"
@@ -326,7 +429,7 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
             </p>
             <p className="mt-1 max-w-xs text-xs text-[#5a6b84]">
               Choose your symptoms on the left and click Run Check to see ranked
-              matches.
+              matches and recommended Chennai specialists.
             </p>
           </div>
         ) : latestResult.check.isEmergency ? (
@@ -346,18 +449,69 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
                 </div>
               </div>
             </div>
+            {latestResult.clinicalSummary && (
+              <div className="space-y-2.5 rounded-xl bg-white p-3.5 text-xs shadow-sm ring-1 ring-[#e2ebfc]">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-bold text-[#0f2544]">Quick Summary</p>
+                  <span className="rounded bg-[#eff4ff] px-2 py-0.5 text-[9.5px] font-semibold uppercase text-[#1246c8]">
+                    {latestResult.clinicalSummary.engine === "medgemma_mlx"
+                      ? "MedGemma"
+                      : "RAG Grounded"}
+                  </span>
+                </div>
+                <p className="leading-relaxed text-[#3d4f69]">
+                  {latestResult.clinicalSummary.explanation}
+                </p>
+                {latestResult.clinicalSummary.home_care.length > 0 && (
+                  <div>
+                    <p className="text-[11px] font-semibold text-[#1246c8]">
+                      Safe Home Care
+                    </p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-[#4a5d79]">
+                      {latestResult.clinicalSummary.home_care.map((tip) => (
+                        <li key={tip}>{tip}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {latestResult.clinicalSummary.doctor_questions.length > 0 && (
+                  <div>
+                    <p className="text-[11px] font-semibold text-[#1246c8]">
+                      Questions to Ask Your Doctor
+                    </p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-[#4a5d79]">
+                      {latestResult.clinicalSummary.doctor_questions.map((q) => (
+                        <li key={q}>{q}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {latestResult.recommendedDoctors.length > 0 &&
+              renderDoctorCards(latestResult.recommendedDoctors)}
             <p className="text-xs leading-relaxed text-[#5a6b84]">
               {latestResult.disclaimer}
             </p>
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="flex items-center gap-2 rounded-lg bg-[#e2f5ea] px-3 py-2 text-xs font-medium text-[#167e46]">
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
-              <span>Saved to your check history.</span>
+            <div className="flex items-center justify-between gap-2 rounded-lg bg-[#e2f5ea] px-3 py-2 text-xs font-medium text-[#167e46]">
+              <span className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>Saved to your check history.</span>
+              </span>
+              <Link
+                href={`/reports/${latestResult.check.id}/print`}
+                className="inline-flex items-center gap-1 rounded-md bg-white px-2.5 py-1 text-[10.5px] font-semibold text-[#1246c8] shadow-sm hover:bg-[#eff4ff]"
+              >
+                <Printer className="h-3 w-3" />
+                <span>PDF Summary</span>
+              </Link>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {latestResult.check.predictions.map((pred, idx) => {
                 const pct = Math.max(2, Math.round(pred.probability * 100));
                 return (
@@ -386,6 +540,72 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
               })}
             </div>
 
+            {latestResult.clinicalSummary && (
+              <div className="space-y-2.5 rounded-xl bg-white p-3.5 text-xs shadow-sm ring-1 ring-[#e2ebfc]">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-bold text-[#0f2544]">Quick Summary</p>
+                  <span className="rounded bg-[#eff4ff] px-2 py-0.5 text-[9.5px] font-semibold uppercase text-[#1246c8]">
+                    {latestResult.clinicalSummary.engine === "medgemma_mlx"
+                      ? "MedGemma"
+                      : "RAG Grounded"}
+                  </span>
+                </div>
+                <p className="leading-relaxed text-[#3d4f69]">
+                  {latestResult.clinicalSummary.explanation}
+                </p>
+                {latestResult.clinicalSummary.home_care.length > 0 && (
+                  <div>
+                    <p className="text-[11px] font-semibold text-[#1246c8]">
+                      Safe Home Care
+                    </p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-[#4a5d79]">
+                      {latestResult.clinicalSummary.home_care.map((tip) => (
+                        <li key={tip}>{tip}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {latestResult.clinicalSummary.doctor_questions.length > 0 && (
+                  <div>
+                    <p className="text-[11px] font-semibold text-[#1246c8]">
+                      Questions to Ask Your Doctor
+                    </p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-[#4a5d79]">
+                      {latestResult.clinicalSummary.doctor_questions.map((q) => (
+                        <li key={q}>{q}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {latestResult.recommendedDoctors.length > 0 &&
+              renderDoctorCards(latestResult.recommendedDoctors)}
+
+            {latestResult.guidelineChunks.length > 0 && (
+              <div className="space-y-2">
+                <p className="flex items-center gap-1.5 text-xs font-bold text-[#0f2544]">
+                  <BookOpen className="h-3.5 w-3.5 text-[#1246c8]" />
+                  <span>Care Guidance (RAG Sources)</span>
+                </p>
+                {latestResult.guidelineChunks.slice(0, 2).map((chunk) => (
+                  <div
+                    key={chunk.id}
+                    className="rounded-xl bg-white p-3 text-[11px] leading-relaxed text-[#3d4f69] shadow-sm ring-1 ring-[#e2ebfc]"
+                  >
+                    <p className="mb-1 text-[10px] font-semibold text-[#1246c8]">
+                      {chunk.metadata?.disease_name ?? "Guideline"} ·{" "}
+                      {chunk.metadata?.section ?? "Info"} ({chunk.source})
+                    </p>
+                    <p className="line-clamp-4 whitespace-pre-line">
+                      {chunk.content}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {latestResult.syntheticModel && (
               <p className="rounded-lg bg-[#fdf3df] px-3 py-2 text-[11px] text-[#8f6007]">
                 Note: The current local ML file is a synthetic demo model.
@@ -398,6 +618,13 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
           </div>
         )}
       </div>
+
+      {bookingDoctor && (
+        <BookSlotModal
+          doctor={bookingDoctor}
+          onClose={() => setBookingDoctor(null)}
+        />
+      )}
     </div>
   );
 }

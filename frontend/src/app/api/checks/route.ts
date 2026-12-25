@@ -86,6 +86,10 @@ export async function POST(request: NextRequest) {
     unrecognized_symptoms: string[];
     is_emergency: boolean;
     emergency_reason: string | null;
+    recommended_doctors?: unknown[];
+    guideline_chunks?: unknown[];
+    clinical_summary?: unknown;
+    demo_doctors_notice?: string;
     disclaimer: string;
     synthetic_model: boolean;
   };
@@ -132,6 +136,12 @@ export async function POST(request: NextRequest) {
   return NextResponse.json(
     {
       check: formatCheck(saved),
+      recommendedDoctors: backendData.recommended_doctors ?? [],
+      guidelineChunks: backendData.guideline_chunks ?? [],
+      clinicalSummary: backendData.clinical_summary ?? null,
+      demoDoctorsNotice:
+        backendData.demo_doctors_notice ??
+        "Demo specialist profiles and phone numbers are fictional entries for academic showcase only.",
       disclaimer: backendData.disclaimer,
       recognizedSymptoms: backendData.recognized_symptoms,
       unrecognizedSymptoms: backendData.unrecognized_symptoms,

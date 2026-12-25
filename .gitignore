@@ -5,3 +5,5 @@ __pycache__/
 models/*.joblib
 data/raw/*.csv
 models/medgemma-mlx-4bit/
+data/reference/*.csv
+data/chroma_db/

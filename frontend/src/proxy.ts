@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 
 const SESSION_COOKIE_NAME = "med_predict_session";
-const AUTH_PAGES = new Set(["/login", "/register"]);
+const AUTH_PAGES = new Set(["/login", "/register", "/doctor/login"]);
 
 async function hasValidToken(request: NextRequest): Promise<boolean> {
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
@@ -25,7 +25,12 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const authenticated = await hasValidToken(request);
 
-  if (pathname.startsWith("/dashboard") && !authenticated) {
+  if (
+    (pathname.startsWith("/dashboard") ||
+      pathname.startsWith("/admin") ||
+      pathname.startsWith("/reports")) &&
+    !authenticated
+  ) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(loginUrl);
@@ -39,5 +44,12 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/login", "/register"],
+  matcher: [
+    "/dashboard/:path*",
+    "/admin/:path*",
+    "/reports/:path*",
+    "/doctor/login",
+    "/login",
+    "/register",
+  ],
 };

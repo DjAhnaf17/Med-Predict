@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Loader2, LogOut } from "lucide-react";
 
 interface LogoutButtonProps {
@@ -9,17 +8,21 @@ interface LogoutButtonProps {
 }
 
 export function LogoutButton({ variant = "sidebar" }: LogoutButtonProps) {
-  const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
 
   async function handleLogout() {
     setIsLoading(true);
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
-      router.replace("/login");
-      router.refresh();
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        cache: "no-store",
+      });
     } finally {
-      setIsLoading(false);
+      // Clear any client storage and force a full page reload to wipe all React & router cache state
+      try {
+        sessionStorage.clear();
+      } catch {}
+      window.location.replace("/login");
     }
   }
 
