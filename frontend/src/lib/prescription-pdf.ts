@@ -16,6 +16,7 @@ export async function download(rx: Rx) {
     { width: 230, margin: 4 },
   );
   const d = rx.document;
+  const integrity = d._integrity;
   let y = 0;
   function header() {
     c.fillStyle = "white";
@@ -24,14 +25,39 @@ export async function download(rx: Rx) {
     c.font = "bold 43px sans-serif";
     c.fillText("Med-Predict", 80, 96);
     c.fillStyle = "#9a3412";
-    c.font = "bold 26px sans-serif";
-    c.fillText("DEMO ONLY · NOT VALID FOR DISPENSING", 80, 153);
+    c.font = "bold 24px sans-serif";
+    c.fillText("DEMO ONLY · NOT VALID FOR DISPENSING", 80, 145);
     c.fillStyle = "#0f2544";
-    c.font = "25px sans-serif";
-    c.fillText("Approved " + new Date(rx.approvedAt).toISOString(), 80, 209);
-    c.fillText("Verify reference · " + rx.code.slice(-12), 80, 254);
+    c.font = "23px sans-serif";
+    c.fillText("Approved " + new Date(rx.approvedAt).toISOString(), 80, 192);
+    c.fillText(
+      "Serial " +
+        (integrity?.serial ?? "MPX-LEGACY") +
+        " · Ref " +
+        rx.code.slice(-12),
+      80,
+      230,
+    );
+    if (integrity?.contentHash) {
+      c.fillStyle = "#065f46";
+      c.font = "20px monospace";
+      c.fillText(
+        "HMAC-SHA256 · " + integrity.contentHash.slice(0, 24) + "…",
+        80,
+        268,
+      );
+      if (integrity.expiresAt) {
+        c.fillStyle = "#475569";
+        c.font = "19px sans-serif";
+        c.fillText(
+          "Valid until " + integrity.expiresAt.slice(0, 10) + " · Scan QR to verify",
+          80,
+          302,
+        );
+      }
+    }
     c.drawImage(qr, 932, 52);
-    y = 345;
+    y = 360;
   }
   async function add() {
     c.font = "24px sans-serif";

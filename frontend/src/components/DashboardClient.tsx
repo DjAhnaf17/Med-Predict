@@ -16,6 +16,7 @@ import {
   Menu,
   MessageSquare,
   Printer,
+  ScanLine,
   Search,
   Settings,
   ShieldCheck,
@@ -30,6 +31,7 @@ import { BookingsPanel } from "./BookingsPanel";
 import {Alerts} from "./Care";
 import { Appointments, type Visit } from "./Appointments";
 import { DoctorsPanel } from "./DoctorsPanel";
+import { ReportScannerPanel } from "./ReportScannerPanel";
 import { LogoutButton } from "./LogoutButton";
 import { AnimatedNumber } from "./motion/AnimatedNumber";
 import { MotionReveal } from "./motion/MotionReveal";
@@ -63,6 +65,7 @@ type NavKey =
   | "appointments"
   | "ai-chat"
   | "symptom-check"
+  | "lab-scanner"
   | "reports"
   | "profile"
   | "settings";
@@ -71,6 +74,7 @@ const NAV_ITEMS: { key: NavKey; label: string; icon: typeof LayoutGrid }[] = [
   { key: "dashboard", label: "Dashboard", icon: LayoutGrid },
   { key: "ai-chat", label: "AI Chat", icon: MessageSquare },
   { key: "symptom-check", label: "Symptom Check", icon: Stethoscope },
+  { key: "lab-scanner", label: "Lab Scanner", icon: ScanLine },
   { key: "doctors", label: "Doctors", icon: Users },
   { key: "reports", label: "Reports", icon: FileText },
   { key: "appointments", label: "Appointments", icon: CalendarDays },
@@ -504,6 +508,8 @@ export function DashboardClient({
             </>
           ) : activeNav === "symptom-check" ? (
             <SymptomCheckPanel onCheckCreated={handleCheckCreated} />
+          ) : activeNav === "lab-scanner" ? (
+            <ReportScannerPanel />
           ) : activeNav === "doctors" ? (
             <div className="space-y-4">
               {!doctor && <button onClick={()=>setActiveNav("appointments")} className="rounded-xl bg-[#1246c8] px-4 py-3 text-sm font-semibold text-white">

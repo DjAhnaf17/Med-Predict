@@ -1,6 +1,18 @@
 "use client";
 import { useState, useEffect, type FormEvent, useRef } from "react";
-import { ShieldCheck, Lock, FileDown, Video, X } from "lucide-react";
+import {
+  ShieldCheck,
+  Lock,
+  FileDown,
+  Video,
+  X,
+  Sparkles,
+  Loader2,
+  Send,
+  ExternalLink,
+  Ban,
+} from "lucide-react";
+import type { RxIntegrity } from "@/lib/rx-signing";
 import type { Visit } from "./Appointments";
 import VisitCall from "./VisitCall";
 type Medicine = {
@@ -25,6 +37,7 @@ export type Rx = {
     registration: string;
     patient: string;
     date: string;
+    _integrity?: RxIntegrity;
   };
 };
 type RecordData = {
@@ -56,16 +69,77 @@ async function api(path: string, body?: object) {
 function Notes({
   note,
   path,
+  visitId,
   refresh,
 }: {
   note: RecordData["note"];
   path: string;
+  visitId: string;
   refresh: () => Promise<void>;
 }) {
   const [text, set] = useState(note?.text ?? ""),
     [old, show] = useState<RecordData["note"]>();
   const [busy, wait] = useState(false),
-    [error, fail] = useState("");
+    [aiBusy, setAiBusy] = useState<"" | "brief" | "soap">(""),
+    [error, fail] = useState(""),
+    [brief, setBrief] = useState<{
+      chiefComplaint: string;
+      timelineHighlights: string[];
+      allergyAlerts: string[];
+      riskFlags: string[];
+      suggestedQuestions: string[];
+      differentialHints: string[];
+    } | null>(null);
+  async function runBrief() {
+    try {
+      setAiBusy("brief");
+      fail("");
+      const res = await fetch("/api/consult/ai-assist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "brief", visitId }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw Error(json.error || "Could not generate brief.");
+      setBrief(json.brief);
+    } catch (e) {
+      fail((e as Error).message);
+    } finally {
+      setAiBusy("");
+    }
+  }
+  async function draftSoap() {
+    const seed =
+      text.trim() ||
+      brief?.chiefComplaint ||
+      "Draft structured SOAP intake note from patient history.";
+    try {
+      setAiBusy("soap");
+      fail("");
+      const res = await fetch("/api/consult/ai-assist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "soap", visitId, rawNotes: seed }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw Error(json.error || "Could not draft SOAP note.");
+      const noteText = String(json.soap?.formattedNote ?? "").trim();
+      const icd = Array.isArray(json.soap?.icd10Suggestions)
+        ? json.soap.icd10Suggestions.join(", ")
+        : "";
+      set(
+        [noteText, icd ? `\nICD-10 review hints: ${icd}` : ""]
+          .filter(Boolean)
+          .join("\n")
+          .slice(0, 8000),
+      );
+      show(null);
+    } catch (e) {
+      fail((e as Error).message);
+    } finally {
+      setAiBusy("");
+    }
+  }
   async function history(version: number) {
     if (!version) {
       show(null);
@@ -99,6 +173,66 @@ function Notes({
         Private clinical notes
       </p>
       <p>Visible only to you. Each save adds a revision.</p>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className={light}
+          disabled={!!aiBusy}
+          onClick={runBrief}
+        >
+          {aiBusy === "brief" ? (
+            <Loader2 size={14} className="animate-spin" />
+          ) : (
+            <Sparkles size={14} />
+          )}
+          AI Pre-Visit Brief
+        </button>
+        <button
+          type="button"
+          className={light}
+          disabled={!!aiBusy}
+          onClick={draftSoap}
+        >
+          {aiBusy === "soap" ? (
+            <Loader2 size={14} className="animate-spin" />
+          ) : (
+            <Sparkles size={14} />
+          )}
+          Draft SOAP Note
+        </button>
+      </div>
+      {brief && (
+        <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-xs space-y-2">
+          <p className="font-bold text-blue-950">
+            10-Second Pre-Visit Brief (AI Draft)
+          </p>
+          <p>
+            <strong>Chief complaint:</strong> {brief.chiefComplaint}
+          </p>
+          {brief.allergyAlerts.length > 0 && (
+            <p className="text-rose-800">
+              <strong>Allergies:</strong> {brief.allergyAlerts.join(", ")}
+            </p>
+          )}
+          {brief.timelineHighlights.length > 0 && (
+            <ul className="list-disc pl-4 space-y-0.5">
+              {brief.timelineHighlights.map((item, i) => (
+                <li key={i}>{item}</li>
+              ))}
+            </ul>
+          )}
+          {brief.suggestedQuestions.length > 0 && (
+            <div>
+              <strong>Ask first:</strong>
+              <ul className="list-disc pl-4 space-y-0.5">
+                {brief.suggestedQuestions.map((q, i) => (
+                  <li key={i}>{q}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
       {note && (
         <label>
           Saved {date(note.createdAt)}
@@ -151,17 +285,27 @@ function Notes({
 function Prescription({
   rx,
   doctor,
+  visitId,
   path,
   refresh,
 }: {
   rx: Rx | null;
   doctor: boolean;
+  visitId: string;
   path: string;
   refresh: () => Promise<void>;
 }) {
   const [rows, count] = useState(1),
     [busy, wait] = useState(false),
-    [error, fail] = useState("");
+    [error, fail] = useState(""),
+    [waPhone, setWaPhone] = useState(""),
+    [waOpen, setWaOpen] = useState(false),
+    [waResult, setWaResult] = useState<{
+      notice: string;
+      shareUrl: string;
+      sent: boolean;
+    } | null>(null),
+    [revokeStatus, setRevokeStatus] = useState("");
   async function approve(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget),
@@ -206,14 +350,76 @@ function Prescription({
       wait(false);
     }
   }
+  async function sendWhatsApp() {
+    if (!rx || !waPhone.trim()) return;
+    try {
+      wait(true);
+      fail("");
+      const res = await fetch("/api/prescriptions/whatsapp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ visitId, phone: waPhone.trim() }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw Error(json.error || "WhatsApp send failed.");
+      setWaResult({
+        notice: json.notice,
+        shareUrl: json.shareUrl,
+        sent: Boolean(json.sent),
+      });
+    } catch (e) {
+      fail((e as Error).message);
+    } finally {
+      wait(false);
+    }
+  }
+  async function revokeRx() {
+    const reason = prompt(
+      "Enter reason for revoking this prescription (min 3 chars):",
+    );
+    if (!reason || reason.trim().length < 3) return;
+    try {
+      wait(true);
+      fail("");
+      const res = await fetch("/api/prescriptions/revoke", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ visitId, reason: reason.trim() }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw Error(json.error || "Could not revoke prescription.");
+      setRevokeStatus("Revoked · QR verification now shows REVOKED.");
+    } catch (e) {
+      fail((e as Error).message);
+    } finally {
+      wait(false);
+    }
+  }
   if (rx) {
     const d = rx.document;
+    const integrity = d._integrity;
     return (
       <section className="space-y-3 wrap-anywhere">
-        <h3 className="font-semibold text-emerald-800 flex gap-2">
+        <h3 className="font-semibold text-emerald-800 flex gap-2 items-center">
           <ShieldCheck size={18} />
           Approved · {date(rx.approvedAt)}
         </h3>
+        <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-900 space-y-0.5">
+          <p className="font-semibold">
+            {integrity?.serial ?? `MPX-${rx.code.slice(-8).toUpperCase()}`} ·{" "}
+            {integrity ? "HMAC-SHA256 Signed" : "Legacy DB Reference"}
+          </p>
+          {integrity?.contentHash && (
+            <p className="font-mono break-all text-[11px] opacity-85">
+              SHA-256: {integrity.contentHash.slice(0, 28)}…
+            </p>
+          )}
+        </div>
+        {revokeStatus && (
+          <p className="rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-800">
+            {revokeStatus}
+          </p>
+        )}
         <p>
           {d.doctor} · {d.authority} · {d.registration}
         </p>
@@ -230,10 +436,89 @@ function Prescription({
         ))}
         <p className="whitespace-pre-wrap">{d.instructions}</p>
         {d.followUp && <p>Follow-up · {d.followUp}</p>}
-        <button className={btn} disabled={busy} onClick={download}>
-          <FileDown size={18} />
-          Download PDF with QR
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button className={btn} disabled={busy} onClick={download}>
+            <FileDown size={16} />
+            PDF with QR
+          </button>
+          <a
+            href={"/verify-prescription#" + rx.code}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={light}
+          >
+            <ExternalLink size={15} />
+            Verify QR
+          </a>
+          <button
+            type="button"
+            className={light}
+            disabled={busy}
+            onClick={() => setWaOpen((v) => !v)}
+          >
+            <Send size={15} />
+            WhatsApp Alert
+          </button>
+          {doctor && !revokeStatus && (
+            <button
+              type="button"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl min-h-11 px-3 text-sm font-semibold bg-rose-50 text-rose-700"
+              disabled={busy}
+              onClick={revokeRx}
+            >
+              <Ban size={15} />
+              Revoke
+            </button>
+          )}
+        </div>
+        {waOpen && (
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2 text-xs">
+            <p className="font-semibold text-slate-800">
+              Send privacy-safe verification link via WhatsApp
+            </p>
+            <p className="text-slate-600">
+              Only the serial number and verification link are sent — never diagnoses or medicines.
+            </p>
+            <div className="flex gap-2">
+              <input
+                type="tel"
+                value={waPhone}
+                onChange={(e) => setWaPhone(e.target.value)}
+                placeholder="+91 98765 43210"
+                className={field + " mt-0 flex-1"}
+              />
+              <button
+                type="button"
+                className={btn}
+                disabled={busy || waPhone.trim().length < 10}
+                onClick={sendWhatsApp}
+              >
+                Send
+              </button>
+            </div>
+            {waResult && (
+              <div className="space-y-1.5 pt-1">
+                <p
+                  className={
+                    waResult.sent
+                      ? "font-semibold text-emerald-700"
+                      : "text-amber-800"
+                  }
+                >
+                  {waResult.notice}
+                </p>
+                <a
+                  href={waResult.shareUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-[#1246c8] underline"
+                >
+                  Open WhatsApp directly <ExternalLink size={12} />
+                </a>
+              </div>
+            )}
+          </div>
+        )}
         {error && <p role="alert">{error}</p>}
       </section>
     );
@@ -406,7 +691,12 @@ function Workspace({
             <>
               {doctor && (
                 <div hidden={!notes}>
-                  <Notes note={record.note} path={path} refresh={refresh} />
+                  <Notes
+                    note={record.note}
+                    path={path}
+                    visitId={visit.id}
+                    refresh={refresh}
+                  />
                 </div>
               )}
               <div hidden={notes} className="space-y-3">
@@ -415,6 +705,7 @@ function Workspace({
                 </p>
                 <Prescription
                   rx={record.prescription}
+                  visitId={visit.id}
                   path={path}
                   doctor={doctor}
                   refresh={refresh}

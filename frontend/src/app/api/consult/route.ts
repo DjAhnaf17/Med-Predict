@@ -1,9 +1,11 @@
 import { randomBytes } from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { getCareActor } from "@/lib/auth";
 import { atomic, guard, notify, reply, fail } from "@/lib/care";
 import { visitAccess } from "@/lib/consult";
 import { prisma } from "@/lib/prisma";
+import { signRxDocument } from "@/lib/rx-signing";
 const required = z.string().trim().min(1).max(100);
 const medication = z
   .object({
@@ -136,11 +138,15 @@ export async function POST(req: Request) {
         instructions,
         followUp,
       };
+      const code = randomBytes(32).toString("hex");
+      const approvedAt = new Date();
+      const signedDocument = signRxDocument(document, code, approvedAt);
       await tx.prescription.create({
         data: {
           visitId,
-          document,
-          code: randomBytes(32).toString("hex"),
+          document: signedDocument as unknown as Prisma.InputJsonValue,
+          code,
+          approvedAt,
           approvedBy: u.id,
         },
       });

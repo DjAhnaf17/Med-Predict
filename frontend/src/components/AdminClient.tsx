@@ -20,11 +20,13 @@ import {
   Save,
   Search,
   ShieldCheck,
+  Sparkles,
   Trash2,
   Users,
   X,
 } from "lucide-react";
 import { LogoutButton } from "./LogoutButton";
+import { AdminCopilotPanel } from "./AdminCopilotPanel";
 import { AnimatedNumber } from "./motion/AnimatedNumber";
 import { MotionReveal } from "./motion/MotionReveal";
 
@@ -85,7 +87,7 @@ export interface AdminAuditItem {
   createdAt: string;
 }
 
-type AdminTab = "overview" | "patients" | "reports" | "appointments" | "audit";
+type AdminTab = "overview" | "copilot" | "patients" | "reports" | "appointments" | "audit";
 
 function formatDate(iso: string): string {
   return new Intl.DateTimeFormat("en-GB", {
@@ -430,6 +432,7 @@ export function AdminClient({
       <nav aria-label="Admin navigation" className="flex-1 space-y-1 px-3">
         {[
           { key: "overview" as const, label: "Overview", icon: LayoutGrid },
+          { key: "copilot" as const, label: "AI Copilot", icon: Sparkles },
           { key: "patients" as const, label: "Patients", icon: Users },
           { key: "reports" as const, label: "Reports", icon: FileText },
           {
@@ -942,6 +945,9 @@ export function AdminClient({
               )}
             </section>
           )}
+
+          {/* AI Copilot & Outbreak Radar Tab */}
+          {activeTab === "copilot" && <AdminCopilotPanel />}
 
           {/* Audit Log Tab */}
           {activeTab === "audit" && (
