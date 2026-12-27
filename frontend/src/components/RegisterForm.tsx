@@ -132,7 +132,7 @@ export function RegisterForm() {
         return;
       }
 
-      router.replace("/dashboard");
+      router.replace("/login?registered=1");
       router.refresh();
     } catch {
       setFormError("Unable to reach the server. Please check your connection.");

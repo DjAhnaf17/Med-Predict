@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { createSessionAndSetCookie, hashPassword } from "@/lib/auth";
+import { hashPassword } from "@/lib/auth";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { registerSchema } from "@/lib/validation";
 
@@ -83,16 +83,8 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    const response = NextResponse.json({ user }, { status: 201 });
-    await createSessionAndSetCookie({
-      userId: user.id,
-      role: user.role,
-      rememberMe: false,
-      request,
-      response,
-    });
-
-    return response;
+    // Registration does not grant access until sign-in and email verification.
+    return NextResponse.json({ user }, { status: 201 });
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&

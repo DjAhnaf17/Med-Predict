@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { email, password, rememberMe } = parsed.data;
+    const { email, password } = parsed.data;
     const ip = getClientIp(request.headers);
     const rate = checkRateLimit(`login:${ip}:${email}`, 10, 60_000);
     if (!rate.allowed) {
@@ -96,7 +96,6 @@ export async function POST(request: NextRequest) {
         userId: user.id,
         email: user.email,
         codeHash: hashOtpCode(user.email, code),
-        rememberMe,
         expiresAt,
       },
       select: { id: true, expiresAt: true },

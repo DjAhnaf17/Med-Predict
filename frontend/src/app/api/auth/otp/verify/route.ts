@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
         data: { usedAt: new Date() },
       });
       return NextResponse.json(
-        { error: "This code has expired. Request a new code." },
+        { error: "This code has expired. Please sign in again." },
         { status: 400 }
       );
     }
@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
         data: { usedAt: new Date() },
       });
       return NextResponse.json(
-        { error: "Too many wrong attempts. Please request a new code." },
+        { error: "Too many wrong attempts. Please sign in again." },
         { status: 429 }
       );
     }
@@ -83,7 +83,7 @@ export async function POST(request: NextRequest) {
           error:
             remaining > 0
               ? `Incorrect code. ${remaining} attempt${remaining === 1 ? "" : "s"} left.`
-              : "Too many wrong attempts. Please request a new code.",
+              : "Too many wrong attempts. Please sign in again.",
         },
         { status: 401 }
       );
@@ -94,7 +94,7 @@ export async function POST(request: NextRequest) {
       where: { id: challenge.id, usedAt: null, expiresAt: {gt: new Date()}, attempts: {lt: OTP_MAX_ATTEMPTS} },
       data: { usedAt: new Date() },
     });
-    if (!consumed.count) return NextResponse.json({error:"Request a new code."}, {status:401});
+    if (!consumed.count) return NextResponse.json({error:"Please sign in again."}, {status:401});
 
     const user = await prisma.user.findUnique({
       where: { id: challenge.userId },
@@ -109,7 +109,6 @@ export async function POST(request: NextRequest) {
     await createSessionAndSetCookie({
       userId: user.id,
       role: user.role,
-      rememberMe: challenge.rememberMe,
       request,
       response,
     });

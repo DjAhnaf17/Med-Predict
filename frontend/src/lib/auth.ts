@@ -7,8 +7,7 @@ import { prisma } from "./prisma";
 
 export const SESSION_COOKIE_NAME = "med_predict_session";
 const BCRYPT_ROUNDS = 12;
-const SHORT_SESSION_SECONDS = 60 * 60 * 24; // 1 day
-const LONG_SESSION_SECONDS = 60 * 60 * 24 * 30; // 30 days
+const SESSION_SECONDS = 60 * 60 * 24; // 1 day
 
 export interface SessionJwtPayload extends JWTPayload {
   sub: string;
@@ -87,13 +86,10 @@ export function isHttpsRequest(request: NextRequest): boolean {
 export async function createSessionAndSetCookie(params: {
   userId: string;
   role: string;
-  rememberMe: boolean;
   request: NextRequest;
   response: NextResponse;
 }): Promise<void> {
-  const ttlSeconds = params.rememberMe
-    ? LONG_SESSION_SECONDS
-    : SHORT_SESSION_SECONDS;
+  const ttlSeconds = SESSION_SECONDS;
   const opaqueToken = crypto.randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + ttlSeconds * 1000);
 
@@ -117,7 +113,6 @@ export async function createSessionAndSetCookie(params: {
     sameSite: "lax",
     secure: isHttpsRequest(params.request),
     path: "/",
-    maxAge: ttlSeconds,
   });
 }
 

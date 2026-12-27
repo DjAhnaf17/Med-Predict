@@ -97,7 +97,7 @@ If you already have `frontend/.env`, replace the example `AUTH_SECRET` with a un
 
 ### 3. Try one check
 
-1. [Register a fictional patient](http://127.0.0.1:3000/register) and open **Dashboard → Symptom Check**.
+1. [Register a fictional patient](http://127.0.0.1:3000/register), sign in with the password and email code, then open **Dashboard → Symptom Check**.
 2. Select **itching** and **skin rash**, then run the check.
 3. Open **Reports** to inspect the saved result and print view.
 
@@ -205,6 +205,12 @@ sequenceDiagram
 4. The selected doctor can see the report as soon as it is shared. Accepting a request declines competing pending requests for that slot. An accepted visit opens a private message thread. Completing the visit makes the thread read-only. Use the bell to review updates.
 
 The [admin panel](http://127.0.0.1:3000/admin) manages accounts, reports, and demo bookings. Review the [admin bootstrap script](frontend/scripts/create-admin.mjs) before granting administrator access. Administrators can view saved reports.
+
+## Sign-in behavior
+
+Opening `/`, `/login` or `/doctor/login` shows the password form even if a dashboard is already open. Registration creates no session. Successful password and email code verification sets a browser session cookie with a 24-hour server limit. Existing sessions keep their original expiry. Direct dashboard access accepts an active session. Opening a login link does not lock other tabs. Use **Logout** before leaving a shared device. Signing in to another account replaces the browser cookie for all tabs, so use separate browser profiles for different accounts.
+
+For the [browser login tests](frontend/tests/login.mjs), follow the [disposable database setup](docs/phase-1.md#repeatable-test-setup). Install smtp-server alongside playwright-core in the temporary tools directory. Start the local production build with SMTP_HOST=127.0.0.1, SMTP_PORT=35982, SMTP_USER=test@example.invalid, SMTP_PASS=local-test and SMTP_FROM=test@example.invalid. Run `MED_TEST_DB=disposable node tests/login.mjs` from frontend/ with the test database URL and NODE_PATH set. The script captures synthetic mail on loopback.
 
 ## Configuration
 

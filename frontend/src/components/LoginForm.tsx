@@ -9,12 +9,11 @@ import {
   type KeyboardEvent,
 } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
-  Check,
   Eye,
   EyeOff,
   Loader2,
@@ -37,11 +36,10 @@ interface OtpChallenge {
 }
 
 export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next");
   const safeNext =
-    nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")
+    nextPath && /^\/(dashboard|doctor|admin|reports\/[A-Za-z0-9_-]+\/print)$/.test(nextPath)
       ? nextPath
       : doctor
         ? "/doctor"
@@ -49,7 +47,13 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [rememberMe, setRememberMe] = useState(false);
+  useEffect(() => {
+    function restore(event: PageTransitionEvent) {
+      if (event.persisted) window.location.reload();
+    }
+    window.addEventListener("pageshow", restore);
+    return () => window.removeEventListener("pageshow", restore);
+  }, []);
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -115,7 +119,6 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
         body: JSON.stringify({
           email: email.trim(),
           password,
-          rememberMe,
           doctor,
         }),
       });
@@ -131,6 +134,7 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
       }
 
       if (data.otpRequired && data.challengeId) {
+        setPassword("");
         setOtpDigits(["", "", "", "", "", ""]);
         setResendCooldown(30);
         setChallenge({
@@ -142,8 +146,7 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
         return;
       }
 
-      router.replace(safeNext);
-      router.refresh();
+      setFormError("Verification could not start. Please sign in again.");
     } catch {
       setFormError("Unable to reach the server. Please check your connection.");
     } finally {
@@ -226,8 +229,7 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
         return;
       }
 
-      router.replace(safeNext);
-      router.refresh();
+      window.location.replace(safeNext);
     } catch {
       setFormError("Unable to verify code. Please try again.");
     } finally {
@@ -412,6 +414,7 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
         </div>
       )}
 
+      {searchParams.get("registered")==="1" && <p role="status" className="rounded-xl bg-blue-50 px-3 py-2 text-sm text-blue-900">Account created. Sign in to verify your email.</p>}
       {/* Email Field */}
       <div className="space-y-1.5">
         <label
@@ -522,27 +525,9 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
         )}
       </div>
 
-      {/* Keep me signed in */}
-      <div className="pt-0.5">
-        <label className="group inline-flex cursor-pointer items-center gap-2.5 select-none">
-          <span className="relative flex h-[18px] w-[18px] shrink-0 items-center justify-center">
-            <input
-              type="checkbox"
-              checked={rememberMe}
-              onChange={(e) => setRememberMe(e.target.checked)}
-              className="peer h-[18px] w-[18px] cursor-pointer appearance-none rounded-md border border-[#c5d4ee] bg-[#f3f6fd] transition checked:border-[#1246c8] checked:bg-[#1246c8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1246c8]/60 focus-visible:ring-offset-2"
-            />
-            <Check
-              className="pointer-events-none absolute h-3 w-3 text-white opacity-0 transition peer-checked:opacity-100"
-              strokeWidth={3}
-              aria-hidden="true"
-            />
-          </span>
-          <span className="text-xs font-medium text-[#4f6079] transition group-hover:text-[#0f2544]">
-            Keep me signed in
-          </span>
-        </label>
-      </div>
+      <p className="text-xs leading-5 text-slate-600">
+        Each sign-in requires your password and a new email code.
+      </p>
 
       {/* Primary Button */}
       <button

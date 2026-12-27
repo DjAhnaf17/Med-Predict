@@ -8,7 +8,6 @@ export const loginSchema = z.object({
     .email("Enter a valid email address.")
     .transform((val) => val.toLowerCase()),
   password: z.string().min(1, "Password is required."),
-  rememberMe: z.boolean().optional().default(false),
 });
 
 export const registerSchema = z
