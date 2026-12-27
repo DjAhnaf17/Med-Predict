@@ -1,5 +1,12 @@
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { LandingPageClient } from "@/components/LandingPageClient";
+
+export const metadata: Metadata = {
+  title: "Med-Predict — Check Symptoms & Find Specialists",
+  description:
+    "Select symptoms, review clear care guidance, print visit summaries, and explore specialists across Chennai.",
+};
 
 export default function HomePage() {
-  redirect("/login");
+  return <LandingPageClient />;
 }
