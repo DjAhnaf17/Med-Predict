@@ -71,6 +71,7 @@ const SEVERITY_OPTIONS = [
 export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
   const [availableSymptoms, setAvailableSymptoms] = useState<string[]>([]);
   const [loadingVocab, setLoadingVocab] = useState(true);
+  const [wakingServer, setWakingServer] = useState(false);
   const [vocabError, setVocabError] = useState<string | null>(null);
 
   const [symptomSearch, setSymptomSearch] = useState("");
@@ -95,7 +96,24 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
 
   useEffect(() => {
     let active = true;
+    const wakeTimer = setTimeout(() => {
+      if (active) setWakingServer(true);
+    }, 3000);
+
     async function loadSymptoms() {
+      try {
+        const cached = sessionStorage.getItem("med_predict_symptoms_v1");
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setAvailableSymptoms(parsed);
+            setLoadingVocab(false);
+            clearTimeout(wakeTimer);
+            return;
+          }
+        }
+      } catch {}
+
       try {
         const res = await fetch("/api/symptoms");
         const data = await res.json().catch(() => ({}));
@@ -105,23 +123,35 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
             data.error ?? "Could not load symptom list from backend."
           );
         } else {
-          setAvailableSymptoms(
-            Array.isArray(data.symptoms) ? data.symptoms : []
-          );
+          const list = Array.isArray(data.symptoms) ? data.symptoms : [];
+          setAvailableSymptoms(list);
+          try {
+            if (list.length > 0) {
+              sessionStorage.setItem(
+                "med_predict_symptoms_v1",
+                JSON.stringify(list)
+              );
+            }
+          } catch {}
         }
       } catch {
         if (active) {
           setVocabError(
-            "Prediction server is offline. Make sure FastAPI is running on port 8000."
+            "Prediction server is waking up or offline. Please try again in a moment."
           );
         }
       } finally {
-        if (active) setLoadingVocab(false);
+        clearTimeout(wakeTimer);
+        if (active) {
+          setLoadingVocab(false);
+          setWakingServer(false);
+        }
       }
     }
     loadSymptoms();
     return () => {
       active = false;
+      clearTimeout(wakeTimer);
     };
   }, []);
 
@@ -313,9 +343,21 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
 
         <div className="rounded-xl border border-[#e3eaf8] bg-white p-3">
           {loadingVocab ? (
-            <div className="flex items-center justify-center gap-2 py-8 text-xs text-[#5a6b84]">
-              <Loader2 className="h-4 w-4 animate-spin text-[#1246c8]" />
-              <span>Loading symptoms…</span>
+            <div className="flex flex-col items-center justify-center gap-1.5 py-8 text-center text-xs text-[#5a6b84]">
+              <div className="flex items-center gap-2">
+                <Loader2 className="h-4 w-4 animate-spin text-[#1246c8]" />
+                <span>
+                  {wakingServer
+                    ? "Waking up prediction server…"
+                    : "Loading symptoms…"}
+                </span>
+              </div>
+              {wakingServer && (
+                <p className="text-[11px] text-[#7386a3]">
+                  Free hosting sleeps after idle time. First load can take
+                  30–60s; after that it&apos;s instant.
+                </p>
+              )}
             </div>
           ) : vocabError ? (
             <div className="flex items-start gap-2 rounded-lg bg-[#fef1ee] p-3 text-xs text-[#a63421]">

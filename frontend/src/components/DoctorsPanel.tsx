@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   AlertCircle,
   CalendarDays,
@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { BookSlotModal } from "./BookSlotModal";
 import { MotionReveal } from "./motion/MotionReveal";
+import { DEMO_DOCTORS, DEMO_DOCTORS_NOTICE } from "@/lib/demo-doctors";
 
 const ChennaiMap = dynamic(
   () => import("./ChennaiMap").then((m) => m.ChennaiMap),
@@ -95,43 +96,14 @@ export function DoctorAvatar({
 }
 
 export function DoctorsPanel({readOnly = false}: {readOnly?: boolean}) {
-  const [doctors, setDoctors] = useState<DemoDoctor[]>([]);
-  const [notice, setNotice] = useState(
-    "Demo specialist profiles and phone numbers are fictional entries for academic showcase only."
-  );
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [doctors] = useState<DemoDoctor[]>(DEMO_DOCTORS);
+  const [notice] = useState(DEMO_DOCTORS_NOTICE);
+  const loading = false;
+  const error: string | null = null;
   const [query, setQuery] = useState("");
   const [selectedSpecialty, setSelectedSpecialty] = useState("All");
   const [viewMode, setViewMode] = useState<"grid" | "map">("grid");
   const [bookingDoctor, setBookingDoctor] = useState<DemoDoctor | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      try {
-        const res = await fetch("/api/doctors");
-        const data = await res.json().catch(() => ({}));
-        if (!active) return;
-        if (!res.ok) {
-          setError(data.error ?? "Failed to load specialists.");
-        } else {
-          setDoctors(Array.isArray(data.doctors) ? data.doctors : []);
-          if (data.notice) setNotice(data.notice);
-        }
-      } catch {
-        if (active) {
-          setError("Backend server is offline. Start FastAPI on port 8000.");
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-    load();
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const specialties = useMemo(() => {
     const unique = Array.from(new Set(doctors.map((d) => d.specialty)));

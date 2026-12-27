@@ -166,6 +166,12 @@ export function DashboardClient({
     };
   }, [doctor, activeNav]);
 
+  // Silently warm up Render prediction server when a patient opens Dashboard
+  useEffect(() => {
+    if (doctor) return;
+    fetch("/api/symptoms", { cache: "force-cache" }).catch(() => {});
+  }, [doctor]);
+
   const pending = visits.filter(v => v.status === "PENDING").length;
   const accepted = visits.filter(v => v.status === "ACCEPTED").length;
   const completed = visits.filter(v => v.status === "COMPLETED").length;
