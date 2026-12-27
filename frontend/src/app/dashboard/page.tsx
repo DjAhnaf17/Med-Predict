@@ -87,6 +87,7 @@ async function DashboardContent() {
         fullName: user.fullName,
         role: user.role,
         specialty: clinician?.specialty,
+        illustrated: user.role==="DOCTOR" && user.id===process.env.DOCTOR_AVATAR_ID,
         consentAt: user.consentAt ? user.consentAt.toISOString() : null,
         createdAt: user.createdAt.toISOString(),
         patientProfile: user.patientProfile

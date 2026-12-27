@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
+import dynamic from "next/dynamic";
+const DietPanel=dynamic(()=>import("./DietPanel"),{loading:()=> <p role="status">Loading meal planner…</p>});
 import {
   AlertTriangle,
   CalendarDays,
@@ -42,6 +45,7 @@ export interface DashboardUser {
   fullName: string;
   role: string;
   specialty?: string | null;
+  illustrated?:boolean;
   consentAt: string | null;
   createdAt: string;
   patientProfile: {
@@ -128,6 +132,7 @@ export function DashboardClient({
 
   const [counts,setCounts]=useState<Record<string,number>>({});
   const [target,jump]=useState<{id:string|null}>({id:null});
+  const [diet,openDiet]=useState(false);
   const doctor = user.role === "DOCTOR";
   const [visits, setVisits] = useState<Visit[]>([]);
   const [visitError, setVisitError] = useState(false);
@@ -341,8 +346,9 @@ export function DashboardClient({
     <div className="flex h-full flex-col">
       <div className="flex flex-col items-center px-4 pt-8 pb-6 text-center">
         <div className="flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-[#2b63e8] to-[#1246c8] text-2xl font-bold text-white shadow-lg shadow-[#1246c8]/25 ring-4 ring-white">
-          {initials}
+          {user.illustrated?<Image src="/doctors/illustrated-physician.jpg" className="rounded-full" width={96} height={96} alt="AI illustration"/>:initials}
         </div>
+        {user.illustrated&&<small className="mt-2 text-slate-600">AI illustration</small>}
         <h2 className="mt-4 max-w-[180px] truncate text-[15px] font-bold text-[#1246c8]">
           {user.fullName}
         </h2>
@@ -483,7 +489,13 @@ export function DashboardClient({
           {visitError && activeNav !== "appointments" && <p role="alert">Unable to refresh patient requests. Open Appointments to retry.</p>}
           {/* Active Tab Content */}
           {activeNav === "ai-chat" ? (
-            <ConversationPanel onCheckCreated={handleCheckCreated} />
+            <>
+              {user.role==="PATIENT"&&<div className="flex w-fit rounded-2xl bg-slate-100 p-1 gap-1" role="group" aria-label="Choose assistant">
+              {["Symptom chat","Diet assistant"].map((name,i)=><button key={name} type="button" className={"px-4 min-h-11 rounded-xl text-sm font-semibold "+(diet===!!i?"bg-white shadow-sm text-[#1246c8]":"text-slate-600")} aria-pressed={diet===!!i} onClick={()=>openDiet(!!i)}>{name}</button>)}
+              </div>}
+              <div hidden={diet}><ConversationPanel onCheckCreated={handleCheckCreated} /></div>
+              {diet&&user.role==="PATIENT"&&<DietPanel profile={user.patientProfile}/>}
+            </>
           ) : activeNav === "symptom-check" ? (
             <SymptomCheckPanel onCheckCreated={handleCheckCreated} />
           ) : activeNav === "doctors" ? (
@@ -860,7 +872,7 @@ export function DashboardClient({
                     <div className="mt-3 flex items-center justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-2.5">
                         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1246c8] text-xs font-bold text-white shadow-sm">
-                          {initials}
+                          {user.illustrated?<Image src="/doctors/illustrated-physician.jpg" className="rounded-full" width={96} height={96} alt="AI illustration"/>:initials}
                         </span>
                         <div className="min-w-0">
                           <p className="truncate text-sm font-bold text-[#1246c8]">

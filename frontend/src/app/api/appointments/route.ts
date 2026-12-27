@@ -54,7 +54,7 @@ export async function GET() {
     where: verified, orderBy: {fullName: "asc"},
     select: {id: true, fullName: true, specialty: true},
   });
-  return Response.json({appointments, doctors,approved}, {headers: {"Cache-Control": "private, no-store"}});
+  return Response.json({appointments, doctors:doctors.map(d=>({...d,illustrated:d.id===process.env.DOCTOR_AVATAR_ID})),approved}, {headers: {"Cache-Control": "private, no-store"}});
 }
 
 export async function POST(request: Request) {

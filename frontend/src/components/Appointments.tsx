@@ -7,7 +7,7 @@ import { CalendarDays, RefreshCw } from "lucide-react";
 import type { SavedSymptomCheck } from "./SymptomCheckPanel";
 
 const Consultation=dynamic(()=>import("./Consultation"));
-type Clinician = {id: string; fullName: string; specialty: string | null};
+type Clinician = {illustrated?:boolean;id: string; fullName: string; specialty: string | null};
 export type Visit = {
   id: string;
   startsAt: string; duration:number;

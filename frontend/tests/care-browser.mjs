@@ -24,6 +24,33 @@ export default async function check({ base, doc, patient, admin }) {
       page.on("pageerror", (e) => console.log(e.message.slice(0, 150)));
       await page.goto(base + (name === "admin" ? "/admin" : "/dashboard"));
       await page.waitForTimeout(1000);
+      if (name === "patient") {
+        await page.getByLabel("Open navigation menu").click();
+        await page
+          .getByText("AI Chat", { exact: true })
+          .filter({ visible: true })
+          .first()
+          .click();
+        await page.getByRole("button", { name: "Diet assistant" }).click();
+        await page.getByRole("checkbox", { name: /adult without/ }).check();
+        await page.getByText("Plan my day", { exact: true }).click();
+        await page.getByText("Banana oats", { exact: true }).waitFor();
+        await page.getByRole("button", { name: "Swap Breakfast" }).click();
+        await page
+          .getByText("Chickpea breakfast bowl", { exact: true })
+          .waitFor();
+        await page.getByRole("button", { name: "Shopping list" }).click();
+        await page.getByRole("heading", { name: "Shopping list" }).waitFor();
+        assert.ok(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        );
+        if (process.env.CARE_SCREENSHOTS)
+          await page.screenshot({
+            path: process.env.CARE_SCREENSHOTS + "/diet.png",
+          });
+      }
       if (name === "admin") {
         await page
           .getByText(/Doctor verification/)

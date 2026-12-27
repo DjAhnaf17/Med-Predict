@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { useState, useEffect, useRef, type FormEvent } from "react";
 import {
   BadgeCheck,
@@ -337,7 +338,7 @@ export function Availability() {
 export function SlotPicker({
   clinician,
 }: {
-  clinician: { id: string; fullName: string; specialty: string | null };
+  clinician: { illustrated?:boolean; id: string; fullName: string; specialty: string | null };
 }) {
   const doctorId = clinician.id;
   const initials = clinician.fullName
@@ -361,15 +362,15 @@ export function SlotPicker({
   return (
     <div className="space-y-3">
       <div className="flex gap-3 items-center rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <span
+        {clinician.illustrated?<Image src="/doctors/illustrated-physician.jpg" alt="AI illustration" width={56} height={56} className="rounded-full"/>:<span
           aria-hidden
           className="grid place-items-center size-14 shrink-0 rounded-full bg-[#eef2ff] text-[#1246c8] font-bold"
         >
           {initials}
-        </span>
+        </span>}
         <div className="min-w-0 text-sm wrap-anywhere">
           <strong>{clinician.fullName}</strong>
-          <p className="text-slate-600">{clinician.specialty}</p>
+          <p className="text-slate-600">{clinician.specialty}{clinician.illustrated&&" · AI illustration"}</p>
           <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-emerald-800">
             <BadgeCheck size={16} />
             Verified doctor

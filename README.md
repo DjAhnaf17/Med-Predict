@@ -269,3 +269,11 @@ npm run build
 | Conversation | [Intake](backend/agents/conversation.py) · [LangGraph workflow](backend/graph/workflow.py) · [Streaming API](backend/graph/api.py) |
 | Retrieval | [Guideline search](backend/rag/retriever.py) · [Disease index](backend/rag/disease_index.py) · [Source selection](backend/rag/pipeline.py) |
 | Verification | [Tests](tests) · [Standalone demo](rag_demo.py) |
+
+## Patient diet assistant
+
+Open **AI Chat → Diet assistant** with a patient account. Confirm that general adult meal suggestions are appropriate, choose dietary preferences and ingredients to skip, then try “Plan my day”, “Swap lunch” or “Shopping list”. Preferences and meal requests stay in the current browser session. Leaving the panel resets the plan.
+
+The [meal planner](frontend/src/lib/diet.ts) uses a local TF-IDF nearest-neighbor intent classifier, a fixed recipe collection and explicit filters. It has no generative model or calorie calculation. It pauses suggestions for profiles listing allergies, medical conditions or an age below 18. Use professional review for individual medical diets. Ingredient filters cannot address cross-contact. General references include [WHO healthy diet guidance](https://www.who.int/news-room/fact-sheets/detail/healthy-diet) and [FDA food allergy information](https://www.fda.gov/food/food-labeling-nutrition/food-allergies).
+
+Run `node --test tests/diet.mjs` from frontend/ using Node 26. The care browser suite exercises the mobile meal planner. Set the optional server variable `DOCTOR_AVATAR_ID` to a single account ID to display the labeled fictional Gemini illustration in place of initials. The image grants no verification or clinical access.
