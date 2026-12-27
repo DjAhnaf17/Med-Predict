@@ -11,6 +11,7 @@ import {
   Send,
   ExternalLink,
   Ban,
+  Mail,
 } from "lucide-react";
 import type { RxIntegrity } from "@/lib/rx-signing";
 import type { Visit } from "./Appointments";
@@ -305,6 +306,9 @@ function Prescription({
       shareUrl: string;
       sent: boolean;
     } | null>(null),
+    [emailOpen, setEmailOpen] = useState(false),
+    [emailTo, setEmailTo] = useState(""),
+    [emailResult, setEmailResult] = useState(""),
     [revokeStatus, setRevokeStatus] = useState("");
   async function approve(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -367,6 +371,26 @@ function Prescription({
         shareUrl: json.shareUrl,
         sent: Boolean(json.sent),
       });
+    } catch (e) {
+      fail((e as Error).message);
+    } finally {
+      wait(false);
+    }
+  }
+  async function sendEmailPdf() {
+    if (!rx) return;
+    try {
+      wait(true);
+      fail("");
+      setEmailResult("");
+      const res = await fetch("/api/prescriptions/email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ visitId, toEmail: emailTo.trim() }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw Error(json.error || "Could not email PDF.");
+      setEmailResult(json.message || "Signed prescription PDF sent.");
     } catch (e) {
       fail((e as Error).message);
     } finally {
@@ -454,7 +478,22 @@ function Prescription({
             type="button"
             className={light}
             disabled={busy}
-            onClick={() => setWaOpen((v) => !v)}
+            onClick={() => {
+              setEmailOpen((v) => !v);
+              setWaOpen(false);
+            }}
+          >
+            <Mail size={15} />
+            Email PDF
+          </button>
+          <button
+            type="button"
+            className={light}
+            disabled={busy}
+            onClick={() => {
+              setWaOpen((v) => !v);
+              setEmailOpen(false);
+            }}
           >
             <Send size={15} />
             WhatsApp Alert
@@ -471,6 +510,36 @@ function Prescription({
             </button>
           )}
         </div>
+        {emailOpen && (
+          <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3 space-y-2 text-xs">
+            <p className="font-semibold text-blue-950">
+              Email signed prescription PDF (with QR code)
+            </p>
+            <p className="text-slate-600">
+              Sent free via Med-Predict Gmail SMTP with the PDF attached. Leave blank to send to the patient&apos;s account email.
+            </p>
+            <div className="flex gap-2">
+              <input
+                type="email"
+                value={emailTo}
+                onChange={(e) => setEmailTo(e.target.value)}
+                placeholder="Optional recipient email"
+                className={field + " mt-0 flex-1"}
+              />
+              <button
+                type="button"
+                className={btn}
+                disabled={busy}
+                onClick={sendEmailPdf}
+              >
+                {busy ? "Sending…" : "Send PDF"}
+              </button>
+            </div>
+            {emailResult && (
+              <p className="font-semibold text-emerald-700">{emailResult}</p>
+            )}
+          </div>
+        )}
         {waOpen && (
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2 text-xs">
             <p className="font-semibold text-slate-800">
