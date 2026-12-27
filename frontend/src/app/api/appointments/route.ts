@@ -1,3 +1,4 @@
+import {canPractice,verified,notify} from "@/lib/care";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
@@ -19,7 +20,8 @@ const change = z.discriminatedUnion("action", [
 const error = (error: string, status = 400) => Response.json({error}, {status});
 const unavailable = () => error("This appointment is unavailable or has changed. Refresh and try again.", 409);
 function failed(e: unknown) {
-  if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")
+  if(e instanceof Error && /patient_conflict|doctor_conflict|23P01/.test(e.message)) return unavailable();
+  if (e instanceof Prisma.PrismaClientKnownRequestError && ["P2002","P2004","P2034"].includes(e.code))
     return error("This time is already booked. Choose a different time.", 409);
   return error("Unable to update appointments. Please try again.", 503);
 }
@@ -29,11 +31,12 @@ export async function GET() {
   if (!user) return error("Please sign in.", 401);
   const doctor = user.role === "DOCTOR";
   if (!doctor && user.role !== "PATIENT") return error("Patient or doctor account required.", 403);
-  const visits = await prisma.appointment.findMany({
+  const approved = !doctor || await canPractice(user.id);
+  const visits = !approved ? [] : await prisma.appointment.findMany({
     where: doctor ? {doctorId: user.id} : {patientId: user.id},
     orderBy: {startsAt: "asc"},
     select: {
-      id: true, startsAt: true, status: true, recommendation: true, patientId: true,
+      id: true, startsAt: true, status: true, duration:true, recommendation: true, patientId: true,
       doctor: {select: {fullName: true, specialty: true}}, patient: {select: {fullName: true}},
       report: {select: {userId: true, symptoms: true, notes: true, severity: true, createdAt: true,
                         topCondition: true, predictions: true, isEmergency: true}},
@@ -48,10 +51,10 @@ export async function GET() {
       : null,
   }));
   const doctors = doctor ? [] : await prisma.user.findMany({
-    where: {role: "DOCTOR"}, orderBy: {fullName: "asc"},
+    where: verified, orderBy: {fullName: "asc"},
     select: {id: true, fullName: true, specialty: true},
   });
-  return Response.json({appointments, doctors}, {headers: {"Cache-Control": "private, no-store"}});
+  return Response.json({appointments, doctors,approved}, {headers: {"Cache-Control": "private, no-store"}});
 }
 
 export async function POST(request: Request) {
@@ -62,21 +65,24 @@ export async function POST(request: Request) {
   if (!parsed.success) return error("Select a doctor and appointment time.");
   const {doctorId, reportId, consent} = parsed.data;
   const startsAt = new Date(parsed.data.startsAt);
-  if (startsAt.getTime() <= Date.now() || startsAt.getTime() % 1800000 !== 0)
-    return error("Choose a future half-hour slot.");
+  if (startsAt.getTime() <= Date.now() || startsAt.getTime() % 900000 !== 0)
+    return error("Choose a published slot.");
   if (reportId && !consent) return error("Confirm sharing the selected report.");
   if (!checkRateLimit("visits:" + user.id, 15, 60000).allowed) return error("Please wait before requesting again.", 429);
   try {
     return await prisma.$transaction(async tx => {
-      if (!await tx.user.count({where: {id: doctorId, role: "DOCTOR"}}))
+      if (!await canPractice(doctorId,tx))
         return error("Choose an available doctor.");
+      const slot=await tx.doctorSlot.findUnique({where:{doctorId_startsAt:{doctorId,startsAt}}});
+      if(!slot)return unavailable();
       if (reportId && !await tx.symptomCheck.count({where: {id: reportId, userId: user.id}}))
         return error("Report unavailable.", 404);
       if (await tx.appointment.count({where: {doctorId, startsAt, status: {in: ["ACCEPTED", "COMPLETED"]}}}))
         return unavailable();
-      const visit = await tx.appointment.create({data: {patientId: user.id, doctorId, startsAt, reportId}});
+      const visit = await tx.appointment.create({data: {patientId: user.id, doctorId, startsAt, reportId,duration:slot.duration}});
+      await notify(tx,doctorId,"New appointment request",visit.id,visit.id);
       return Response.json({id: visit.id}, {status: 201});
-    });
+    },{isolationLevel:"Serializable"});
   } catch (e) { return failed(e); }
 }
 
@@ -94,6 +100,7 @@ export async function PATCH(request: Request) {
       const where = {id: input.id, ...(patient ? {patientId: user.id} : {doctorId: user.id})};
       const visit = await tx.appointment.findFirst({where});
       if (!visit) return error("Appointment unavailable.", 404);
+      if(input.action!=="cancel" && !await canPractice(visit.doctorId,tx))return error("Verified doctor required.",403);
       let update: Prisma.AppointmentUncheckedUpdateManyInput;
       switch (input.action) {
         case "share":
@@ -122,12 +129,16 @@ export async function PATCH(request: Request) {
       const changed = await tx.appointment.updateMany({where: {...where, status: visit.status}, data: update});
       if (!changed.count) return unavailable();
       if (input.action === "accept") {
+        const competing=await tx.appointment.findMany({where:{doctorId:user.id,startsAt:visit.startsAt,status:"PENDING"},select:{id:true,patientId:true}});
+        for(const other of competing)await notify(tx,other.patientId,"Appointment declined",other.id,other.id);
         await tx.appointment.updateMany({
           where: {doctorId: user.id, startsAt: visit.startsAt, status: "PENDING"},
           data: {status: "DECLINED", reportId: null},
         });
       }
+      const label={share:"Report shared",accept:"Appointment accepted",cancel:"Appointment cancelled",decline:"Appointment declined",recommend:"Visit completed"}[input.action];
+      await notify(tx,patient?visit.doctorId:visit.patientId,label,visit.id,visit.id);
       return Response.json({ok: true});
-    });
+    },{isolationLevel:"Serializable"});
   } catch (e) { return failed(e); }
 }

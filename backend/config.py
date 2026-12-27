@@ -15,3 +15,6 @@ MAX_RAG_RETRIES = int(os.getenv("MAX_RAG_RETRIES", "2"))
 MAX_SAFETY_RETRIES = int(os.getenv("MAX_SAFETY_RETRIES", "2"))
 
 MEDGEMMA_MODEL_ID = os.getenv("MEDGEMMA_MODEL_ID", "google/medgemma-1.5-4b-it")
+
+# Set by the standalone Vercel entry point only.
+PORTABLE_ASSETS = os.getenv("MED_PREDICT_ASSETS")

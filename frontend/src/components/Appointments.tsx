@@ -1,20 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {Availability,CredentialForm,SlotPicker,Thread} from "./Care";
 import { CalendarDays, RefreshCw } from "lucide-react";
 import type { SavedSymptomCheck } from "./SymptomCheckPanel";
 
 type Clinician = {id: string; fullName: string; specialty: string | null};
 export type Visit = {
   id: string;
-  startsAt: string;
+  startsAt: string; duration:number;
   patient: {fullName: string};
   doctor: Omit<Clinician, "id">;
   status: "PENDING" | "ACCEPTED" | "DECLINED" | "CANCELLED" | "COMPLETED";
   recommendation: string | null;
   report: Omit<SavedSymptomCheck, "id" | "emergencyReason"> | null;
 };
-type Schedule = {appointments: Visit[]; doctors: Clinician[]};
+type Schedule = {approved:boolean;appointments: Visit[]; doctors: Clinician[]};
 const field = "mt-1 block w-full min-w-0 rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-900";
 const primary = "rounded-xl bg-[#1246c8] px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50";
 const secondary = "rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50";
@@ -41,7 +42,8 @@ function ReportPicker({checks, required=false}: {checks: SavedSymptomCheck[]; re
   </>;
 }
 
-export function Appointments({doctor=false, checks=[]}: {doctor?: boolean; checks?: SavedSymptomCheck[]}) {
+export function Appointments({doctor=false, checks=[],counts={},focusId}: {counts?:Record<string,number>;focusId?:string|null;doctor?: boolean; checks?: SavedSymptomCheck[]}) {
+  const [selected,pick]=useState("");
   const [schedule, setSchedule] = useState<Schedule>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -68,6 +70,7 @@ export function Appointments({doctor=false, checks=[]}: {doctor?: boolean; check
     };
   }, [load]);
 
+  useEffect(()=>{if(schedule&&focusId)document.getElementById("visit-"+focusId)?.scrollIntoView({block:"center"})},[schedule,focusId]);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
@@ -78,12 +81,8 @@ export function Appointments({doctor=false, checks=[]}: {doctor?: boolean; check
     const consent = data.has("consent");
     let payload;
     if (!id) {
-      const local = String(data.get("day"))+"T"+data.get("time");
-      const date = new Date(local);
-      if (!Number.isFinite(date.getTime()) || date.getTime() <= Date.now()) {
-        setError("Select a date and time in the future."); return;
-      }
-      payload = {doctorId:data.get("doctorId"), startsAt:date.toISOString(), reportId, consent};
+      if(!data.get("startsAt")){setError("Select an available time.");return}
+      payload = {doctorId:data.get("doctorId"), startsAt:data.get("startsAt"), reportId, consent};
     } else {
       payload = {id, action, reportId, consent, recommendation:data.get("recommendation")};
     }
@@ -95,7 +94,7 @@ export function Appointments({doctor=false, checks=[]}: {doctor?: boolean; check
       if (!res.ok) {setError(json.error || "Could not update this request."); return;}
       setNotice(!id ? "Request sent. Wait for the doctor to accept." :
         action === "recommend" ? "Recommendation sent to the patient." : "Appointment updated.");
-      if (!id) setVersion(n=>n+1);
+      if (!id) {setVersion(n=>n+1);pick("")}
       await load();
     } catch { setError("Connection interrupted. Refresh before trying again."); }
     finally {setBusy(false);}
@@ -107,6 +106,7 @@ export function Appointments({doctor=false, checks=[]}: {doctor?: boolean; check
       <button className={main?primary:secondary}>{label}</button>
     </form>;
   }
+  const clinician=schedule?.doctors.find(d=>d.id===selected);
   const visits = [...(schedule?.appointments ?? [])].sort((a, b) => {
     const rank = (v: Visit) => v.status === "PENDING" || v.status === "ACCEPTED" ? 0 : 1;
     return rank(a) - rank(b) || (rank(a) ? -1 : 1) * a.startsAt.localeCompare(b.startsAt);
@@ -118,40 +118,34 @@ export function Appointments({doctor=false, checks=[]}: {doctor?: boolean; check
       <button className="flex items-center gap-1.5 text-sm font-medium text-blue-700" onClick={()=>{setNotice(""); void load();}}>
         <RefreshCw size={15}/> Refresh</button>
     </div>
-    {doctor && <p className="text-sm text-slate-600">Accepting a request declines any other pending requests for the same time. Times use your local time zone.</p>}
+    {doctor && schedule && (schedule.approved?<Availability/>:<CredentialForm/>)}
+    {doctor && schedule?.approved && <p className="text-sm text-slate-600">Accepting a request declines any other pending requests for the same time. Times use your local time zone.</p>}
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {notice && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
     {!schedule && !error && <p>Loading appointments…</p>}
     {schedule && !doctor && <section className="med-card-soft rounded-2xl p-5">
       {schedule.doctors.length ? <form key={version} onSubmit={submit} className="space-y-4">
         <label className="block text-sm font-semibold">Choose a doctor
-          <select name="doctorId" required className={field} defaultValue="">
+          <select onChange={e=>pick(e.target.value)} name="doctorId" required className={field} value={clinician?.id??""}>
             <option value="">Select an approved doctor</option>
             {schedule.doctors.map(d=><option key={d.id} value={d.id}>{d.fullName} · {d.specialty}</option>)}
           </select>
         </label>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="min-w-0 text-sm font-medium">Date<input name="day" type="date" required className={field}/></label>
-          <label className="text-sm font-medium">Preferred time<select name="time" required className={field} defaultValue="">
-            <option value="">Select time</option>
-            {Array.from({length:48},(_,i)=>{const time=String(Math.floor(i/2)).padStart(2,"0")+(i%2?":30":":00");
-              return <option key={time}>{time}</option>;})}
-          </select></label>
-        </div>
-        <p className="text-xs text-slate-600">30 minutes · {Intl.DateTimeFormat().resolvedOptions().timeZone} · Subject to doctor approval</p>
+        {clinician&&<SlotPicker key={selected} clinician={clinician}/>}
         <ReportPicker checks={checks}/>
-        <button className={primary}>Request appointment</button>
+        <button disabled={!clinician} className={primary+" min-h-11 w-full sm:w-auto"}>Request appointment</button>
       </form> : <p className="text-sm">No doctor accounts are available for booking yet. Demo profiles cannot receive reports.</p>}
     </section>}
-    {schedule && !visits.length && <p className="py-6 text-center text-sm text-slate-500">No appointments yet.</p>}
+    {schedule?.approved && !visits.length && <p className="py-6 text-center text-sm text-slate-500">No appointments yet.</p>}
     {visits.map(v=>{
       const active = v.status === "PENDING" || v.status === "ACCEPTED";
-      return <article key={v.id} className="med-card-soft space-y-4 rounded-2xl p-5">
+      return <article id={"visit-"+v.id} key={v.id} className="med-card-soft space-y-4 rounded-2xl p-5">
         <header className="flex flex-wrap items-start justify-between gap-2">
           <div><h3 className="font-bold">{doctor?v.patient.fullName:v.doctor.fullName}</h3>
-            <p className="mt-1 text-sm text-slate-600">{dateLabel(v.startsAt)} · {Intl.DateTimeFormat().resolvedOptions().timeZone}</p></div>
+            <p className="mt-1 text-sm text-slate-600">{dateLabel(v.startsAt)} · {v.duration} min · {Intl.DateTimeFormat().resolvedOptions().timeZone}</p></div>
           <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold capitalize text-blue-800">{v.status.toLowerCase()}</span>
         </header>
+        {["ACCEPTED","COMPLETED"].includes(v.status)&&<Thread id={v.id} count={counts[v.id]??0}/>}
         {v.report && <details className="space-y-2 rounded-xl bg-slate-50 p-3 text-sm wrap-anywhere">
           <summary className="cursor-pointer font-semibold">Shared report · {dateLabel(v.report.createdAt)}</summary>
           <p>{v.report.symptoms.join(", ")} · {v.report.severity}</p>

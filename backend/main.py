@@ -4,6 +4,9 @@ from functools import lru_cache
 from typing import Any, Literal, Optional
 
 import joblib
+from backend.config import PORTABLE_ASSETS
+from backend.portable import index
+
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -42,11 +45,16 @@ app.add_middleware(
 
 @lru_cache(maxsize=1)
 def load_model_bundle() -> dict:
+    if PORTABLE_ASSETS:
+        model = index()
+        return dict(terms=model.terms, labels=model.labels, synthetic=False)
     if not MODEL_PATH.exists():
         raise FileNotFoundError(
             "Model file not found. Run python backend/ml/train_model.py first."
         )
-    return joblib.load(MODEL_PATH)
+    bundle = joblib.load(MODEL_PATH)
+    return dict(terms=bundle["symptom_encoder"].classes_, labels=bundle["label_encoder"].classes_,
+                synthetic=bundle["synthetic"])
 
 
 class PredictRequest(BaseModel):
@@ -83,8 +91,11 @@ def health():
         return {
             "status": "ok",
             "model_loaded": True,
-            "symptom_count": int(len(bundle["symptom_encoder"].classes_)),
-            "disease_count": int(len(bundle["label_encoder"].classes_)),
+            **({"medgemma": index().model, "mode": "cached_excerpts",
+                "references": len(index().records),
+                "excerpts": sum(bool(r["choice"]) for r in index().records)} if PORTABLE_ASSETS else {}),
+            "symptom_count": int(len(bundle["terms"])),
+            "disease_count": int(len(bundle["labels"])),
             "synthetic_model": bool(bundle.get("synthetic", False)),
         }
     except FileNotFoundError as exc:
@@ -102,7 +113,7 @@ def list_symptoms():
     except FileNotFoundError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-    symptoms = sorted(str(s) for s in bundle["symptom_encoder"].classes_)
+    symptoms = sorted(str(s) for s in bundle["terms"])
     return {"symptoms": symptoms}
 
 
@@ -137,7 +148,7 @@ def predict(payload: PredictRequest):
     except FileNotFoundError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-    known_vocab = {str(s) for s in bundle["symptom_encoder"].classes_}
+    known_vocab = {str(s) for s in bundle["terms"]}
     recognized: list[str] = []
     unrecognized: list[str] = []
 

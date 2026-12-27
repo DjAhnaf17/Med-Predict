@@ -9,9 +9,11 @@ A local research application for exploring symptom classification, evidence retr
 
 ## Architecture
 
-[![Isometric flow map showing Next.js, SQLite, FastAPI and the two inference paths](docs/architecture.svg)](docs/architecture.svg)
+The [Vercel inference service](deployment/README.md) uses live retrieval over precomputed MiniLM vectors and cached MedGemma selections. The diagram below shows the full local runtime.
 
-The **Next.js** server manages accounts, sessions, check history, and appointments through **Prisma and SQLite**. It sends inference requests to **FastAPI**. The two paths share an XGBoost classifier but retrieve different evidence.
+[![Isometric flow map showing Next.js, PostgreSQL, FastAPI and the two inference paths](docs/architecture.svg)](docs/architecture.svg)
+
+The **Next.js** server manages accounts, sessions, check history, and appointments through **Prisma and PostgreSQL**. It sends inference requests to **FastAPI**. The two paths share an XGBoost classifier but retrieve different evidence.
 
 | | Symptom Check | AI Chat |
 |---|---|---|
@@ -83,7 +85,10 @@ if (!fs.existsSync(".env")) {
 }
 NODE
 npx prisma generate
-npx prisma migrate deploy
+# Configure DATABASE_URL and DIRECT_URL in frontend/.env before continuing.
+# For a new, empty PostgreSQL database only
+npx prisma db execute --schema prisma/schema.prisma --file prisma/postgres/baseline.sql
+npx prisma db execute --schema prisma/schema.prisma --file prisma/postgres/phase1.sql
 npm run dev -- --hostname 127.0.0.1
 ```
 
@@ -162,14 +167,16 @@ Restart the Python process after replacing cached models or indexes. The Hugging
 
 ## Appointments
 
+See the [Phase 1 tracker, API and migration guide](docs/phase-1.md). Existing PostgreSQL databases need only the reviewed delta. The historical SQLite migrations are incompatible with PostgreSQL.
+
 Patients and doctors share the [dashboard layout](frontend/src/components/DashboardClient.tsx). The [appointments API](frontend/src/app/api/appointments/route.ts) scopes requests by the authenticated account. Demo directory bookings under `/api/bookings` are separate from doctor appointments and never grant report access.
 
 ```mermaid
 sequenceDiagram
     actor P as Patient
-    participant A as Next.js and SQLite
+    participant A as Next.js and PostgreSQL
     actor D as Assigned doctor
-    P->>A: Request a 30-minute slot
+    P->>A: Request a published slot
     opt Patient consents to sharing one saved report
         P->>A: Attach own report
     end
@@ -191,8 +198,8 @@ sequenceDiagram
    node scripts/approve-doctor.mjs doctor@example.invalid "General Medicine"
    ```
 
-3. Use a separate browser session for [doctor sign-in](http://127.0.0.1:3000/doctor/login). In the patient session, open **Appointments**, select the doctor, choose a time and optionally attach a report.
-4. The selected doctor can see the report as soon as it is shared. Accepting a request declines competing pending requests for that slot. Recommendations appear in the app after refresh.
+3. Use a separate browser session for [doctor sign-in](http://127.0.0.1:3000/doctor/login). Submit credentials in **Appointments**. An administrator reviews the document reference in **Doctor verification**. Once verified, publish slots under **Availability**. In the patient session, open **Appointments**, select the doctor, choose a time and optionally attach a report.
+4. The selected doctor can see the report as soon as it is shared. Accepting a request declines competing pending requests for that slot. An accepted visit opens a private message thread. Completing the visit makes the thread read-only. Use the bell to review updates.
 
 The [admin panel](http://127.0.0.1:3000/admin) manages accounts, reports, and demo bookings. Review the [admin bootstrap script](frontend/scripts/create-admin.mjs) before granting administrator access. Administrators can view saved reports.
 
@@ -200,8 +207,8 @@ The [admin panel](http://127.0.0.1:3000/admin) manages accounts, reports, and de
 
 | File | Variables | Use |
 |---|---|---|
-| [Frontend example](frontend/.env.example) | `DATABASE_URL`, `AUTH_SECRET`, `BACKEND_API_URL` | Local SQLite, signed sessions, server-side FastAPI URL |
-| Frontend | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Optional email delivery for sign-in codes |
+| [Frontend example](frontend/.env.example) | `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`, `BACKEND_API_URL` | PostgreSQL, signed sessions, server-side FastAPI URL |
+| Frontend | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Required for production sign-in codes and opt-in email alerts |
 | [Backend example](.env.example) | `MEDGEMMA_MODEL_ID`, `MAX_TRIAGE_RETRIES` | Model repository and conversational retry limit |
 | Backend | `GOOGLE_API_KEY`, `OPENAI_API_KEY`, `MODEL_REASONING`, `MODEL_FAST`, `MAX_RAG_RETRIES`, `MAX_SAFETY_RETRIES` | Additional settings loaded by [config.py](backend/config.py). The documented local path requires no paid API key. |
 
@@ -246,7 +253,7 @@ npm run build
 | Health returns `degraded` | Train the classifier, then restart FastAPI. |
 | Chat reports missing labels | Train and index from the same dataset. The synthetic classifier cannot substitute for the CSV index. |
 | Conversion refuses to overwrite an existing directory | Check the existing model with the standalone prompt before preparing another copy. |
-| No bookable doctors | Approve a dedicated account. The sample directory contains fictional listings. |
+| No bookable doctors | Verify the doctor and publish future slots. The sample directory contains fictional listings. |
 | No login code | Check the local development preview or the SMTP configuration. |
 
 ## Code map

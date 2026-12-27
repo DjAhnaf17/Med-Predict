@@ -4,11 +4,9 @@ import json
 from collections import defaultdict
 from functools import lru_cache
 
-import chromadb
-from chromadb.config import Settings
 
 from backend.ml.features import ROOT, normalize
-from .embeddings import embed
+
 
 DB = ROOT / "data/chroma_db"
 NAME = "diseases_minilm_v1"
@@ -20,6 +18,8 @@ def disease_id(label):
 
 @lru_cache
 def client(path):
+    import chromadb
+    from chromadb.config import Settings
     return chromadb.PersistentClient(path=str(path), settings=Settings(anonymized_telemetry=False))
 
 
@@ -58,6 +58,7 @@ def ingest(data=ROOT / "data", path=DB):
     docs = list(records(data))
     texts = [f"{d['disease']}. Symptoms: {', '.join(d['symptom_weights'])}. {d['description']}"
              for d in docs]
+    from .embeddings import embed
     vectors = embed(texts)
     collection = client(path).get_or_create_collection(
         NAME, embedding_function=None, configuration={"hnsw": {"space": "cosine"}})
@@ -83,6 +84,7 @@ def retrieve(query: str, top_k: int = 5, *, candidates=None, path=DB):
         options["where"] = {"key": {"$in": ids}}
         limit = min(limit, len(ids))
     exact = disease_id(query)
+    from .embeddings import embed
     result = collection.query(query_embeddings=embed([query]), n_results=limit, **options)
     hits = [dict(json.loads(meta["record"]), distance=float(distance))
             for meta, distance in zip(result["metadatas"][0], result["distances"][0])]

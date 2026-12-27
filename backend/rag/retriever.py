@@ -8,7 +8,6 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Optional
 
-import chromadb
 from rank_bm25 import BM25Okapi
 
 from .ingest import BM25_CORPUS_PATH, CHROMA_DIR, COLLECTION_NAME
@@ -80,6 +79,7 @@ def retrieve_guidelines(
     ).exists()
     if chroma_dir.exists() and onnx_ready:
         try:
+            import chromadb
             client = chromadb.PersistentClient(path=str(chroma_dir))
             collection = client.get_collection(COLLECTION_NAME)
             if collection.count() > 0:

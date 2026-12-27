@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
-  Bell,
   CalendarDays,
   Check,
   Clock,
@@ -25,6 +24,7 @@ import {
 } from "lucide-react";
 import { ConversationPanel } from "./ConversationPanel";
 import { BookingsPanel } from "./BookingsPanel";
+import {Alerts} from "./Care";
 import { Appointments, type Visit } from "./Appointments";
 import { DoctorsPanel } from "./DoctorsPanel";
 import { LogoutButton } from "./LogoutButton";
@@ -126,6 +126,8 @@ export function DashboardClient({
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
   const [approvedIds, setApprovedIds] = useState<string[]>([]);
 
+  const [counts,setCounts]=useState<Record<string,number>>({});
+  const [target,jump]=useState<{id:string|null}>({id:null});
   const doctor = user.role === "DOCTOR";
   const [visits, setVisits] = useState<Visit[]>([]);
   const [visitError, setVisitError] = useState(false);
@@ -450,17 +452,7 @@ export function DashboardClient({
               >
                 <Mail className="h-[18px] w-[18px]" aria-hidden="true" />
               </button>
-              <button
-                type="button"
-                onClick={() => {setShowOwn(false); setActiveNav("reports");}}
-                aria-label="View saved checks"
-                className="relative hidden h-9 w-9 items-center justify-center rounded-lg text-[#3d4f69] transition hover:bg-white hover:text-[#1246c8] sm:flex"
-              >
-                <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
-                {summaryChecks.some((c) => c.isEmergency) && (
-                  <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-[#d14d35] ring-2 ring-[#f5f7fc]" />
-                )}
-              </button>
+              {user.role!=="ADMIN"&&<Alerts counts={setCounts} go={id=>{jump({id});setActiveNav("appointments");window.dispatchEvent(new Event("focus"))}}/>}
 
               <div className="relative hidden w-44 sm:block md:w-56">
                 <Search
@@ -609,10 +601,10 @@ export function DashboardClient({
               )}
             </section>
           ) : activeNav === "appointments" && doctor ? (
-            <Appointments doctor />
+            <Appointments counts={counts} focusId={target.id} doctor />
           ) : activeNav === "appointments" ? (
             <div className="space-y-6">
-              <Appointments checks={checks} />
+              <Appointments counts={counts} focusId={target.id} checks={checks} />
               <details className="rounded-xl bg-white p-4 text-sm">
                 <summary className="cursor-pointer font-medium">Demo bookings · separate from doctor appointments</summary>
                 <BookingsPanel onGoToDoctors={()=>setActiveNav("doctors")}/>

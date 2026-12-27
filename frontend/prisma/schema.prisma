@@ -12,23 +12,27 @@ datasource db {
 }
 
 model User {
-  id           String          @id @default(cuid())
-  email        String          @unique
+  id           String    @id @default(cuid())
+  email        String    @unique
   passwordHash String
   fullName     String
-  role         String          @default("PATIENT")
+  role         String    @default("PATIENT")
   consentAt    DateTime?
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
+  credential     DoctorCredential?
+  slots          DoctorSlot[]
+  notices        Notice[]
+  emailAlerts    Boolean           @default(false)
   patientProfile PatientProfile?
   sessions       Session[]
   symptomChecks  SymptomCheck[]
   specialty      String?
-  visits         Appointment[]   @relation("PatientVisits")
-  consultations  Appointment[]   @relation("DoctorVisits")
+  visits         Appointment[]     @relation("PatientVisits")
+  consultations  Appointment[]     @relation("DoctorVisits")
   demoBookings   DemoBooking[]
-  auditLogs      AdminAuditLog[] @relation("AdminActor")
+  auditLogs      AdminAuditLog[]   @relation("AdminActor")
 
   @@index([email])
 }
@@ -39,8 +43,8 @@ model PatientProfile {
   user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   dateOfBirth           DateTime?
   sex                   String?
-  preExistingConditions String?   // JSON-encoded array of strings
-  allergies             String?   // JSON-encoded array of strings
+  preExistingConditions String? // JSON-encoded array of strings
+  allergies             String? // JSON-encoded array of strings
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
 }
@@ -58,35 +62,39 @@ model Session {
 }
 
 model SymptomCheck {
-  id              String   @id @default(cuid())
+  id              String        @id @default(cuid())
   userId          String
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   appointments    Appointment[]
-  symptoms        String   // JSON array of strings
-  notes           String   @default("")
-  severity        String   @default("mild") // routine | mild | moderate | urgent
+  symptoms        String // JSON array of strings
+  notes           String        @default("")
+  severity        String        @default("mild") // routine | mild | moderate | urgent
   topCondition    String
-  predictions     String   // JSON array of { disease, probability }
-  isEmergency     Boolean  @default(false)
+  predictions     String // JSON array of { disease, probability }
+  isEmergency     Boolean       @default(false)
   emergencyReason String?
-  createdAt       DateTime @default(now())
+  createdAt       DateTime      @default(now())
 
   @@index([userId, createdAt])
 }
 
 model Appointment {
-  id             String        @id @default(cuid())
+  id             String         @id @default(cuid())
   patientId      String
   doctorId       String
   reportId       String?
-  patient        User          @relation("PatientVisits", fields: [patientId], references: [id], onDelete: Cascade)
-  doctor         User          @relation("DoctorVisits", fields: [doctorId], references: [id], onDelete: Cascade)
-  report         SymptomCheck? @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  patient        User           @relation("PatientVisits", fields: [patientId], references: [id], onDelete: Cascade)
+  doctor         User           @relation("DoctorVisits", fields: [doctorId], references: [id], onDelete: Cascade)
+  report         SymptomCheck?  @relation(fields: [reportId], references: [id], onDelete: SetNull)
   startsAt       DateTime
-  status         String        @default("PENDING")
+  status         String         @default("PENDING")
+  duration       Int            @default(30)
+  messages       VisitMessage[]
+  patientTyping  DateTime?
+  doctorTyping   DateTime?
   recommendation String?
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
 
   @@index([patientId, startsAt])
   @@index([doctorId, startsAt])
@@ -138,4 +146,58 @@ model EmailOtp {
 
   @@index([email, createdAt])
   @@index([userId])
+}
+
+model DoctorCredential {
+  userId       String   @id
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  registration String
+  authority    String
+  evidence     String
+  status       String   @default("PENDING")
+  reviewedBy   String?
+  updatedAt    DateTime @updatedAt
+
+  @@unique([authority, registration])
+}
+
+model DoctorSlot {
+  id       String   @id @default(cuid())
+  doctorId String
+  doctor   User     @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  startsAt DateTime
+  duration Int
+
+  @@unique([doctorId, startsAt])
+}
+
+model VisitMessage {
+  id        String      @id @default(cuid())
+  visitId   String
+  visit     Appointment @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  senderId  String
+  clientId  String
+  text      String
+  createdAt DateTime    @default(now())
+  readAt    DateTime?
+
+  @@unique([senderId, clientId])
+  @@index([visitId, createdAt])
+}
+
+model Notice {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  visitId   String?
+  kind      String
+  dedupe    String    @unique
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+  attempts  Int       @default(0)
+  retryAt   DateTime?
+  sentAt    DateTime?
+
+  @@index([userId, createdAt])
+  @@index([retryAt])
 }

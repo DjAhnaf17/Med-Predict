@@ -3,6 +3,9 @@ import re
 from functools import lru_cache
 
 import joblib
+from backend.config import PORTABLE_ASSETS
+from backend.portable import index
+
 
 from backend.ml.features import MODEL_PATH, normalize
 from backend.tools.red_flag_checker import check_red_flags
@@ -24,6 +27,8 @@ URGENT = re.compile(
 
 @lru_cache
 def vocabulary():
+    if PORTABLE_ASSETS:
+        return tuple(index().terms)
     return tuple(map(str, joblib.load(MODEL_PATH)["symptom_encoder"].classes_))
 
 

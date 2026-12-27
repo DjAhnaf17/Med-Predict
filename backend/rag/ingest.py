@@ -12,8 +12,6 @@ import re
 from pathlib import Path
 from typing import Any
 
-import chromadb
-from pypdf import PdfReader
 
 from backend.ml.features import ROOT
 
@@ -97,6 +95,7 @@ def _load_file_chunks(path: Path) -> list[dict[str, Any]]:
         return chunks
 
     if suffix == ".pdf":
+        from pypdf import PdfReader
         reader = PdfReader(str(path))
         chunks = []
         for idx, page in enumerate(reader.pages):
@@ -151,6 +150,7 @@ def ingest_guidelines(
     dense_indexed = False
     chroma_note: str | None = None
     try:
+        import chromadb
         client = chromadb.PersistentClient(path=str(chroma_dir))
         try:
             client.delete_collection(COLLECTION_NAME)

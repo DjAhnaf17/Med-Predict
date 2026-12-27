@@ -1,4 +1,5 @@
 "use client";
+import {CredentialQueue} from "./Care";
 
 import { useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -579,6 +580,7 @@ export function AdminClient({
             </div>
           )}
 
+          <CredentialQueue/>
           {/* KPI Strip */}
           <MotionReveal
             staggerSelector=".admin-kpi"

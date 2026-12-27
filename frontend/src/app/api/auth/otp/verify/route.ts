@@ -90,10 +90,11 @@ export async function POST(request: NextRequest) {
     }
 
     // Consume OTP (single-use)
-    await prisma.emailOtp.update({
-      where: { id: challenge.id },
+    const consumed = await prisma.emailOtp.updateMany({
+      where: { id: challenge.id, usedAt: null, expiresAt: {gt: new Date()}, attempts: {lt: OTP_MAX_ATTEMPTS} },
       data: { usedAt: new Date() },
     });
+    if (!consumed.count) return NextResponse.json({error:"Request a new code."}, {status:401});
 
     const user = await prisma.user.findUnique({
       where: { id: challenge.userId },

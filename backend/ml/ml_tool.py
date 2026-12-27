@@ -2,6 +2,9 @@
 import warnings
 
 import joblib
+from backend.config import PORTABLE_ASSETS
+from backend.portable import index
+
 
 from .features import MODEL_PATH, normalize
 
@@ -12,6 +15,15 @@ def predict_disease_ml(symptoms: list[str], top_k: int = 5, *, strict: bool = Fa
         raise ValueError("top_k must be a positive integer")
     if not isinstance(symptoms, list) or not all(isinstance(s, str) for s in symptoms):
         raise TypeError("symptoms must be a list of strings")
+    if PORTABLE_ASSETS:
+        model = index()
+        supplied = set(map(normalize, symptoms))
+        known = supplied.intersection(model.terms)
+        if not known or (strict and supplied != known):
+            raise ValueError("Unrecognized symptom in input")
+        probabilities = model.probabilities(known)
+        return [{"disease": model.labels[i], "probability": float(probabilities[i])}
+                for i in probabilities.argsort()[::-1][:top_k]]
     if not MODEL_PATH.exists():
         raise FileNotFoundError("Run python backend/ml/train_model.py first.")
     bundle = joblib.load(MODEL_PATH)

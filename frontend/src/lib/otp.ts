@@ -143,9 +143,10 @@ export async function sendLoginOtpEmail(params: {
   }
 
   // Zero-setup local development fallback when SMTP_USER/SMTP_PASS are unset
+  if (process.env.NODE_ENV === "production") throw new Error("SMTP is required");
   console.log(`\n[Med-Predict OTP] Verification code for ${to}: ${code} (expires in ${OTP_TTL_MINUTES}m)\n`);
   return {
     deliveredVia: "dev_console",
-    devPreviewOtp: process.env.NODE_ENV !== "production" ? code : undefined,
+    devPreviewOtp: code,
   };
 }

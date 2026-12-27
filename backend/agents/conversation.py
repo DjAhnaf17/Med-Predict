@@ -6,18 +6,22 @@ from threading import Lock
 from backend.agents.intake import emergency, extract, matcher, vocabulary
 from backend.ml.features import normalize
 from backend.ml.medgemma import generate_text
-from backend.rag.embeddings import embed
+from backend.config import PORTABLE_ASSETS
 
 generation_lock = Lock()
 
 
 @lru_cache(maxsize=1)
 def vectors(terms):
+    from backend.rag.embeddings import embed
     return embed(list(terms))
 
 
 def suggest(message, selected):
     """Only propose a vocabulary item. The user has to accept it."""
+    if PORTABLE_ASSETS:
+        return None
+    from backend.rag.embeddings import embed
     terms = vocabulary()
     if not terms:
         return None

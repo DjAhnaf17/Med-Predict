@@ -5,6 +5,8 @@ from langgraph.graph import END, START, StateGraph
 
 from backend.agents.intake import emergency, vocabulary
 from backend.agents.conversation import generation_lock, respond
+from backend.config import PORTABLE_ASSETS
+from backend.portable import index
 from backend.config import MAX_TRIAGE_RETRIES
 from backend.ml.ml_tool import predict_disease_ml
 from backend.rag.pipeline import checked_excerpt
@@ -68,13 +70,16 @@ def predict(state):
 
 def research(state):
     labels = [row["disease"] for row in state["scores"]]
-    rows = retrieve(", ".join(state["symptoms"]), candidates=labels)
+    rows = (index().search(state["symptoms"], labels, disease_id) if PORTABLE_ASSETS
+            else retrieve(", ".join(state["symptoms"]), candidates=labels))
     if not rows or {disease_id(x) for x in labels} != {disease_id(r["disease"]) for r in rows}:
         return {"status": "abstained", "reply": "The model and reference index disagree. Results withheld."}
     return {"records": rows}
 
 
 def reasoning(state):
+    if PORTABLE_ASSETS:
+        return {"candidate": state["records"][0]["choice"]}
     with generation_lock:
         return {"candidate": checked_excerpt(state["records"][0])}
 
@@ -93,6 +98,9 @@ def validate(state):
 STEPS = {"screen": "Emergency phrase check", "intake": "Symptom review",
          "predict": "XGBoost ranking", "research": "MiniLM + ChromaDB retrieval",
          "reasoning": "MedGemma selection", "validate": "Source verification"}
+
+if PORTABLE_ASSETS:
+    STEPS.update(research="MiniLM similarity search", reasoning="Cached MedGemma selection")
 
 builder = StateGraph(Turn)
 for node in (screen, intake, predict, research, reasoning, validate):

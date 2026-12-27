@@ -76,3 +76,21 @@ def test_clarifications_and_interrupt():
     assert run(message="mild", pending="fever", symptoms=["itching"])[-1]["symptoms"] == ["itching", "mild fever"]
     assert run(message="no fever", symptoms=["mild fever", "itching"])[-1]["symptoms"] == ["itching"]
     assert run(message="I can't catch my breath", pending="headache")[-1]["status"] == "urgent"
+
+
+@pytest.mark.parametrize("choice, status", [
+    ({"source": "file#A", "excerpt": "Example."}, "complete"),
+    ({"source": "file#B", "excerpt": "Example."}, "abstained"),
+    ({"source": "file#A", "excerpt": "Missing."}, "abstained"),
+    (None, "abstained"),
+])
+def test_cached_selection_is_checked(monkeypatch, choice, status):
+    from types import SimpleNamespace
+    ref = dict(source="file#A", description="Example.", disease="A", distance=0.1, choice=choice)
+    monkeypatch.setattr(workflow, "PORTABLE_ASSETS", "test")
+    monkeypatch.setattr(workflow, "index", lambda: SimpleNamespace(search=lambda *_: [ref]))
+    monkeypatch.setattr(workflow, "predict_disease_ml", lambda *a, **kw: [{"disease": "A", "probability": 1}])
+    monkeypatch.setattr(workflow, "checked_excerpt", lambda _: pytest.fail("Unexpected live generation"))
+    event = run(symptoms=["itching", "skin rash"], confirm=True)[-1]
+    assert event["status"] == status
+    assert ("result" in event) == (status == "complete")
