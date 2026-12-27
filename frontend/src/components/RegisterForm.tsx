@@ -132,6 +132,20 @@ export function RegisterForm() {
         return;
       }
 
+      if (data.activationRequired && data.challengeId) {
+        const params = new URLSearchParams({
+          activate: "1",
+          challengeId: data.challengeId,
+          masked: data.maskedEmail ?? email.trim(),
+          via: data.deliveredVia ?? "smtp",
+        });
+        if (data.devPreviewOtp) {
+          params.set("devOtp", data.devPreviewOtp);
+        }
+        router.replace(`/login?${params.toString()}`);
+        return;
+      }
+
       router.replace("/login?registered=1");
       router.refresh();
     } catch {

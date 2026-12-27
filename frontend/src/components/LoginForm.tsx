@@ -14,6 +14,7 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  CheckCircle2,
   Eye,
   EyeOff,
   Loader2,
@@ -31,6 +32,7 @@ interface FieldErrors {
 interface OtpChallenge {
   challengeId: string;
   maskedEmail: string;
+  purpose: "LOGIN" | "VERIFY_EMAIL";
   deliveredVia: "smtp" | "dev_console";
   devPreviewOtp?: string;
 }
@@ -57,10 +59,30 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [successNotice, setSuccessNotice] = useState<string | null>(() =>
+    searchParams.get("registered") === "1"
+      ? "Account created. Please check your email and sign in."
+      : null
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Step 2: 6-digit Email OTP
-  const [challenge, setChallenge] = useState<OtpChallenge | null>(null);
+  // Step 2: 6-digit Email OTP (account activation or sign-in)
+  const [challenge, setChallenge] = useState<OtpChallenge | null>(() => {
+    const isActivate = searchParams.get("activate") === "1";
+    const challengeId = searchParams.get("challengeId");
+    const masked = searchParams.get("masked");
+    if (isActivate && challengeId && masked) {
+      return {
+        challengeId,
+        maskedEmail: masked,
+        purpose: "VERIFY_EMAIL",
+        deliveredVia:
+          searchParams.get("via") === "dev_console" ? "dev_console" : "smtp",
+        devPreviewOtp: searchParams.get("devOtp") ?? undefined,
+      };
+    }
+    return null;
+  });
   const [otpDigits, setOtpDigits] = useState<string[]>([
     "",
     "",
@@ -134,12 +156,14 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
       }
 
       if (data.otpRequired && data.challengeId) {
+        setSuccessNotice(null);
         setPassword("");
         setOtpDigits(["", "", "", "", "", ""]);
         setResendCooldown(30);
         setChallenge({
           challengeId: data.challengeId,
           maskedEmail: data.maskedEmail ?? email,
+          purpose: data.purpose === "VERIFY_EMAIL" ? "VERIFY_EMAIL" : "LOGIN",
           deliveredVia: data.deliveredVia ?? "dev_console",
           devPreviewOtp: data.devPreviewOtp,
         });
@@ -229,6 +253,19 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
         return;
       }
 
+      if (data.activated) {
+        setChallenge(null);
+        setOtpDigits(["", "", "", "", "", ""]);
+        setPassword("");
+        setFormError(null);
+        setSuccessNotice(
+          data.message ??
+            "Account activated. Please sign in with your email and password."
+        );
+        window.history.replaceState(null, "", doctor ? "/doctor/login" : "/login");
+        return;
+      }
+
       window.location.replace(safeNext);
     } catch {
       setFormError("Unable to verify code. Please try again.");
@@ -280,12 +317,18 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#1246c8]" />
             <div>
               <p className="font-semibold text-[#0f2544]">
-                Enter the 6-digit code
+                {challenge.purpose === "VERIFY_EMAIL"
+                  ? "Activate your account"
+                  : "Enter the 6-digit code"}
               </p>
               <p className="mt-0.5 text-[#4a5d79]">
-                {challenge.deliveredVia === "smtp"
-                  ? `We sent a code to ${challenge.maskedEmail}.`
-                  : `Local demo mode: code generated for ${challenge.maskedEmail} (expires in 5 min).`}
+                {challenge.purpose === "VERIFY_EMAIL"
+                  ? challenge.deliveredVia === "smtp"
+                    ? `Account created! Enter the 6-digit activation code sent to ${challenge.maskedEmail}.`
+                    : `Account created! Local demo activation code generated for ${challenge.maskedEmail}.`
+                  : challenge.deliveredVia === "smtp"
+                    ? `We sent a code to ${challenge.maskedEmail}.`
+                    : `Local demo mode: code generated for ${challenge.maskedEmail} (expires in 5 min).`}
               </p>
             </div>
           </div>
@@ -303,7 +346,20 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
           </div>
         )}
 
-        {formError && (
+        {successNotice && (
+        <div
+          role="status"
+          className="flex items-start gap-2.5 rounded-xl border border-[#b9e7cd] bg-[#e9f8ef] px-3.5 py-3 text-sm text-[#146c3e]"
+        >
+          <CheckCircle2
+            className="mt-0.5 h-4 w-4 shrink-0 text-[#1e9e5a]"
+            aria-hidden="true"
+          />
+          <span>{successNotice}</span>
+        </div>
+      )}
+
+      {formError && (
           <div
             role="alert"
             aria-live="assertive"
@@ -350,11 +406,19 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
           {isSubmitting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              <span>Verifying…</span>
+              <span>
+                {challenge.purpose === "VERIFY_EMAIL"
+                  ? "Activating…"
+                  : "Verifying…"}
+              </span>
             </>
           ) : (
             <>
-              <span>Verify &amp; Sign in</span>
+              <span>
+                {challenge.purpose === "VERIFY_EMAIL"
+                  ? "Activate Account"
+                  : "Verify & Sign in"}
+              </span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </>
           )}
@@ -400,6 +464,19 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
       autoComplete="off"
       className="space-y-4"
     >
+      {successNotice && (
+        <div
+          role="status"
+          className="flex items-start gap-2.5 rounded-xl border border-[#b9e7cd] bg-[#e9f8ef] px-3.5 py-3 text-sm text-[#146c3e]"
+        >
+          <CheckCircle2
+            className="mt-0.5 h-4 w-4 shrink-0 text-[#1e9e5a]"
+            aria-hidden="true"
+          />
+          <span>{successNotice}</span>
+        </div>
+      )}
+
       {formError && (
         <div
           role="alert"

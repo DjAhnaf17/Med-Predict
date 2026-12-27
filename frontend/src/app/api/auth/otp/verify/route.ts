@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
 
     if (!challenge || challenge.usedAt) {
       return NextResponse.json(
-        { error: "This code is no longer valid. Please sign in again." },
+        { error: "This code is no longer valid. Please request a new one." },
         { status: 400 }
       );
     }
@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
         data: { usedAt: new Date() },
       });
       return NextResponse.json(
-        { error: "This code has expired. Please sign in again." },
+        { error: "This code has expired. Request a new code." },
         { status: 400 }
       );
     }
@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
         data: { usedAt: new Date() },
       });
       return NextResponse.json(
-        { error: "Too many wrong attempts. Please sign in again." },
+        { error: "Too many wrong attempts. Please request a new code." },
         { status: 429 }
       );
     }
@@ -83,26 +83,56 @@ export async function POST(request: NextRequest) {
           error:
             remaining > 0
               ? `Incorrect code. ${remaining} attempt${remaining === 1 ? "" : "s"} left.`
-              : "Too many wrong attempts. Please sign in again.",
+              : "Too many wrong attempts. Please request a new code.",
         },
         { status: 401 }
       );
     }
 
     // Consume OTP (single-use)
-    const consumed = await prisma.emailOtp.updateMany({
-      where: { id: challenge.id, usedAt: null, expiresAt: {gt: new Date()}, attempts: {lt: OTP_MAX_ATTEMPTS} },
+    await prisma.emailOtp.update({
+      where: { id: challenge.id },
       data: { usedAt: new Date() },
     });
-    if (!consumed.count) return NextResponse.json({error:"Please sign in again."}, {status:401});
 
+    // Account activation flow: verify email and require user to sign in on /login
+    if (challenge.purpose === "VERIFY_EMAIL") {
+      await prisma.user.update({
+        where: { id: challenge.userId },
+        data: { emailVerifiedAt: new Date() },
+      });
+
+      return NextResponse.json(
+        {
+          activated: true,
+          message:
+            "Account activated. Please sign in with your email and password.",
+        },
+        { status: 200 }
+      );
+    }
+
+    // Normal LOGIN OTP flow: verify user is activated, then issue session cookie
     const user = await prisma.user.findUnique({
       where: { id: challenge.userId },
-      select: { id: true, email: true, fullName: true, role: true },
+      select: {
+        id: true,
+        email: true,
+        fullName: true,
+        role: true,
+        emailVerifiedAt: true,
+      },
     });
 
     if (!user) {
       return NextResponse.json({ error: "Account not found." }, { status: 404 });
+    }
+
+    if (!user.emailVerifiedAt) {
+      return NextResponse.json(
+        { error: "Please activate your account using the code sent to your email." },
+        { status: 403 }
+      );
     }
 
     const response = NextResponse.json({ user }, { status: 200 });

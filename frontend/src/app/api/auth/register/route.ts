@@ -2,6 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/auth";
+import {
+  ACTIVATION_OTP_TTL_MINUTES,
+  generateOtpCode,
+  hashOtpCode,
+  maskEmail,
+  sendLoginOtpEmail,
+} from "@/lib/otp";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { registerSchema } from "@/lib/validation";
 
@@ -54,7 +61,8 @@ export async function POST(request: NextRequest) {
     if (existing) {
       return NextResponse.json(
         {
-          error: "Unable to create an account with that email. Try signing in instead.",
+          error:
+            "Unable to create an account with that email. Try signing in instead.",
           fieldErrors: {
             email: "An account with this email may already exist.",
           },
@@ -63,6 +71,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Create user as UNVERIFIED (emailVerifiedAt: null). Do NOT issue a session cookie yet.
     const user = await prisma.user.create({
       data: {
         fullName,
@@ -70,6 +79,7 @@ export async function POST(request: NextRequest) {
         passwordHash,
         role: "PATIENT",
         consentAt: new Date(),
+        emailVerifiedAt: null,
         patientProfile: {
           create: {},
         },
@@ -78,13 +88,47 @@ export async function POST(request: NextRequest) {
         id: true,
         email: true,
         fullName: true,
-        role: true,
-        createdAt: true,
       },
     });
 
-    // Registration does not grant access until sign-in and email verification.
-    return NextResponse.json({ user }, { status: 201 });
+    const code = generateOtpCode();
+    const expiresAt = new Date(
+      Date.now() + ACTIVATION_OTP_TTL_MINUTES * 60_000
+    );
+
+    const challenge = await prisma.emailOtp.create({
+      data: {
+        userId: user.id,
+        email: user.email,
+        codeHash: hashOtpCode(user.email, code),
+        purpose: "VERIFY_EMAIL",
+        rememberMe: false,
+        expiresAt,
+      },
+      select: { id: true, expiresAt: true },
+    });
+
+    const delivery = await sendLoginOtpEmail({
+      to: user.email,
+      fullName: user.fullName,
+      code,
+      purpose: "VERIFY_EMAIL",
+    });
+
+    return NextResponse.json(
+      {
+        activationRequired: true,
+        purpose: "VERIFY_EMAIL",
+        challengeId: challenge.id,
+        maskedEmail: maskEmail(user.email),
+        expiresAt: challenge.expiresAt.toISOString(),
+        deliveredVia: delivery.deliveredVia,
+        ...(delivery.devPreviewOtp
+          ? { devPreviewOtp: delivery.devPreviewOtp }
+          : {}),
+      },
+      { status: 201 }
+    );
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -92,7 +136,8 @@ export async function POST(request: NextRequest) {
     ) {
       return NextResponse.json(
         {
-          error: "Unable to create an account with that email. Try signing in instead.",
+          error:
+            "Unable to create an account with that email. Try signing in instead.",
           fieldErrors: {
             email: "An account with this email may already exist.",
           },

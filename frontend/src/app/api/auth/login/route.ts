@@ -2,23 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/auth";
 import {
+  ACTIVATION_OTP_TTL_MINUTES,
   generateOtpCode,
   hashOtpCode,
+  maskEmail,
   OTP_TTL_MINUTES,
   sendLoginOtpEmail,
+  type OtpPurpose,
 } from "@/lib/otp";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { loginSchema } from "@/lib/validation";
 
 const DUMMY_HASH =
   "$2b$12$C6UzMDM.H6dfI/f/IKcEe.lY9E9cX1sL2xQ5h6k8j9mN0pQ1rS2tU";
-
-function maskEmail(email: string): string {
-  const [local, domain] = email.split("@");
-  if (!local || !domain) return email;
-  if (local.length <= 2) return `${local[0] ?? "*"}***@${domain}`;
-  return `${local.slice(0, 2)}${"*".repeat(Math.min(4, local.length - 2))}@${domain}`;
-}
 
 export async function POST(request: NextRequest) {
   try {
@@ -67,6 +63,7 @@ export async function POST(request: NextRequest) {
         fullName: true,
         role: true,
         passwordHash: true,
+        emailVerifiedAt: true,
       },
     });
 
@@ -75,27 +72,37 @@ export async function POST(request: NextRequest) {
       user?.passwordHash ?? DUMMY_HASH
     );
 
-    if (!user || !isValid || (body.doctor === true && user.role !== "DOCTOR")) {
+    if (!user || !isValid) {
       return NextResponse.json(
         { error: "Invalid email or password." },
         { status: 401 }
       );
     }
 
-    // Invalidate any previous unused OTPs for this user
+    // If account hasn't been activated yet, send VERIFY_EMAIL OTP instead of signing in
+    const purpose: OtpPurpose = user.emailVerifiedAt
+      ? "LOGIN"
+      : "VERIFY_EMAIL";
+    const ttlMinutes =
+      purpose === "VERIFY_EMAIL"
+        ? ACTIVATION_OTP_TTL_MINUTES
+        : OTP_TTL_MINUTES;
+
     await prisma.emailOtp.updateMany({
       where: { userId: user.id, usedAt: null },
       data: { usedAt: new Date() },
     });
 
     const code = generateOtpCode();
-    const expiresAt = new Date(Date.now() + OTP_TTL_MINUTES * 60_000);
+    const expiresAt = new Date(Date.now() + ttlMinutes * 60_000);
 
     const challenge = await prisma.emailOtp.create({
       data: {
         userId: user.id,
         email: user.email,
         codeHash: hashOtpCode(user.email, code),
+        purpose,
+        rememberMe: false,
         expiresAt,
       },
       select: { id: true, expiresAt: true },
@@ -105,11 +112,13 @@ export async function POST(request: NextRequest) {
       to: user.email,
       fullName: user.fullName,
       code,
+      purpose,
     });
 
     return NextResponse.json(
       {
         otpRequired: true,
+        purpose,
         challengeId: challenge.id,
         maskedEmail: maskEmail(user.email),
         expiresAt: challenge.expiresAt.toISOString(),
