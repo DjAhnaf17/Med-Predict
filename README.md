@@ -89,6 +89,7 @@ npx prisma generate
 # For a new, empty PostgreSQL database only
 npx prisma db execute --schema prisma/schema.prisma --file prisma/postgres/baseline.sql
 npx prisma db execute --schema prisma/schema.prisma --file prisma/postgres/phase1.sql
+npx prisma db execute --schema prisma/schema.prisma --file prisma/postgres/phase2.sql
 npm run dev -- --hostname 127.0.0.1
 ```
 
@@ -166,6 +167,8 @@ Restart the Python process after replacing cached models or indexes. The Hugging
 </details>
 
 ## Appointments
+
+[Phase 2 digital consultations](docs/phase-2.md) adds WebRTC video, private doctor notes and approved demo prescriptions with downloadable PDFs and QR reference checks. [Preview the workspace](docs/phase2-consultation.png).
 
 See the [Phase 1 tracker, API and migration guide](docs/phase-1.md). Existing PostgreSQL databases need only the reviewed delta. The historical SQLite migrations are incompatible with PostgreSQL.
 

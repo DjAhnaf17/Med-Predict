@@ -1,13 +1,13 @@
 import { z } from "zod";
-import { getCurrentUser } from "@/lib/auth";
+import { getCareActor } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { guard, reply, fail } from "@/lib/care";
 
 export async function GET() {
-  const u = await getCurrentUser();
+  const u = await getCareActor();
   if (!u) return fail("Sign in.", 401);
   const where = { userId: u.id };
-  const [items, unread, settings, threads] = await Promise.all([
+  const [items, unread, threads] = await Promise.all([
     prisma.notice.findMany({
       where,
       orderBy: { createdAt: "desc" },
@@ -21,10 +21,6 @@ export async function GET() {
       },
     }),
     prisma.notice.count({ where: { ...where, readAt: null } }),
-    prisma.user.findUniqueOrThrow({
-      where: { id: u.id },
-      select: { emailAlerts: true },
-    }),
     prisma.notice.groupBy({
       by: ["visitId"],
       where: { ...where, kind: "New message", readAt: null },
@@ -34,12 +30,12 @@ export async function GET() {
   return reply({
     items,
     unread,
-    ...settings,
+    emailAlerts:u.emailAlerts,
     threads: Object.fromEntries(threads.map((t) => [t.visitId, t._count])),
   });
 }
 export async function POST(req: Request) {
-  const u = await getCurrentUser();
+  const u = await getCareActor();
   if (!u) return fail("Sign in.", 401);
   const error = guard(req, u.id);
   if (error) return error;

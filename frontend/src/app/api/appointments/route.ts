@@ -1,7 +1,7 @@
 import {canPractice,verified,notify} from "@/lib/care";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
-import { getCurrentUser } from "@/lib/auth";
+import { getCareActor } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
 
@@ -27,7 +27,7 @@ function failed(e: unknown) {
 }
 
 export async function GET() {
-  const user = await getCurrentUser();
+  const user = await getCareActor();
   if (!user) return error("Please sign in.", 401);
   const doctor = user.role === "DOCTOR";
   if (!doctor && user.role !== "PATIENT") return error("Patient or doctor account required.", 403);
@@ -58,7 +58,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const user = await getCurrentUser();
+  const user = await getCareActor();
   if (!user || user.role !== "PATIENT") return error("Patient sign-in required.", 403);
   if (!request.headers.get("content-type")?.startsWith("application/json")) return error("Expected JSON.", 415);
   const parsed = booking.safeParse(await request.json().catch(() => null));
@@ -87,7 +87,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const user = await getCurrentUser();
+  const user = await getCareActor();
   if (!user) return error("Please sign in.", 401);
   if (!request.headers.get("content-type")?.startsWith("application/json")) return error("Expected JSON.", 415);
   const parsed = change.safeParse(await request.json().catch(() => null));
@@ -110,6 +110,7 @@ export async function PATCH(request: Request) {
           update = {reportId: input.reportId};
           break;
         case "cancel":
+          if(await tx.prescription.findUnique({where:{visitId:visit.id},select:{visitId:true}}))return error("This visit already has an issued prescription. Contact your doctor.",409);
           if (!["PENDING", "ACCEPTED"].includes(visit.status)) return unavailable();
           update = {status: "CANCELLED", reportId: null};
           break;
@@ -128,9 +129,16 @@ export async function PATCH(request: Request) {
       }
       const changed = await tx.appointment.updateMany({where: {...where, status: visit.status}, data: update});
       if (!changed.count) return unavailable();
+      if(input.action==="cancel"||input.action==="recommend"){
+        await tx.videoVisit.updateMany({where:{visitId:visit.id,endedAt:null},data:{endedAt:new Date(),offer:null,answer:null}});
+      }
       if (input.action === "accept") {
-        const competing=await tx.appointment.findMany({where:{doctorId:user.id,startsAt:visit.startsAt,status:"PENDING"},select:{id:true,patientId:true}});
-        for(const other of competing)await notify(tx,other.patientId,"Appointment declined",other.id,other.id);
+        const competing=await tx.appointment.findMany({where:{doctorId:user.id,startsAt:visit.startsAt,status:"PENDING"},select:{id:true,patientId:true,patient:{select:{emailAlerts:true}}}});
+        if(competing.length)await tx.notice.createMany({data:competing.map(other=>({
+          userId:other.patientId,visitId:other.id,kind:"Appointment declined",
+          dedupe:other.patientId+":Appointment declined:"+other.id,
+          retryAt:other.patient.emailAlerts?new Date():null
+        })),skipDuplicates:true});
         await tx.appointment.updateMany({
           where: {doctorId: user.id, startsAt: visit.startsAt, status: "PENDING"},
           data: {status: "DECLINED", reportId: null},

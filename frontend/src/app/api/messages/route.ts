@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getCurrentUser } from "@/lib/auth";
+import { getCareActor } from "@/lib/auth";
 import { atomic, guard, reply, fail, notify, verified } from "@/lib/care";
 
 const input = z.discriminatedUnion("action", [
@@ -15,7 +15,7 @@ const input = z.discriminatedUnion("action", [
   }),
 ]);
 export async function POST(req: Request) {
-  const user = await getCurrentUser();
+  const user = await getCareActor();
   if (!user || !["PATIENT", "DOCTOR"].includes(user.role))
     return fail("Sign in.", 403);
   const error = guard(req, user.id);

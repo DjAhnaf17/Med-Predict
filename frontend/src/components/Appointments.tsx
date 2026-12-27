@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import dynamic from "next/dynamic";
 import {Availability,CredentialForm,SlotPicker,Thread} from "./Care";
 import { CalendarDays, RefreshCw } from "lucide-react";
 import type { SavedSymptomCheck } from "./SymptomCheckPanel";
 
+const Consultation=dynamic(()=>import("./Consultation"));
 type Clinician = {id: string; fullName: string; specialty: string | null};
 export type Visit = {
   id: string;
@@ -146,6 +148,7 @@ export function Appointments({doctor=false, checks=[],counts={},focusId}: {count
           <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold capitalize text-blue-800">{v.status.toLowerCase()}</span>
         </header>
         {["ACCEPTED","COMPLETED"].includes(v.status)&&<Thread id={v.id} count={counts[v.id]??0}/>}
+        {["ACCEPTED","COMPLETED"].includes(v.status)&&<Consultation visit={v} doctor={doctor}/>}
         {v.report && <details className="space-y-2 rounded-xl bg-slate-50 p-3 text-sm wrap-anywhere">
           <summary className="cursor-pointer font-semibold">Shared report · {dateLabel(v.report.createdAt)}</summary>
           <p>{v.report.symptoms.join(", ")} · {v.report.severity}</p>

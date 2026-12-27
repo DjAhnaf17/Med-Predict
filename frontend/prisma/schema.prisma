@@ -79,22 +79,25 @@ model SymptomCheck {
 }
 
 model Appointment {
-  id             String         @id @default(cuid())
+  calls          VideoVisit[]
+  revisions      ClinicalRevision[]
+  prescription   Prescription?
+  id             String             @id @default(cuid())
   patientId      String
   doctorId       String
   reportId       String?
-  patient        User           @relation("PatientVisits", fields: [patientId], references: [id], onDelete: Cascade)
-  doctor         User           @relation("DoctorVisits", fields: [doctorId], references: [id], onDelete: Cascade)
-  report         SymptomCheck?  @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  patient        User               @relation("PatientVisits", fields: [patientId], references: [id], onDelete: Cascade)
+  doctor         User               @relation("DoctorVisits", fields: [doctorId], references: [id], onDelete: Cascade)
+  report         SymptomCheck?      @relation(fields: [reportId], references: [id], onDelete: SetNull)
   startsAt       DateTime
-  status         String         @default("PENDING")
-  duration       Int            @default(30)
+  status         String             @default("PENDING")
+  duration       Int                @default(30)
   messages       VisitMessage[]
   patientTyping  DateTime?
   doctorTyping   DateTime?
   recommendation String?
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
 
   @@index([patientId, startsAt])
   @@index([doctorId, startsAt])
@@ -200,4 +203,37 @@ model Notice {
 
   @@index([userId, createdAt])
   @@index([retryAt])
+}
+
+model VideoVisit {
+  id        String      @id @default(cuid())
+  visitId   String
+  visit     Appointment @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  startedAt DateTime    @default(now())
+  expiresAt DateTime
+  endedAt   DateTime?
+  offer     String?
+  answer    String?
+
+  @@index([visitId, startedAt])
+}
+
+model ClinicalRevision {
+  visitId   String
+  visit     Appointment @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  authorId  String
+  version   Int
+  text      String
+  createdAt DateTime    @default(now())
+
+  @@id([visitId, version])
+}
+
+model Prescription {
+  visitId    String      @id
+  visit      Appointment @relation(fields: [visitId], references: [id], onDelete: Restrict)
+  code       String      @unique
+  approvedAt DateTime    @default(now())
+  approvedBy String
+  document   Json
 }

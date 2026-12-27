@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getCurrentUser } from "@/lib/auth";
+import { getCareActor } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { atomic, canPractice, fail, guard, reply } from "@/lib/care";
 const edit = z.union([
@@ -17,7 +17,7 @@ const edit = z.union([
     .strict(),
 ]);
 export async function GET(req: Request) {
-  const u = await getCurrentUser();
+  const u = await getCareActor();
   if (!u || !["PATIENT", "DOCTOR"].includes(u.role))
     return fail("Sign in.", 403);
   const doctorId =
@@ -41,7 +41,7 @@ export async function GET(req: Request) {
   return reply(slots.filter((s) => !reserved.has(s.startsAt.getTime())));
 }
 export async function POST(req: Request) {
-  const u = await getCurrentUser();
+  const u = await getCareActor();
   if (u?.role !== "DOCTOR") return fail("Doctor sign-in required.", 403);
   const error = guard(req, u.id);
   if (error) return error;

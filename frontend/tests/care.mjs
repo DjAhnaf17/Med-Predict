@@ -161,6 +161,7 @@ async function test() {
   assert.equal(room.typing, true);
   assert.equal((await patient.api(path, read)).messages[0].read, true);
   assert.equal((await doc.api("notices")).threads[id], undefined);
+  await (await import("./consult.mjs")).default({base,doc,patient,admin,outside,db,id});
   if (process.env.CARE_BROWSER)
     await (
       await import("./care-browser.mjs")
@@ -173,6 +174,7 @@ async function test() {
   await patient.api(path, { ...send, clientId: randomUUID() }, 409);
   assert.equal((await patient.api(path, read)).open, false);
   await review("REVOKED");
+  await doc.api("consult?visit="+id,undefined,404);
   await doc.api(path, read, 404);
   assert.equal((await doc.api("appointments")).appointments.length, 0);
   console.log(

@@ -16,7 +16,7 @@ FastAPI provides guideline retrieval, XGBoost scoring and LangGraph turns. Local
 
 ## Roadmap
 
-Phase 1 is in progress. Phases 2 through 6 are pending in order. They cover video and prescribing, medical documents, copilot and follow-up, languages and accessibility, then inference and production engineering. Do not present cached evidence as real-time generation.
+Phase 1 is in progress. [Phase 2](phase-2.md) is implemented locally. Phases 3 through 6 remain pending. They cover video and prescribing, medical documents, copilot and follow-up, languages and accessibility, then inference and production engineering. Do not present cached evidence as real-time generation.
 
 ## Implementation status
 
@@ -71,7 +71,7 @@ The worker claims up to 50 queued emails per run and retries up to five times wi
 
 ## Repeatable test setup
 
-Use a disposable local PostgreSQL instance at 127.0.0.1 port 55781. Set both database variables to that instance in the server and test shells, use a fresh test AUTH_SECRET, and clear both SMTP_USER and SMTP_PASS. Apply both SQL files to the empty instance before testing. From frontend/ run the following.
+Use a disposable local PostgreSQL instance at 127.0.0.1 port 55781. Set both database variables to that instance in the server and test shells, use a fresh test AUTH_SECRET, and clear both SMTP_USER and SMTP_PASS. Apply baseline.sql, phase1.sql and phase2.sql in order to the empty instance before testing. From frontend/ run the following.
 
 ```sh
 npx prisma generate
@@ -86,4 +86,4 @@ In the second shell run the following. The test creates synthetic fixtures, veri
 MED_TEST_DB=disposable node tests/care.mjs
 ```
 
-For browser checks install playwright-core in a temporary npm prefix and use installed Chrome. Set NODE_PATH to that prefix's node_modules directory and CARE_BROWSER=1. Optional CARE_SCREENSHOTS points to an existing output directory. Do not run these checks against the live service.
+For browser checks install playwright-core and jsqr in a temporary npm prefix and use installed Chrome. Set NODE_PATH to that prefix's node_modules directory and CARE_BROWSER=1. Optional CARE_SCREENSHOTS points to an existing output directory. Do not run these checks against the live service.

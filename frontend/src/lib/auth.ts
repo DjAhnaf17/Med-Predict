@@ -204,3 +204,11 @@ export async function getCurrentUser(): Promise<SafeUser | null> {
 
   return session.user;
 }
+
+// Frequent care requests only need the current role and identity.
+export async function getCareActor(){
+ const raw=(await cookies()).get(SESSION_COOKIE_NAME)?.value;
+ const claims=raw?await verifySessionToken(raw):null;
+ if(!claims)return null;
+ return prisma.user.findFirst({where:{id:claims.sub,sessions:{some:{token:claims.sid,expiresAt:{gt:new Date()}}}},select:{id:true,role:true,email:true,emailAlerts:true}})
+}

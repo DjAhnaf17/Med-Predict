@@ -4,6 +4,7 @@ import nodemailer from "nodemailer";
 const db = new PrismaClient();
 try {
   const now = Date.now();
+  await db.videoVisit.updateMany({where:{endedAt:null,expiresAt:{lte:new Date(now)}},data:{endedAt:new Date(now),offer:null,answer:null}});
   const visits = await db.appointment.findMany({
     where: {
       status: "ACCEPTED",
