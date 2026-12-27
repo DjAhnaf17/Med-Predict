@@ -4,6 +4,7 @@ __pycache__/
 .pytest_cache/
 models/*.joblib
 data/raw/*.csv
+!data/raw/dataset.csv
 models/medgemma-mlx-4bit/
 data/reference/*.csv
 data/chroma_db/

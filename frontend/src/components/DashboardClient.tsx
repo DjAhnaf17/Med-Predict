@@ -119,6 +119,87 @@ function formatDateShort(iso: string): string {
   }).format(new Date(iso));
 }
 
+function EmailReportButton({ reportId }: { reportId: string }) {
+  const [open, setOpen] = useState(false);
+  const [toEmail, setToEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<{ ok: boolean; msg: string } | null>(null);
+
+  async function send() {
+    setBusy(true);
+    setStatus(null);
+    try {
+      const res = await fetch(`/api/reports/${encodeURIComponent(reportId)}/email`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ toEmail: toEmail.trim() }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setStatus({ ok: false, msg: json.error || "Could not send PDF email." });
+      } else {
+        setStatus({ ok: true, msg: json.message || "Report PDF emailed!" });
+      }
+    } catch {
+      setStatus({ ok: false, msg: "Network error while emailing PDF." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => {
+          setOpen((v) => !v);
+          setStatus(null);
+        }}
+        className="inline-flex h-7 items-center gap-1 rounded-md border border-[#1246c8]/50 bg-white px-2.5 text-[10.5px] font-semibold text-[#1246c8] hover:bg-[#eff4ff]"
+      >
+        <Mail className="h-3 w-3" />
+        <span>Email PDF</span>
+      </button>
+      {open && (
+        <div className="mt-2 w-72 max-w-[85vw] rounded-xl border border-[#dce5f7] bg-white p-3 text-xs shadow-lg sm:absolute sm:right-0 sm:z-20">
+          <p className="font-semibold text-[#0f2544]">
+            Email symptom report PDF
+          </p>
+          <p className="mt-0.5 text-[11px] text-[#5a6b84]">
+            Leave blank to send to your account email.
+          </p>
+          <div className="mt-2 flex gap-1.5">
+            <input
+              type="email"
+              value={toEmail}
+              onChange={(e) => setToEmail(e.target.value)}
+              placeholder="Optional recipient email"
+              className="min-w-0 flex-1 rounded-lg border border-[#d6e0f2] px-2.5 py-1.5 text-[11px] focus:border-[#1246c8] focus:outline-none"
+            />
+            <button
+              type="button"
+              disabled={busy}
+              onClick={send}
+              className="rounded-lg bg-[#1246c8] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#0e38a4] disabled:opacity-50"
+            >
+              {busy ? "…" : "Send"}
+            </button>
+          </div>
+          {status && (
+            <p
+              className={`mt-1.5 text-[11px] font-medium ${
+                status.ok ? "text-emerald-700" : "text-rose-700"
+              }`}
+            >
+              {status.msg}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function DashboardClient({
   initialUser,
   initialChecks,
@@ -586,13 +667,20 @@ export function DashboardClient({
                           <span className="rounded-md bg-[#eff4ff] px-2.5 py-1 text-[10.5px] font-semibold capitalize text-[#1246c8]">
                             {item.severity}
                           </span>
-                          {sharedView ? <button className="text-xs font-semibold text-blue-700" onClick={()=>setActiveNav("appointments")}>Appointments</button> : <Link
-                            href={`/reports/${item.id}/print`}
-                            className="inline-flex h-7 items-center gap-1 rounded-md border border-[#1246c8]/50 bg-white px-2.5 text-[10.5px] font-semibold text-[#1246c8] hover:bg-[#eff4ff]"
-                          >
-                            <Printer className="h-3 w-3" />
-                            <span>PDF</span>
-                          </Link>}
+                          {sharedView ? (
+                            <button className="text-xs font-semibold text-blue-700" onClick={()=>setActiveNav("appointments")}>Appointments</button>
+                          ) : (
+                            <>
+                              <Link
+                                href={`/reports/${item.id}/print`}
+                                className="inline-flex h-7 items-center gap-1 rounded-md border border-[#1246c8]/50 bg-white px-2.5 text-[10.5px] font-semibold text-[#1246c8] hover:bg-[#eff4ff]"
+                              >
+                                <Printer className="h-3 w-3" />
+                                <span>PDF</span>
+                              </Link>
+                              <EmailReportButton reportId={item.id} />
+                            </>
+                          )}
                           <span className="text-[11px] text-[#6c7d96]">
                             {formatDateShort(item.createdAt)} ·{" "}
                             {formatTimeBadge(item.createdAt)}
