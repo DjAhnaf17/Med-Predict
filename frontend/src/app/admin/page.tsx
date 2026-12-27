@@ -76,8 +76,10 @@ async function AdminContent() {
         fullName: true,
         role: true,
         specialty: true,
+        emailVerifiedAt: true,
         consentAt: true,
         createdAt: true,
+        _count: { select: { demoBookings: true, visits: true } },
         patientProfile: {
           select: {
             id: true,
@@ -120,8 +122,12 @@ async function AdminContent() {
     fullName: u.fullName,
     role: u.role,
     specialty: u.specialty,
+    emailVerifiedAt: u.emailVerifiedAt ? u.emailVerifiedAt.toISOString() : null,
     consentAt: u.consentAt ? u.consentAt.toISOString() : null,
     createdAt: u.createdAt.toISOString(),
+    hasEmergency: u.symptomChecks.some((c) => c.isEmergency || c.severity === "urgent"),
+    latestSeverity: u.symptomChecks[0]?.severity ?? null,
+    bookingCount: u._count.demoBookings + u._count.visits,
     patientProfile: u.patientProfile
       ? {
           id: u.patientProfile.id,

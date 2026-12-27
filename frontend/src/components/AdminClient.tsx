@@ -21,12 +21,16 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  Stethoscope,
   Trash2,
   Users,
+  Eye,
   X,
 } from "lucide-react";
 import { LogoutButton } from "./LogoutButton";
 import { AdminCopilotPanel } from "./AdminCopilotPanel";
+import { DoctorManagementPanel } from "./DoctorManagementPanel";
+import { PatientDrawer360 } from "./PatientDrawer360";
 import { AnimatedNumber } from "./motion/AnimatedNumber";
 import { MotionReveal } from "./motion/MotionReveal";
 
@@ -36,8 +40,12 @@ export interface AdminPatient {
   fullName: string;
   role: string;
   specialty?: string | null;
+  emailVerifiedAt?: string | null;
   consentAt: string | null;
   createdAt: string;
+  hasEmergency?: boolean;
+  latestSeverity?: string | null;
+  bookingCount?: number;
   patientProfile: {
     id: string;
     dateOfBirth: string | null;
@@ -87,7 +95,7 @@ export interface AdminAuditItem {
   createdAt: string;
 }
 
-type AdminTab = "overview" | "copilot" | "patients" | "reports" | "appointments" | "audit";
+type AdminTab = "overview" | "copilot" | "patients" | "doctors" | "reports" | "appointments" | "audit";
 
 function formatDate(iso: string): string {
   return new Intl.DateTimeFormat("en-GB", {
@@ -151,6 +159,10 @@ export function AdminClient({
   const [editingPatient, setEditingPatient] = useState<AdminPatient | null>(
     null
   );
+  const [viewingPatientId, setViewingPatientId] = useState<string | null>(null);
+  const [patientFilter, setPatientFilter] = useState<
+    "all" | "emergency" | "unverified" | "allergies" | "followup"
+  >("all");
   const [pName, setPName] = useState("");
   const [pRole, setPRole] = useState("PATIENT");
   const [specialty, setSpecialty] = useState("");
@@ -193,14 +205,27 @@ export function AdminClient({
 
   const filteredPatients = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return patients;
-    return patients.filter(
-      (p) =>
+    return patients.filter((p) => {
+      if (patientFilter === "emergency" && !p.hasEmergency) return false;
+      if (patientFilter === "unverified" && p.emailVerifiedAt) return false;
+      if (
+        patientFilter === "allergies" &&
+        (p.patientProfile?.allergies ?? []).length === 0
+      )
+        return false;
+      if (
+        patientFilter === "followup" &&
+        !(p.hasEmergency && (p.bookingCount ?? 0) === 0)
+      )
+        return false;
+      if (!q) return true;
+      return (
         p.fullName.toLowerCase().includes(q) ||
         p.email.toLowerCase().includes(q) ||
         p.role.toLowerCase().includes(q)
-    );
-  }, [patients, searchQuery]);
+      );
+    });
+  }, [patients, searchQuery, patientFilter]);
 
   const filteredReports = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -434,6 +459,7 @@ export function AdminClient({
           { key: "overview" as const, label: "Overview", icon: LayoutGrid },
           { key: "copilot" as const, label: "AI Copilot", icon: Sparkles },
           { key: "patients" as const, label: "Patients", icon: Users },
+          { key: "doctors" as const, label: "Doctors", icon: Stethoscope },
           { key: "reports" as const, label: "Reports", icon: FileText },
           {
             key: "appointments" as const,
@@ -657,9 +683,35 @@ export function AdminClient({
           {/* Patients Table */}
           {(activeTab === "overview" || activeTab === "patients") && (
             <section className="med-card-soft rounded-2xl p-4 sm:p-5">
-              <h2 className="mb-3 text-sm font-bold text-[#1246c8]">
-                Patients ({filteredPatients.length})
-              </h2>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-[#1246c8]">
+                  Patients ({filteredPatients.length})
+                </h2>
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      ["all", "All"],
+                      ["emergency", "Emergency History"],
+                      ["unverified", "Unverified Email"],
+                      ["allergies", "Has Allergies"],
+                      ["followup", "Follow-up Needed"],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setPatientFilter(key)}
+                      className={`rounded-full px-2.5 py-1 text-[10.5px] font-semibold transition ${
+                        patientFilter === key
+                          ? "bg-[#1246c8] text-white"
+                          : "bg-[#eff4ff] text-[#4a5d79] hover:bg-[#dce7fc]"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[640px] text-left text-xs">
                   <thead>
@@ -715,6 +767,14 @@ export function AdminClient({
                           </td>
                           <td className="py-3 text-right">
                             <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setViewingPatientId(p.id)}
+                                className="inline-flex h-7 items-center gap-1 rounded-md border border-[#d6e0f2] bg-white px-2.5 text-[11px] font-semibold text-[#0f2544] hover:bg-[#eff4ff]"
+                              >
+                                <Eye className="h-3 w-3" />
+                                <span>360°</span>
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => openEditPatient(p)}
@@ -946,6 +1006,14 @@ export function AdminClient({
             </section>
           )}
 
+          {/* Doctors Management Tab */}
+          {activeTab === "doctors" && (
+            <div className="space-y-5">
+              <DoctorManagementPanel />
+              <CredentialQueue />
+            </div>
+          )}
+
           {/* AI Copilot & Outbreak Radar Tab */}
           {activeTab === "copilot" && <AdminCopilotPanel />}
 
@@ -991,6 +1059,23 @@ export function AdminClient({
           )}
         </main>
       </div>
+
+      {/* 360° Patient Drawer */}
+      {viewingPatientId && (
+        <PatientDrawer360
+          patientId={viewingPatientId}
+          onClose={() => setViewingPatientId(null)}
+          onUpdated={() => {
+            void fetch("/api/admin/patients", { cache: "no-store" })
+              .then((r) => (r.ok ? r.json() : null))
+              .then((d) => {
+                if (d?.patients) setPatients(d.patients);
+                if (d?.reports) setReports(d.reports);
+              })
+              .catch(() => undefined);
+          }}
+        />
+      )}
 
       {/* Edit Patient Modal */}
       {editingPatient && (
