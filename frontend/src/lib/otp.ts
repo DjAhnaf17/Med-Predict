@@ -52,7 +52,7 @@ export async function sendLoginOtpEmail(params: {
       secure: port === 465,
       auth: {
         user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
+        pass: (process.env.SMTP_PASS || "").replace(/\s+/g, ""),
       },
     });
 
@@ -66,77 +66,115 @@ export async function sendLoginOtpEmail(params: {
       minute: "2-digit",
       timeZoneName: "short",
     }).format(new Date());
+    const safeName = escapeHtml(fullName);
+    const safeEmail = escapeHtml(to);
 
     await transporter.sendMail({
       from,
       to,
-      subject: `${code} is your Med-Predict sign-in code (Do Not Share)`,
+      subject: `Med-Predict verification code: ${code}`,
       text: [
+        `Med-Predict`,
+        `Verification code: ${code}`,
+        "",
         `Hi ${fullName},`,
         "",
-        `Your 6-digit Med-Predict verification code is: ${code}`,
+        `Use this code to complete your sign-in to Med-Predict (${to}).`,
+        `This code expires in ${OTP_TTL_MINUTES} minutes and can only be used once.`,
         "",
         `Requested: ${requestedAt}`,
-        `Valid for: ${OTP_TTL_MINUTES} minutes (single use only)`,
         "",
-        "SECURITY NOTICE — PLEASE READ:",
-        "- NEVER share this code with anyone, including anyone claiming to be Med-Predict support or staff.",
-        "- Med-Predict will never ask for this code by phone, SMS, WhatsApp, or email reply.",
-        "- Only enter this code on the official Med-Predict sign-in page you opened yourself.",
-        "- If you did NOT try to sign in, someone may know your password. Please ignore this code and change your password immediately.",
+        `For your security, do not share this code with anyone. Med-Predict will never ask for it over phone, message, or email.`,
+        `If you did not request this sign-in, please ignore this email and change your password.`,
         "",
-        "This is an automated security email. Please do not reply.",
-        "Med-Predict — For informational use only; always consult a licensed doctor for medical advice.",
+        `—`,
+        `Med-Predict Security`,
+        `This is an automated message. Please do not reply.`,
       ].join("\n"),
-      html: `
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 28px; background: #eef3fd; border-radius: 16px;">
-          <div style="background: #ffffff; padding: 28px; border-radius: 14px; border: 1px solid #dce5f7; box-shadow: 0 8px 24px -12px rgba(18,52,130,0.16);">
-            <div style="margin-bottom: 18px;">
-              <h2 style="margin: 0; color: #1246c8; font-size: 20px; font-weight: 700;">Med-Predict</h2>
-              <p style="margin: 4px 0 0; color: #5a6b84; font-size: 12px;">Account Security Verification</p>
-            </div>
+      html: `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Med-Predict Verification Code</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f6f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#111827;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">
+    Your Med-Predict verification code expires in ${OTP_TTL_MINUTES} minutes. Do not share it with anyone.
+  </div>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f4f6f9;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background-color:#ffffff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;">
+          <!-- Header -->
+          <tr>
+            <td style="padding:24px 32px;border-bottom:1px solid #f0f2f5;">
+              <table role="presentation" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td style="width:28px;height:28px;background-color:#1246c8;border-radius:7px;text-align:center;vertical-align:middle;color:#ffffff;font-size:16px;font-weight:700;line-height:28px;">+</td>
+                  <td style="padding-left:10px;font-size:17px;font-weight:700;color:#0f2544;letter-spacing:-0.01em;">Med-<span style="color:#1246c8;">Predict</span></td>
+                </tr>
+              </table>
+            </td>
+          </tr>
 
-            <p style="margin: 0 0 14px; color: #0f2544; font-size: 14px;">
-              Hi <strong>${escapeHtml(fullName)}</strong>,
-            </p>
-            <p style="margin: 0 0 18px; color: #3d4f69; font-size: 13.5px; line-height: 1.55;">
-              Use the one-time verification code below to finish signing in to your account:
-            </p>
-
-            <div style="background: #eff4ff; border: 1.5px solid #bfd2f7; border-radius: 12px; padding: 18px; text-align: center; font-size: 32px; font-weight: 700; letter-spacing: 8px; color: #0f2544; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;">
-              ${code}
-            </div>
-
-            <p style="margin: 12px 0 20px; text-align: center; color: #5a6b84; font-size: 12px;">
-              Expires in <strong>${OTP_TTL_MINUTES} minutes</strong> &middot; Single use only &middot; ${requestedAt}
-            </p>
-
-            <div style="background: #fef6e7; border: 1px solid #f4d38a; border-radius: 10px; padding: 14px 16px; margin-bottom: 16px;">
-              <p style="margin: 0 0 8px; color: #8a5600; font-size: 12px; font-weight: 700;">
-                &#9888;&#65039; Important Security Precautions
+          <!-- Body -->
+          <tr>
+            <td style="padding:32px;">
+              <h1 style="margin:0 0 12px;font-size:20px;font-weight:600;color:#111827;letter-spacing:-0.01em;">
+                Confirm your sign-in
+              </h1>
+              <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#4b5563;">
+                Hi ${safeName}, enter the verification code below to sign in to your Med-Predict account.
               </p>
-              <ul style="margin: 0; padding-left: 18px; color: #6e4600; font-size: 12px; line-height: 1.6;">
-                <li><strong>Never share this code</strong> with anyone—not even someone claiming to be support, a doctor, or an admin.</li>
-                <li>We will <strong>never</strong> ask for your OTP by phone call, SMS, WhatsApp, or email reply.</li>
-                <li>Only type this code directly into the Med-Predict sign-in page you opened yourself.</li>
-                <li>Keep your patient account private—always log out on shared or public devices.</li>
-              </ul>
-            </div>
 
-            <div style="background: #fef1ee; border: 1px solid #f2b5a8; border-radius: 10px; padding: 12px 14px;">
-              <p style="margin: 0; color: #a63421; font-size: 12px; line-height: 1.55;">
-                <strong>Didn&rsquo;t request this code?</strong> Someone else may have tried to sign in using your email and password. Do <strong>not</strong> share this code, and change your password immediately to keep your account safe.
+              <!-- Code Box -->
+              <div style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:20px;text-align:center;margin-bottom:24px;">
+                <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:32px;font-weight:700;letter-spacing:10px;color:#0f2544;font-variant-numeric:tabular-nums;padding-left:10px;">
+                  ${code}
+                </div>
+                <p style="margin:10px 0 0;font-size:12px;color:#6b7280;">
+                  Valid for ${OTP_TTL_MINUTES} minutes &middot; Single use
+                </p>
+              </div>
+
+              <!-- Request Details -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #f0f2f5;border-bottom:1px solid #f0f2f5;margin-bottom:22px;">
+                <tr>
+                  <td style="padding:10px 0;font-size:12px;color:#6b7280;">Account</td>
+                  <td align="right" style="padding:10px 0;font-size:12px;color:#111827;font-weight:500;">${safeEmail}</td>
+                </tr>
+                <tr>
+                  <td style="padding:0 0 10px;font-size:12px;color:#6b7280;">Requested</td>
+                  <td align="right" style="padding:0 0 10px;font-size:12px;color:#111827;font-weight:500;">${requestedAt}</td>
+                </tr>
+              </table>
+
+              <!-- Security Notice -->
+              <p style="margin:0 0 12px;font-size:12.5px;line-height:1.6;color:#4b5563;">
+                Never share this code with anyone. Med-Predict will not ask for it by phone, message, or email.
               </p>
-            </div>
+              <p style="margin:0;font-size:12.5px;line-height:1.6;color:#6b7280;">
+                If you didn&rsquo;t attempt to sign in, you can safely ignore this email—consider changing your password if you suspect unauthorized access.
+              </p>
+            </td>
+          </tr>
 
-            <hr style="border: none; border-top: 1px solid #e6ecf8; margin: 20px 0 14px;" />
-            <p style="margin: 0; color: #7386a3; font-size: 11px; line-height: 1.5; text-align: center;">
-              This is an automated security message—please do not reply.<br />
-              Med-Predict &middot; For informational use only; always consult a doctor for medical advice.
-            </p>
-          </div>
-        </div>
-      `,
+          <!-- Footer -->
+          <tr>
+            <td style="padding:18px 32px;background-color:#f9fafb;border-top:1px solid #f0f2f5;">
+              <p style="margin:0;font-size:11px;line-height:1.5;color:#9ca3af;text-align:center;">
+                Automated security email from Med-Predict &middot; Do not reply<br />
+                For informational use only; consult a licensed doctor for medical advice.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`,
     });
 
     return { deliveredVia: "smtp" };
