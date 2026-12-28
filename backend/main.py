@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from backend.graph.api import router as agent_router
+from backend.ml.confidence import assess_prediction_confidence
 from backend.ml.features import MODEL_PATH, normalize
 from backend.ml.ml_tool import predict_disease_ml
 from backend.rag.retriever import (
@@ -83,6 +84,9 @@ class PredictResponse(BaseModel):
     recommended_doctors: list[dict[str, Any]] = Field(default_factory=list)
     guideline_chunks: list[dict[str, Any]] = Field(default_factory=list)
     clinical_summary: Optional[dict[str, Any]] = None
+    confidence_tier: Optional[Literal["high", "moderate", "low"]] = None
+    confidence_note: Optional[str] = None
+    follow_up_questions: list[str] = Field(default_factory=list)
     demo_doctors_notice: str = DEMO_DISCLAIMER
     disclaimer: str
     synthetic_model: bool
@@ -199,6 +203,9 @@ def predict(payload: PredictRequest):
 
     ranked = predict_disease_ml(recognized, top_k=payload.top_k)
     top_diseases = [item["disease"] for item in ranked]
+    confidence_tier, confidence_note, follow_up_questions = (
+        assess_prediction_confidence(ranked, recognized)
+    )
 
     doctors = get_recommended_doctors(top_diseases, limit=3)
 
@@ -220,6 +227,9 @@ def predict(payload: PredictRequest):
         recommended_doctors=doctors,
         guideline_chunks=guidelines,
         clinical_summary=summary,
+        confidence_tier=confidence_tier,
+        confidence_note=confidence_note,
+        follow_up_questions=follow_up_questions,
         disclaimer=DISCLAIMER,
         synthetic_model=bool(bundle.get("synthetic", False)),
     )

@@ -12,6 +12,7 @@ import {
   Check,
   Clock,
   FileText,
+  HeartPulse,
   LayoutGrid,
   Mail,
   Menu,
@@ -35,6 +36,7 @@ import { Appointments, type Visit } from "./Appointments";
 import { DoctorsPanel } from "./DoctorsPanel";
 import { HealthMemoryPanel } from "./HealthMemoryPanel";
 import { ReportScannerPanel } from "./ReportScannerPanel";
+import { WellbeingPanel } from "./WellbeingPanel";
 import { LogoutButton } from "./LogoutButton";
 import { AnimatedNumber } from "./motion/AnimatedNumber";
 import { MotionReveal } from "./motion/MotionReveal";
@@ -63,7 +65,7 @@ export interface DashboardUser {
 }
 
 type NavKey =
-  | "dashboard" | "patients" | "diet" | "history" | "messages" | "prescriptions"
+  | "dashboard" | "patients" | "wellbeing" | "diet" | "history" | "messages" | "prescriptions"
   | "doctors"
   | "appointments"
   | "ai-chat"
@@ -78,6 +80,7 @@ const NAV_ITEMS: { key: NavKey; label: string; icon: typeof LayoutGrid }[] = [
   { key:"patients", label:"Patients", icon:Users },
   { key: "ai-chat", label: "AI Chat", icon: MessageSquare },
   { key: "symptom-check", label: "Symptom Check", icon: Stethoscope },
+  { key: "wellbeing", label: "Well-Being", icon: HeartPulse },
   { key: "diet", label: "Personal Diet", icon: Leaf },
   { key: "lab-scanner", label: "Lab Scanner", icon: ScanLine },
   { key: "doctors", label: "Doctors", icon: Users },
@@ -218,6 +221,7 @@ export function DashboardClient({
   const [user, setUser] = useState<DashboardUser>(initialUser);
   const [checks, setChecks] = useState<SavedSymptomCheck[]>(initialChecks);
   const [activeNav, setActiveNav] = useState<NavKey>("dashboard");
+  const [wellbeingCondition, setWellbeingCondition] = useState<string | null>(null);
   const [compact,collapse]=useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [level,setLevel]=useState("");
@@ -228,7 +232,7 @@ export function DashboardClient({
   const [counts,setCounts]=useState<Record<string,number>>({});
   const [target,jump]=useState<{id:string|null}>({id:null});
   const doctor = user.role === "DOCTOR";
-  const items=NAV_ITEMS.filter(({key})=>key==="patients"?doctor:user.role==="PATIENT" || !["diet","history"].includes(key));
+  const items=NAV_ITEMS.filter(({key})=>key==="patients"?doctor:user.role==="PATIENT" || !["wellbeing","diet","history"].includes(key));
   const [visits, setVisits] = useState<Visit[]>([]);
   const [visitError, setVisitError] = useState(false);
   useEffect(() => {
@@ -613,7 +617,27 @@ export function DashboardClient({
           ) : activeNav==="messages" || activeNav==="prescriptions" ? (
             <Appointments key={activeNav} counts={counts} doctor={doctor} view={activeNav}/>
           ) : activeNav === "symptom-check" ? (
-            <SymptomCheckPanel book={doctor?undefined:()=>navigate("appointments")} onCheckCreated={handleCheckCreated} />
+            <SymptomCheckPanel
+              book={doctor ? undefined : () => navigate("appointments")}
+              openWellbeing={
+                user.role === "PATIENT"
+                  ? (cond) => {
+                      setWellbeingCondition(cond);
+                      navigate("wellbeing");
+                    }
+                  : undefined
+              }
+              onCheckCreated={handleCheckCreated}
+            />
+          ) : activeNav === "wellbeing" ? (
+            <WellbeingPanel
+              user={user}
+              checks={checks}
+              initialCondition={wellbeingCondition}
+              onOpenDiet={() => navigate("diet")}
+              onOpenDoctors={() => navigate("doctors")}
+              onOpenSymptomCheck={() => navigate("symptom-check")}
+            />
           ) : activeNav === "lab-scanner" ? (
             <ReportScannerPanel />
           ) : activeNav === "doctors" ? (

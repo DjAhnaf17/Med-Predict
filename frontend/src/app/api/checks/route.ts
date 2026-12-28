@@ -89,6 +89,9 @@ export async function POST(request: NextRequest) {
     recommended_doctors?: unknown[];
     guideline_chunks?: unknown[];
     clinical_summary?: unknown;
+    confidence_tier?: "high" | "moderate" | "low" | null;
+    confidence_note?: string | null;
+    follow_up_questions?: string[];
     demo_doctors_notice?: string;
     disclaimer: string;
     synthetic_model: boolean;
@@ -139,6 +142,9 @@ export async function POST(request: NextRequest) {
       recommendedDoctors: backendData.recommended_doctors ?? [],
       guidelineChunks: backendData.guideline_chunks ?? [],
       clinicalSummary: backendData.clinical_summary ?? null,
+      confidenceTier: backendData.confidence_tier ?? null,
+      confidenceNote: backendData.confidence_note ?? null,
+      followUpQuestions: backendData.follow_up_questions ?? [],
       demoDoctorsNotice:
         backendData.demo_doctors_notice ??
         "Demo specialist profiles and phone numbers are fictional entries for academic showcase only.",

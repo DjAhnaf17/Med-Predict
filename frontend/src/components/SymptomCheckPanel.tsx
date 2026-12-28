@@ -14,6 +14,8 @@ import {
   CheckCircle2,
   ExternalLink,
   Activity,
+  HeartPulse,
+  HelpCircle,
   MapPin,
   Phone,
   Printer,
@@ -21,6 +23,7 @@ import {
   Stethoscope,
   X,
 } from "lucide-react";
+import { getClientFollowUpQuestions } from "@/lib/wellbeing";
 import { BookSlotModal } from "./BookSlotModal";
 import { DoctorAvatar, type DemoDoctor } from "./DoctorsPanel";
 
@@ -65,7 +68,8 @@ interface GuidelineChunk {
 }
 
 interface SymptomCheckPanelProps {
-  book?:()=>void;
+  book?: () => void;
+  openWellbeing?: (condition: string) => void;
   onCheckCreated: (check: SavedSymptomCheck) => void;
 }
 
@@ -76,7 +80,11 @@ const SEVERITY_OPTIONS = [
   { value: "urgent", label: "Urgent" },
 ] as const;
 
-export function SymptomCheckPanel({ onCheckCreated,book }: SymptomCheckPanelProps) {
+export function SymptomCheckPanel({
+  onCheckCreated,
+  book,
+  openWellbeing,
+}: SymptomCheckPanelProps) {
   const [availableSymptoms, setAvailableSymptoms] = useState<string[]>([]);
   const [loadingVocab, setLoadingVocab] = useState(true);
   const [wakingServer, setWakingServer] = useState(false);
@@ -99,6 +107,9 @@ export function SymptomCheckPanel({ onCheckCreated,book }: SymptomCheckPanelProp
     recommendedDoctors: DemoDoctor[];
     guidelineChunks: GuidelineChunk[];
     clinicalSummary: ClinicalSummary | null;
+    confidenceTier?: "high" | "moderate" | "low" | null;
+    confidenceNote?: string | null;
+    followUpQuestions?: string[];
     demoDoctorsNotice: string;
     disclaimer: string;
     syntheticModel: boolean;
@@ -223,6 +234,11 @@ export function SymptomCheckPanel({ onCheckCreated,book }: SymptomCheckPanelProp
           ? data.guidelineChunks
           : [],
         clinicalSummary: data.clinicalSummary ?? null,
+        confidenceTier: data.confidenceTier ?? null,
+        confidenceNote: data.confidenceNote ?? null,
+        followUpQuestions: Array.isArray(data.followUpQuestions)
+          ? data.followUpQuestions
+          : [],
         demoDoctorsNotice:
           data.demoDoctorsNotice ??
           "Demo specialist profiles and phone numbers are fictional entries for academic showcase only.",
@@ -570,7 +586,75 @@ export function SymptomCheckPanel({ onCheckCreated,book }: SymptomCheckPanelProp
         ) : (
           <div className="space-y-4">
             <p className="text-sm">Scores rank model matches and cannot confirm a diagnosis.</p>
-            {book&&<button className="action" onClick={book}>Find an appointment</button>}
+            <div className="flex flex-wrap gap-2">
+              {openWellbeing && latestResult.check.topCondition && (
+                <button
+                  type="button"
+                  onClick={() => openWellbeing(latestResult.check.topCondition)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#1246c8] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0f3aa6]"
+                >
+                  <HeartPulse className="h-3.5 w-3.5" />
+                  <span>Open Well-Being Care Plan</span>
+                </button>
+              )}
+              {book && (
+                <button type="button" className="action" onClick={book}>
+                  Find an appointment
+                </button>
+              )}
+            </div>
+            {(() => {
+              const tier =
+                latestResult.confidenceTier ??
+                (latestResult.check.symptoms.length <= 2
+                  ? "low"
+                  : (latestResult.check.predictions[0]?.probability ?? 0) >= 0.65
+                    ? "high"
+                    : "moderate");
+              const note =
+                latestResult.confidenceNote ??
+                (tier === "low"
+                  ? "Few or overlapping symptoms were entered. Add more symptoms or duration for a clearer match."
+                  : "Scores show pattern similarity within an academic dataset, not a confirmed diagnosis.");
+              const questions =
+                latestResult.followUpQuestions && latestResult.followUpQuestions.length > 0
+                  ? latestResult.followUpQuestions
+                  : getClientFollowUpQuestions(
+                      latestResult.check.predictions,
+                      latestResult.check.symptoms
+                    );
+              return (
+                <div
+                  className={`rounded-xl border p-3 text-xs ${
+                    tier === "low"
+                      ? "border-amber-200 bg-amber-50/70 text-amber-950"
+                      : tier === "moderate"
+                        ? "border-blue-200 bg-[#eff4ff]/70 text-[#0f2544]"
+                        : "border-emerald-200 bg-emerald-50/70 text-emerald-950"
+                  }`}
+                >
+                  <p className="font-semibold capitalize">
+                    Match confidence: {tier}
+                  </p>
+                  <p className="mt-0.5 text-[11px] leading-relaxed opacity-90">
+                    {note}
+                  </p>
+                  {questions.length > 0 && (
+                    <div className="mt-2 border-t border-black/10 pt-2">
+                      <p className="flex items-center gap-1 text-[11px] font-semibold">
+                        <HelpCircle className="h-3.5 w-3.5" />
+                        <span>Helpful follow-up checks before seeing a doctor</span>
+                      </p>
+                      <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px]">
+                        {questions.map((q) => (
+                          <li key={q}>{q}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
             <div className="flex items-center justify-between gap-2 rounded-lg bg-[#e2f5ea] px-3 py-2 text-xs font-medium text-[#167e46]">
               <span className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />

@@ -5,29 +5,61 @@ from typing import Optional
 from backend.ml.features import normalize
 
 SINGLE_RED_FLAGS: dict[str, str] = {
-    "slurred speech": "Possible signs of a stroke. Call emergency services immediately.",
-    "facial drooping": "Possible signs of a stroke. Call emergency services immediately.",
+    "slurred speech": "Possible signs of a stroke. Call 911 (US/Canada) or 108 / 112 (India) immediately.",
+    "facial drooping": "Possible signs of a stroke. Call 911 (US/Canada) or 108 / 112 (India) immediately.",
+    "one sided weakness": "Sudden weakness on one side can indicate a stroke. Seek emergency care immediately.",
+    "weakness of one body side": "Sudden weakness on one side can indicate a stroke. Seek emergency care immediately.",
     "loss of consciousness": "Loss of consciousness requires immediate emergency care.",
     "unconscious": "Loss of consciousness requires immediate emergency care.",
+    "coma": "Loss of consciousness requires immediate emergency care.",
     "severe bleeding": "Severe bleeding requires immediate emergency medical attention.",
-    "bluish lips": "Signs of severe oxygen deprivation. Seek emergency care immediately.",
+    "coughing blood": "Coughing up blood needs urgent emergency medical evaluation.",
+    "vomiting blood": "Vomiting blood needs urgent emergency medical evaluation.",
+    "blood in sputum": "Coughing up blood requires prompt urgent medical assessment.",
+    "bluish lips": "Signs of low oxygen levels. Seek emergency care immediately.",
     "trouble breathing": "Severe breathing difficulty requires urgent medical evaluation.",
-    "anaphylaxis": "Possible severe allergic reaction. Seek emergency care immediately.",
+    "shortness of breath at rest": "Breathing difficulty at rest requires urgent emergency care.",
+    "anaphylaxis": "Possible severe allergic reaction. Call emergency services immediately.",
+    "swollen throat": "Throat or airway swelling can be life-threatening. Call emergency services immediately.",
     "suicidal": "Please reach out to local emergency services or a crisis helpline right away.",
 }
 
 COMBO_RED_FLAGS: list[tuple[set[str], str]] = [
     (
         {"chest pain", "breathlessness"},
-        "Chest pain with shortness of breath can be an emergency. Seek urgent care immediately.",
+        "Chest pain with shortness of breath can be an emergency. Call 911 or 108 / 112 immediately.",
     ),
     (
         {"chest pain", "shortness of breath"},
-        "Chest pain with shortness of breath can be an emergency. Seek urgent care immediately.",
+        "Chest pain with shortness of breath can be an emergency. Call 911 or 108 / 112 immediately.",
     ),
     (
         {"chest pain", "sweating"},
         "Chest pain with sweating warrants immediate emergency medical assessment.",
+    ),
+    (
+        {"chest pain", "vomiting"},
+        "Chest pain with vomiting warrants immediate emergency medical assessment.",
+    ),
+    (
+        {"high fever", "stiff neck"},
+        "High fever with a stiff neck needs urgent emergency evaluation (possible meningitis).",
+    ),
+    (
+        {"high fever", "altered sensorium"},
+        "High fever with confusion or altered awareness requires immediate emergency care.",
+    ),
+    (
+        {"high fever", "confusion"},
+        "High fever with confusion requires immediate emergency care.",
+    ),
+    (
+        {"severe abdominal pain", "vomiting"},
+        "Severe abdominal pain with persistent vomiting needs urgent medical evaluation.",
+    ),
+    (
+        {"yellowish skin", "dark urine", "coma"},
+        "Acute liver warning signs require immediate emergency hospitalization.",
     ),
 ]
 
