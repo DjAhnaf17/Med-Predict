@@ -202,6 +202,11 @@ export function ChennaiMap3D() {
       const maplibregl = await import("maplibre-gl");
       if (cancelled || !containerRef.current) return;
 
+      // Serve the worker from /public so Next.js/Turbopack chunk hashing cannot 404 it.
+      maplibregl.setWorkerUrl(
+        new URL("/maplibre-gl-worker.mjs", window.location.origin).href
+      );
+
       const reduced = window.matchMedia(
         "(prefers-reduced-motion: reduce)"
       ).matches;
@@ -288,8 +293,16 @@ export function ChennaiMap3D() {
         if (!cancelled) setMapLoaded(true);
       });
 
-      instance.on("error", () => {
-        // Keep markers visible; do not crash if a single tile fails to load.
+      instance.on("idle", () => {
+        if (!cancelled) setMapLoaded(true);
+      });
+
+      instance.on("error", (ev) => {
+        const msg = ev?.error?.message ?? "";
+        if (/worker/i.test(msg)) {
+          console.error("MapLibre worker error:", ev.error);
+          if (!cancelled) setWebglReady(false);
+        }
       });
     }
 
@@ -411,7 +424,7 @@ export function ChennaiMap3D() {
                   Loading 3D Chennai map…
                 </div>
               )}
-              <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-2">
+              <div className="pointer-events-none absolute top-3 left-3 right-14 flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/95 px-2.5 py-1 text-[11px] font-medium text-[#0f2544] shadow-sm backdrop-blur-xs">
                   <Compass className="h-3.5 w-3.5 text-[#1246c8]" />
                   <span>3D Chennai · Drag to tilt &amp; rotate</span>
