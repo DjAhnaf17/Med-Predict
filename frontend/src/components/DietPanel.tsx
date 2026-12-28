@@ -1,13 +1,17 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Image from "next/image";
 import {
   ArrowRightLeft,
   Clock3,
+  ExternalLink,
   Leaf,
+  Loader2,
   ShoppingBasket,
   SlidersHorizontal,
   Utensils,
 } from "lucide-react";
+import type { OnlineMealItem } from "@/app/api/diet/meals/route";
 import {
   ingredients,
   periods,
@@ -106,6 +110,129 @@ export function useDietSession(profile: DashboardUser["patientProfile"]) {
     blocked: requiresReview(profile),
   };
 }
+function OnlineMealGallery({
+  style,
+  avoid,
+}: {
+  style: Preferences["style"];
+  avoid: string[];
+}) {
+  const defaultCategory =
+    style === "Vegan" ? "Vegan" : style === "Any" ? "Chicken" : "Vegetarian";
+  const [category, setCategory] = useState(defaultCategory);
+  const [meals, setMeals] = useState<OnlineMealItem[]>([]);
+  const [source, setSource] = useState<string>("");
+  const [loading, setLoading] = useState(true);
+
+  const avoidKey = avoid.join(",");
+
+  useEffect(() => {
+    let active = true;
+    const params = new URLSearchParams({ category });
+    if (avoidKey) params.set("avoid", avoidKey);
+    fetch(`/api/diet/meals?${params.toString()}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (!active) return;
+        setMeals(Array.isArray(data.meals) ? data.meals : []);
+        setSource(String(data.source ?? ""));
+      })
+      .catch(() => {
+        if (active) setMeals([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [category, avoidKey]);
+
+  return (
+    <section className={card + " space-y-3"}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="font-semibold text-[#0f2544]">
+            Explore Healthy Meals Online
+          </h3>
+          <p className="text-xs text-slate-600">
+            {source === "themealdb"
+              ? "Live recipes & photos via TheMealDB (filtered against your exclusions)"
+              : "Curated local meal photography"}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {["Vegetarian", "Vegan", "Breakfast", "Chicken", "Seafood"].map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                setCategory(cat);
+              }}
+              className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                category === cat
+                  ? "bg-[#1246c8] text-white"
+                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="flex items-center justify-center gap-2 py-8 text-xs text-slate-500">
+          <Loader2 size={15} className="animate-spin text-[#1246c8]" />
+          Loading meal ideas…
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {meals.slice(0, 6).map((m, idx) => (
+            <article
+              key={m.id}
+              className="overflow-hidden rounded-xl border border-slate-200 bg-[#f8fafc] transition hover:border-slate-300"
+            >
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
+                <Image
+                  src={m.image || `/images/meal-${idx % 6}.webp`}
+                  alt={m.title}
+                  fill
+                  sizes="(min-width: 1024px) 220px, (min-width: 640px) 45vw, 100vw"
+                  className="object-cover"
+                />
+              </div>
+              <div className="space-y-1.5 p-3">
+                <div className="flex items-center justify-between gap-2 text-[10.5px] text-slate-500">
+                  <span>{m.category}</span>
+                  <span>{m.area}</span>
+                </div>
+                <h4 className="line-clamp-1 text-xs font-semibold text-[#0f2544]">
+                  {m.title}
+                </h4>
+                <p className="line-clamp-2 text-[11px] leading-relaxed text-slate-600">
+                  {m.instructions}
+                </p>
+                {m.sourceUrl && (
+                  <a
+                    href={m.sourceUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 pt-0.5 text-[11px] font-medium text-[#1246c8] hover:underline"
+                  >
+                    Full recipe <ExternalLink size={11} />
+                  </a>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function DietPanel({
   session,
 }: {
@@ -136,6 +263,7 @@ export default function DietPanel({
           Please ask a registered dietitian or your clinician for an individual
           plan.
         </p>
+        <OnlineMealGallery style={prefs.style} avoid={prefs.avoid} />
         <Sources />
       </section>
     );
@@ -273,28 +401,47 @@ export default function DietPanel({
             {periods.map((p) => {
               const meal = result.plan[p];
               return meal ? (
-                <article key={p} className={card + " space-y-2"}>
-                  <div className="flex items-center gap-2 text-xs text-slate-600">
-                    <Utensils size={15} />
-                    {p}
-                    <Clock3 size={15} className="ml-auto" />
-                    {meal.minutes} min
+                <article
+                  key={p}
+                  className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm min-w-0 grid sm:grid-cols-[180px_1fr]"
+                >
+                  <div className="relative aspect-[16/10] w-full bg-slate-100 sm:aspect-auto sm:h-full">
+                    <Image
+                      src={meal.image}
+                      alt={meal.title}
+                      fill
+                      sizes="(min-width: 640px) 180px, 100vw"
+                      className="object-cover"
+                    />
                   </div>
-                  <div className="flex items-center gap-2 justify-between">
-                    <h3 className="text-lg font-semibold">{meal.title}</h3>
-                    <button
-                      aria-label={"Swap " + p}
-                      className={chip}
-                      onClick={() => ask("Swap " + p)}
-                    >
-                      <ArrowRightLeft size={16} />
-                      Swap
-                    </button>
+                  <div className="p-4 sm:p-5 space-y-2">
+                    <div className="flex items-center gap-2 text-xs text-slate-600">
+                      <Utensils size={14} />
+                      <span>{p}</span>
+                      <span className="rounded bg-emerald-50 px-2 py-0.5 text-[10.5px] font-medium text-emerald-700">
+                        {meal.style === "Any" ? "Non-veg" : meal.style}
+                      </span>
+                      <Clock3 size={14} className="ml-auto" />
+                      <span>{meal.minutes} min</span>
+                    </div>
+                    <div className="flex items-center gap-2 justify-between">
+                      <h3 className="text-lg font-semibold text-[#0f2544]">
+                        {meal.title}
+                      </h3>
+                      <button
+                        aria-label={"Swap " + p}
+                        className={chip}
+                        onClick={() => ask("Swap " + p)}
+                      >
+                        <ArrowRightLeft size={16} />
+                        Swap
+                      </button>
+                    </div>
+                    <p className="text-sm text-slate-600">
+                      {meal.ingredients.join(" · ")}
+                    </p>
+                    <p className="text-sm text-slate-700">{meal.prep}</p>
                   </div>
-                  <p className="text-sm text-slate-600">
-                    {meal.ingredients.join(" · ")}
-                  </p>
-                  <p className="text-sm">{meal.prep}</p>
                 </article>
               ) : null;
             })}
@@ -331,6 +478,7 @@ export default function DietPanel({
             )}
           </div>
         )}
+        <OnlineMealGallery style={prefs.style} avoid={prefs.avoid} />
         <Sources />
       </div>
       <aside className="hidden lg:block">{preferences}</aside>

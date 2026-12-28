@@ -104,6 +104,21 @@ test("chat serves only the selected chart entry", () => {
     assert.doesNotMatch(mealReply(q, rows), /Example serving/);
 });
 
+test("common non-restricted conditions generate complete 7-day plans", () => {
+  for (const conditions of [
+    "diabetes",
+    "migraine",
+    "thyroid",
+    "GERD, acidity",
+    "asthma",
+    "vitamin D deficiency",
+  ]) {
+    const out = weeklyDiet({ ...standard, conditions, medicines: "None" }, null);
+    assert.ok(Array.isArray(out.rows), `Expected rows for: ${conditions}`);
+    assert.equal(out.rows.length, 7);
+  }
+});
+
 test("reported changes reopen review instead of serving a previous meal", () => {
   for (const phrase of [
     "I have a peanut allergy",

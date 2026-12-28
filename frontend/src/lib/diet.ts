@@ -9,6 +9,7 @@ export type Meal = {
   minutes: number;
   style: Style;
   prep: string;
+  image: string;
 };
 export type Plan = Partial<Record<Period, Meal>>;
 export type Preferences = { style: Style; quick: boolean; avoid: string[] };
@@ -18,7 +19,15 @@ const meal = (
   parts: string,
   prep: string,
   style: Style = "Vegan",
-): Meal => ({ title, minutes, ingredients: parts.split(", "), prep, style });
+  image = "/images/meal-3.webp",
+): Meal => ({
+  title,
+  minutes,
+  ingredients: parts.split(", "),
+  prep,
+  style,
+  image,
+});
 const menu: Record<Period, Meal[]> = {
   Breakfast: [
     meal(
@@ -26,18 +35,32 @@ const menu: Record<Period, Meal[]> = {
       10,
       "oats, banana, cinnamon",
       "Simmer oats in water. Top with banana slices and cinnamon.",
+      "Vegan",
+      "/images/meal-5.webp",
     ),
     meal(
       "Chickpea breakfast bowl",
       10,
       "cooked chickpeas, tomato, cucumber, lemon",
       "Dice the vegetables and toss with chickpeas and lemon juice.",
+      "Vegan",
+      "/images/meal-3.webp",
+    ),
+    meal(
+      "Idli and vegetable sambar",
+      15,
+      "idli, cooked lentils, carrot, tomato",
+      "Steam or warm soft idlis and serve alongside light vegetable lentil sambar.",
+      "Vegan",
+      "/images/meal-0.webp",
     ),
     meal(
       "Pea poha",
       20,
       "flattened rice, cooked peas, carrot, olive oil, lemon",
       "Rinse the rice flakes. Soften grated carrot in the oil, then stir in peas and flakes. Heat through and add lemon.",
+      "Vegan",
+      "/images/meal-2.webp",
     ),
     meal(
       "Berry yogurt pot",
@@ -45,6 +68,23 @@ const menu: Record<Period, Meal[]> = {
       "plain yogurt, berries, oats",
       "Layer the yogurt with berries and oats.",
       "Vegetarian",
+      "/images/meal-5.webp",
+    ),
+    meal(
+      "Moong dal chilla",
+      15,
+      "moong dal, tomato, ginger, olive oil",
+      "Spread thin soaked-moong batter onto a warm pan and serve with chopped tomato.",
+      "Vegan",
+      "/images/meal-2.webp",
+    ),
+    meal(
+      "Egg & spinach toast",
+      10,
+      "eggs, whole wheat roti, spinach, tomato",
+      "Scramble eggs with wilted spinach and serve over warmed wholegrain toast or roti.",
+      "Any",
+      "/images/meal-3.webp",
     ),
   ],
   Lunch: [
@@ -53,12 +93,24 @@ const menu: Record<Period, Meal[]> = {
       15,
       "cooked lentils, cooked brown rice, spinach, lemon",
       "Heat lentils with spinach until steaming. Serve over hot rice and squeeze lemon on top.",
+      "Vegan",
+      "/images/meal-1.webp",
     ),
     meal(
       "Chickpea roti rolls",
       10,
       "whole wheat roti, cooked chickpeas, cucumber, carrot",
       "Mash chickpeas, add shredded vegetables and roll inside warmed roti.",
+      "Vegan",
+      "/images/meal-2.webp",
+    ),
+    meal(
+      "Curd rice and cucumber",
+      10,
+      "plain yogurt, cooked brown rice, cucumber, carrot",
+      "Fold chilled plain yogurt into soft cooked rice with grated cucumber and carrot.",
+      "Vegetarian",
+      "/images/meal-0.webp",
     ),
     meal(
       "Paneer millet bowl",
@@ -66,6 +118,15 @@ const menu: Record<Period, Meal[]> = {
       "paneer, cooked millet, tomato, spinach",
       "Warm paneer with chopped tomato and spinach. Fold into hot millet.",
       "Vegetarian",
+      "/images/meal-3.webp",
+    ),
+    meal(
+      "Rajma brown rice bowl",
+      20,
+      "cooked black beans, cooked brown rice, tomato, cumin",
+      "Simmer beans with crushed tomato and cumin, then serve warm over brown rice.",
+      "Vegan",
+      "/images/meal-1.webp",
     ),
     meal(
       "Chicken rice salad",
@@ -73,6 +134,15 @@ const menu: Record<Period, Meal[]> = {
       "cooked chicken, cooked brown rice, cucumber, tomato, lemon",
       "Combine diced cooked chicken, rice and vegetables. Dress with lemon juice.",
       "Any",
+      "/images/meal-3.webp",
+    ),
+    meal(
+      "Tofu & greens stir bowl",
+      15,
+      "tofu, cooked millet, spinach, carrot, olive oil",
+      "Sauté cubed tofu with carrot and spinach; serve over warm cooked millet.",
+      "Vegan",
+      "/images/meal-4.webp",
     ),
   ],
   Dinner: [
@@ -81,18 +151,48 @@ const menu: Record<Period, Meal[]> = {
       15,
       "cooked black beans, spinach, tomato, olive oil",
       "Soften tomato in oil, then add beans and spinach. Heat through.",
+      "Vegan",
+      "/images/meal-4.webp",
     ),
     meal(
       "Millet khichdi",
       30,
       "cooked millet, cooked lentils, carrot, cumin",
       "Simmer with water until the carrot is tender and the grains are soft.",
+      "Vegan",
+      "/images/meal-1.webp",
+    ),
+    meal(
+      "Vegetable oats soup bowl",
+      15,
+      "oats, carrot, cooked peas, spinach, cumin",
+      "Simmer oats and vegetables in light broth seasoned with cumin.",
+      "Vegan",
+      "/images/meal-1.webp",
     ),
     meal(
       "Tofu vegetable rice",
       15,
       "tofu, cooked brown rice, cooked peas, olive oil",
       "Brown cubed tofu in oil. Add rice and peas, then heat through.",
+      "Vegan",
+      "/images/meal-4.webp",
+    ),
+    meal(
+      "Ragi dosa & lentil soup",
+      20,
+      "cooked lentils, carrot, tomato, olive oil",
+      "Pair crisp thin finger-millet dosa with warm vegetable lentil soup.",
+      "Vegan",
+      "/images/meal-0.webp",
+    ),
+    meal(
+      "Paneer spinach wrap",
+      15,
+      "paneer, whole wheat roti, spinach, cucumber",
+      "Warm crumbled paneer with spinach and wrap inside soft whole wheat roti.",
+      "Vegetarian",
+      "/images/meal-2.webp",
     ),
     meal(
       "Chicken and greens",
@@ -100,6 +200,7 @@ const menu: Record<Period, Meal[]> = {
       "cooked chicken, spinach, cooked millet, olive oil",
       "Warm the cooked chicken and spinach in oil. Serve with hot millet.",
       "Any",
+      "/images/meal-3.webp",
     ),
   ],
   Snack: [
@@ -108,18 +209,40 @@ const menu: Record<Period, Meal[]> = {
       5,
       "apple, cinnamon",
       "Slice the apple and dust with cinnamon.",
+      "Vegan",
+      "/images/meal-5.webp",
     ),
     meal(
       "Cucumber chaat",
       5,
       "cucumber, cooked chickpeas, cumin, lemon",
       "Mix cubed cucumber with chickpeas, cumin and lemon juice.",
+      "Vegan",
+      "/images/meal-3.webp",
     ),
     meal(
       "Banana berry cup",
       5,
       "banana, berries",
       "Slice the banana and toss with berries.",
+      "Vegan",
+      "/images/meal-5.webp",
+    ),
+    meal(
+      "Roasted chana & tomato",
+      5,
+      "cooked chickpeas, tomato, lemon, cumin",
+      "Toss crunchy roasted chana with diced tomato, cumin, and fresh lemon.",
+      "Vegan",
+      "/images/meal-2.webp",
+    ),
+    meal(
+      "Yogurt & cucumber dip",
+      5,
+      "plain yogurt, cucumber, cumin",
+      "Stir grated cucumber and toasted cumin into cool plain yogurt.",
+      "Vegetarian",
+      "/images/meal-0.webp",
     ),
   ],
 };
@@ -285,8 +408,9 @@ export function planMeals(
     return stay("Which meal should I change? Try “Swap lunch”.");
   const plan = { ...previous };
   const missing: string[] = [];
+  const relaxedTime: string[] = [];
   for (const slot of target) {
-    const choices = menu[slot].filter(
+    let choices = menu[slot].filter(
       (m) =>
         (prefs.style === "Any" ||
           m.style === "Vegan" ||
@@ -294,6 +418,17 @@ export function planMeals(
         (!prefs.quick || m.minutes <= 15) &&
         m.ingredients.every((i) => !prefs.avoid.includes(i)),
     );
+    // Smart fallback: if <=15m + exclusions yields nothing, relax time limit while keeping all exclusions.
+    if (!choices.length && prefs.quick) {
+      choices = menu[slot].filter(
+        (m) =>
+          (prefs.style === "Any" ||
+            m.style === "Vegan" ||
+            prefs.style === m.style) &&
+          m.ingredients.every((i) => !prefs.avoid.includes(i)),
+      );
+      if (choices.length) relaxedTime.push(slot);
+    }
     const current = choices.findIndex((m) => m.title === previous[slot]?.title);
     if (!choices.length || (current >= 0 && choices.length === 1)) {
       missing.push(slot);
@@ -310,9 +445,13 @@ export function planMeals(
       ? "No additional match for " +
         missing.join(", ") +
         ". I kept your exclusions."
-      : target.length === 1
-        ? "Here’s a " + target[0].toLowerCase() + " idea."
-        : "Here are meal ideas for your day. Swap a dish or ask for a shopping list.",
+      : relaxedTime.length
+        ? "No ≤15 min match for " +
+          relaxedTime.join(", ") +
+          ", so here’s the closest safe option keeping all exclusions."
+        : target.length === 1
+          ? "Here’s a " + target[0].toLowerCase() + " idea."
+          : "Here are meal ideas for your day. Swap a dish or ask for a shopping list.",
   };
 }
 

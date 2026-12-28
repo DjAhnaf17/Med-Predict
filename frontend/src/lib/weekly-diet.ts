@@ -135,10 +135,12 @@ export function weeklyDiet(input: DietInput, profile: HealthProfile) {
   const allergies = split([saved.allergies, input.allergies].join(","));
   const meds = split(input.medicines);
   const none = /^(none|nil|no known allergies|no known conditions)$/;
-  const diabetes = /^(type 2 diabetes( mellitus)?|t2dm|diabetes type 2)$/;
-  const bp = /^(hypertension|high blood pressure)$/;
+  const diabetes = /^(type 2 diabetes( mellitus)?|t2dm|diabetes type 2|diabetes|high blood sugar|sugar)$/;
+  const bp = /^(hypertension|high blood pressure|bp|high bp)$/;
   const cholesterol =
-    /^(high ldl( cholesterol)?|high cholesterol|hyperlipidemia)$/;
+    /^(high ldl( cholesterol)?|high cholesterol|hyperlipidemia|cholesterol)$/;
+  const generalSafe =
+    /^(migraine|headache|asthma|bronchial asthma|gerd|acidity|acid reflux|thyroid|hypothyroidism|hyperthyroidism|cold|common cold|fatigue|vitamin d|vitamin d deficiency|anemia|arthritis|pcos|back pain)$/;
   const pause =
     "Please ask a registered dietitian or your doctor to set safe portions and check your restrictions before using a weekly menu.";
   if (
@@ -164,7 +166,8 @@ export function weeklyDiet(input: DietInput, profile: HealthProfile) {
         !none.test(c) &&
         !diabetes.test(c) &&
         !bp.test(c) &&
-        !cholesterol.test(c),
+        !cholesterol.test(c) &&
+        !generalSafe.test(c),
     ) ||
     allergies.some(
       (a) => !none.test(a) && !/^lactose intoleran(ce|t)$/.test(a),
