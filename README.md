@@ -1,58 +1,122 @@
+<div align="center">
+
+<img src="frontend/public/med-predict-logo.jpg" alt="Med-Predict Logo" width="84" height="84" style="border-radius: 20px;" />
+
 # Med-Predict
 
-A local research application for exploring symptom classification, evidence retrieval, and doctor–patient workflows. Patients can review model matches, share a saved report with a selected doctor, and read the doctor's response. Developers can trace each step from the browser to the source record.
+**AI-assisted symptom triage, multimodal report scanning, tamper-evident signed prescriptions, and clinical operations — built for Patients, Doctors, and Administrators.**
 
-[Quick start](#quick-start) · [Architecture](#architecture) · [AI Chat setup](#enable-ai-chat) · [Appointments](#appointments) · [API](#api-reference) · [Testing](#testing)
+[![Next.js 16](https://img.shields.io/badge/Next.js-16.5-0f2544?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Python_3.12-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![PostgreSQL](https://img.shields.io/badge/Supabase-PostgreSQL_%2B_RLS-3ecf8e?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com/)
+[![XGBoost](https://img.shields.io/badge/ML-XGBoost_(41_Diseases)-1246c8?style=flat-square)](https://xgboost.readthedocs.io/)
+[![Gemini](https://img.shields.io/badge/AI-Gemini_2.5_Flash-4285F4?style=flat-square&logo=google&logoColor=white)](https://ai.google.dev/)
+[![Three.js](https://img.shields.io/badge/3D-Three.js_%2B_GSAP_%2B_Anime.js-22d3ee?style=flat-square)](https://threejs.org/)
+
+[Features](#feature-highlights) · [Architecture](#architecture) · [Interactive Landing](#interactive-3d-landing-page) · [Quick Start](#quick-start) · [Deployment](#deployment) · [API Reference](#api-reference) · [Security](#security--privacy)
+
+</div>
+
+---
 
 > [!WARNING]
-> Use fictional data. Med-Predict has no clinical validation. Its scores are uncalibrated, its phrase rules can miss emergencies, and a matching quotation only verifies wording. Do not use this demo to diagnose, prescribe, or make emergency decisions.
+> **Academic & Research Demo Notice:** Med-Predict is built for educational demonstration and engineering showcase only. It has no clinical validation, its scores are uncalibrated, and demo Chennai specialist profiles are fictional. Do **not** use this platform to diagnose, prescribe, or make emergency medical decisions. Always consult a licensed physician.
+
+---
+
+## Feature Highlights
+
+Med-Predict connects a **futuristic 3D public showcase**, an **AI-powered patient workspace**, a **human-in-the-loop doctor consultation suite**, and an **admin clinical operations command center** on a single zero-compromise stack.
+
+### 1. For Patients
+| Feature | What It Does |
+|---|---|
+| **Symptom Check (41 Diseases · 131 Symptoms)** | Ranked XGBoost probability estimates with red-flag safety escalation, plain-language guidance, and saved check history. |
+| **AI Chat (LangGraph + RAG)** | Conversational symptom extraction with clarification turns, term editing, explicit confirmation, and grounded evidence citations (supports local **MedGemma 1.5 4B MLX** on Apple Silicon). |
+| **Lab Report & Prescription Vision Scanner** | Drag-and-drop **Gemini 2.5 Flash** multimodal scanner (JPG/PNG/WebP/PDF, max 4 MB). Highlights out-of-range markers with visual bars, explains medicines, lists questions for your doctor, and **never stores raw files**. |
+| **Meal / Diet Assistant** | Personalized nutrition helper inside the patient dashboard respecting profile conditions and allergies. |
+| **Chennai Specialists Directory & Interactive Map** | Instant cached search across **11 Chennai demo specialists** with AI-generated portraits, `Demo` transparency badges, and an interactive **Leaflet / OpenStreetMap** map. |
+| **Reports: Print PDF & Email PDF** | Save, inspect, print, or email any symptom check report directly as a formatted A4 PDF via **Gmail SMTP** with zero third-party fees. |
+| **Video Consultations & Messaging** | Book published slots with verified doctors, attach a saved symptom report with consent, join **WebRTC video visits**, chat privately, and receive signed prescriptions. |
+
+### 2. For Doctors
+| Feature | What It Does |
+|---|---|
+| **Dedicated Doctor Portal (`/doctor`)** | Separate sign-in (`/doctor/login`), credential submission & verification status, and slot availability publishing. |
+| **10-Second AI Pre-Visit Brief** | Summarizes anonymized patient demographics (age/sex only), allergies, chronic conditions, recent checks, and suggested history questions inside every accepted consultation. |
+| **One-Click SOAP Note Drafter** | Converts rough notes or intake context into an editable **SOAP** note (`Subjective / Objective / Assessment / Plan`) with optional ICD-10 review hints — strictly **human-in-the-loop**. |
+| **WebRTC Video Visits & Versioned Notes** | Built-in live consultation room plus private, append-only versioned clinical notes visible only to the issuing doctor. |
+| **Tamper-Evident Signed Prescriptions** | Every issued prescription receives a serial (`MPX-YYYY-...`), 90-day expiry, canonical **SHA-256 content hash**, **HMAC-SHA256 server signature**, and **embedded QR code**. |
+| **PDF Download, Email PDF, WhatsApp & Revoke** | Download A4 PDF with QR, email the signed PDF directly via Gmail SMTP, send privacy-safe **Meta WhatsApp Cloud API** alerts (with instant zero-cost `wa.me` fallback), or **revoke** immediately with audit logging. |
+
+### 3. For Administrators (`/admin`)
+| Feature | What It Does |
+|---|---|
+| **AI “Ask Your Data” Copilot** | Natural-language queries over strictly **zero-PII aggregate metrics** powered by Gemini 2.5 Flash (with deterministic local analytics fallback) + instant visual bar breakdowns. |
+| **Chennai Outbreak & Cluster Radar** | Interactive Leaflet hotspot map combining recorded booking areas with anonymized 14-day symptom check density (normal / watch / surge markers, labeled demo projection). |
+| **Patient 360° Management** | Smart filters (`All`, `Emergency History`, `Unverified Email`, `Has Allergies`, `Follow-up Needed`) + slide-over **360° Patient Drawer** showing full timeline, signed Rx links, active session count, **Force Sign Out**, **Resend Activation OTP**, **Mark Verified**, and **Suspend / Restore**. |
+| **Doctor Management Suite** | Dedicated **Doctors** tab with KPI strip, specialty/status filters, **Onboard New Doctor** modal (auto-emails Gmail activation OTP), credential lifecycle (`PENDING` / `VERIFIED` / `REJECTED` / `SUSPENDED` with required reasons), workload stats, and live schedule viewer. |
+| **Atomic Appointment Reassignment** | Move upcoming visits to another verified doctor with automatic **conflict/overlap checks**, audit logging, and `Notice` alerts sent to both doctors and the patient. |
+| **Reports, Bookings, CSV Export & Audit Log** | Edit/delete reports, manage specialist bookings, export CSVs, and track every privileged action inside `AdminAuditLog`. |
+
+### 4. Interactive 3D Landing Page (`/`)
+Redesigned as a **Precision Bio-Tech** showcase locked at 60fps (`transform`, `opacity`, `clip-path`, and SVG stroke only, honoring `prefers-reduced-motion`):
+- **Reactive 3D Holographic Bio-Core (`HeroBioOrb3D`):** Three.js geodesic lattice, vertex nodes, counter-rotating orbital rings, and dust field reacting to pointer parallax, ScrollTrigger progress, **and selected symptom severity chips** (`calm` cyan → `elevated` teal → `urgent` amber/coral) with zero React re-renders.
+- **Interactive Role Switcher Showcase (`Patient` | `Doctor` | `Admin`):** Sliding pill switcher previewing the Lab Scanner, 10s Pre-Visit Brief / SOAP Note Drafter, and Admin Copilot / Chennai Radar SVG without requiring sign-in.
+- **Live SHA-256 Tamper-Check Demo:** Real browser Web Crypto API (`crypto.subtle.digest`) prescription specimen — edit a single character or click **Simulate Tampering** to flip the seal from **`VERIFIED`** to **`TAMPERED`** instantly.
+- **Cinematics & Pre-Warm:** Masked GSAP hero entrance, magnetic CTAs, 3D perspective tilt cards, Anime.js v5 ECG trace & radial match gauge, right-edge scroll telemetry rail, Lenis smooth scrolling, and a silent Render `/health` **API pre-warm status pill**.
+
+---
 
 ## Architecture
 
-The [Vercel inference service](deployment/README.md) uses live retrieval over precomputed MiniLM vectors and cached MedGemma selections. The diagram below shows the full local runtime.
-
 [![Isometric flow map showing Next.js, PostgreSQL, FastAPI and the two inference paths](docs/architecture.svg)](docs/architecture.svg)
 
-The **Next.js** server manages accounts, sessions, check history, and appointments through **Prisma and PostgreSQL**. It sends inference requests to **FastAPI**. The two paths share an XGBoost classifier but retrieve different evidence.
+| Layer | Stack |
+|---|---|
+| **Frontend & BFF API** | Next.js 16.5 (App Router, Turbopack, Cache Components), React 19, TypeScript, Tailwind CSS v4 |
+| **Motion & 3D** | Three.js, GSAP + `@gsap/react` + `ScrollTrigger`, Anime.js v5, Lenis |
+| **Database & Auth** | Supabase PostgreSQL (Mumbai `ap-south-1`, **RLS enabled on all tables**), Prisma ORM v6, bcryptjs (cost 12), HTTP-only DB sessions |
+| **ML & RAG Backend** | FastAPI (Python 3.12), XGBoost (`4,920` rows · `41` diseases · `131` symptoms), BM25 + ChromaDB, LangGraph, optional local **MedGemma 1.5 4B MLX** |
+| **Multimodal AI** | Google **Gemini 2.5 Flash** REST API with server-side PII redaction |
+| **PDF, QR & Messaging** | `pdf-lib`, `qrcode`, `nodemailer` (Gmail SMTP), Meta WhatsApp Cloud API (+ `wa.me` fallback) |
+| **Maps & Visualization** | Leaflet + OpenStreetMap tiles, custom inline SVG gauges/charts |
 
-| | Symptom Check | AI Chat |
-|---|---|---|
-| Input | Selected symptoms, severity, optional notes | English messages, editable terms, explicit confirmation |
-| Request | `/api/checks` → `/predict` | `/api/agents` → `/agents/stream` |
-| Retrieval | BM25 keyword search and optional Chroma vectors, combined with reciprocal rank fusion | MiniLM embeddings and Chroma search restricted to the five classifier candidates |
-| Evidence | Sections from [local guidelines](data/raw/guidelines/) | A sentence from the closest disease description |
-| Response | JSON with ranked scores, guideline excerpts, a summary, and demo specialists | Newline-delimited JSON with progress events and a final response or abstention |
-| Model requirement | Template summary by default. FastAPI accepts `use_medgemma: true` when local weights are ready. | Full evidence selection requires the disease index and local MedGemma. |
-
-### A conversation through LangGraph
-
-Each message starts a new [graph invocation](backend/graph/workflow.py). The browser carries selected symptoms and the pending clarification into the next turn. Only the final confirmed check and its notes enter account history. The transcript stays in the open chat panel.
+### End-to-End Inference Flow
 
 ```mermaid
 flowchart TD
-    A[Message or confirmation] --> B{Urgent selection or flag?}
-    B -->|Yes| C[Stop and display warning]
-    B -->|No| D[Extract terms and resolve corrections]
-    D --> E{Ready and confirmed?}
-    E -->|No| F[Clarify or review symptoms]
-    F -->|Next turn| A
-    E -->|Yes| G[Rank five candidates with XGBoost]
-    G --> H[Retrieve matching CSV records]
-    H --> I{Labels aligned?}
-    I -->|No| J[Withhold results]
-    I -->|Yes| K[MedGemma selects a sentence]
-    K --> L{Source and excerpt match?}
-    L -->|No| J
-    L -->|Yes| M[Return ranked matches and cited excerpt]
+    A[Patient input or message] --> B{Red-flag / urgent check?}
+    B -->|Yes| C[Stop & show emergency escalation banner]
+    B -->|No| D[Normalize symptoms / LangGraph confirmation]
+    D --> E[XGBoost Classifier - 41 Diseases / 131 Symptoms]
+    E --> F[Hybrid RAG Retrieval - BM25 / Chroma]
+    F --> G[Grounded Summary + Chennai Specialists]
+    G --> H[Save Report / Print or Email A4 PDF]
+    H --> I[Optional Video Visit + Signed HMAC-SHA256 Rx]
 ```
 
-## Quick start
+---
 
-The basic demo runs without the disease CSVs, a GPU, or paid API keys. It includes the dashboard, a synthetic classifier, and the checked-in [guideline corpus](data/processed/rag_chunks.json). For the full dataset and conversational evidence selection, continue to [Enable AI Chat](#enable-ai-chat).
+## Security & Privacy
 
-Use **Python 3.12**, **Node.js with npm** (tested locally with Node 26), and Git. The commands below use a POSIX shell. Run setup in a new checkout to avoid replacing an existing environment file or trained classifier.
+- **Email & Password + Mandatory Gmail OTP:** No third-party OAuth logins. New registrations must activate their account via a one-time Gmail code before login; sign-ins require a fresh 6-digit OTP.
+- **Tamper-Evident Prescriptions:** Canonical SHA-256 hashing + HMAC-SHA256 server signatures verified with constant-time comparison (`crypto.timingSafeEqual`). Public QR scans at `/verify-prescription` show **only** status, serial, issuing doctor registration, masked patient initials, and medication count — never full clinical details.
+- **Database Protection:** Row Level Security (**RLS**) enabled across every table in Supabase PostgreSQL. Sensitive actions require strict server-side role verification (`PATIENT` / `DOCTOR` / `ADMIN`), rate limiting, and Zod validation.
+- **AI Privacy Guardrails:** Free-text inputs sent to Gemini pass through `redactPii()` (stripping emails, URLs, phone numbers, and ID patterns). Lab Scanner uploads are processed strictly in memory and never saved to disk or database. Admin Copilot receives **aggregated zero-PII counts only**.
+- **Webhook Integrity:** Meta WhatsApp Cloud API webhooks enforce `X-Hub-Signature-256` HMAC verification.
 
-### 1. Start the Python service
+---
+
+## Quick Start
+
+### Prerequisites
+- **Python 3.12**
+- **Node.js 20+** with `npm`
+- **PostgreSQL** database (e.g., free [Supabase](https://supabase.com/) project)
+- Optional: Gmail App Password (real OTP & PDF emails) and Gemini API key (free tier from Google AI Studio)
+
+### 1. Start the FastAPI ML Backend
 
 ```bash
 git clone https://github.com/DjAhnaf17/Med-Predict.git
@@ -61,225 +125,129 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 cp -n .env.example .env
-python backend/ml/train_model.py
+
+# Train the real 41-disease / 131-symptom XGBoost model
+python backend/ml/train_model.py data/raw/dataset.csv
+
+# Start FastAPI
 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-With no CSV in `data/raw/`, training creates 30 synthetic rows across six labels. Open [the health endpoint](http://127.0.0.1:8000/health) and check for `"model_loaded": true` and `"synthetic_model": true`. A missing classifier returns a JSON status of `degraded`.
+Check `http://127.0.0.1:8000/health` to confirm `"model_loaded": true`.
 
-### 2. Start Next.js
+### 2. Start the Next.js Frontend
 
-Open a second terminal at the repository root. This setup creates the frontend environment file only if it is missing and generates a local session secret without printing it.
+Open a second terminal:
 
 ```bash
 cd frontend
 npm ci
-node <<'NODE'
-const fs = require("node:fs")
-const { randomBytes } = require("node:crypto")
-if (!fs.existsSync(".env")) {
-  const template = fs.readFileSync(".env.example", "utf8")
-  const secret = randomBytes(32).toString("hex")
-  const config = template.replace(/^AUTH_SECRET=.*$/m, "AUTH_SECRET=" + secret)
-  fs.writeFileSync(".env", config, { flag: "wx", mode: 0o600 })
-}
-NODE
+cp -n .env.example .env
+# Fill DATABASE_URL, DIRECT_URL, AUTH_SECRET, BACKEND_API_URL (and optional SMTP / GEMINI_API_KEY)
 npx prisma generate
-# Configure DATABASE_URL and DIRECT_URL in frontend/.env before continuing.
-# For a new, empty PostgreSQL database only
-npx prisma db execute --schema prisma/schema.prisma --file prisma/postgres/baseline.sql
-npx prisma db execute --schema prisma/schema.prisma --file prisma/postgres/phase1.sql
-npx prisma db execute --schema prisma/schema.prisma --file prisma/postgres/phase2.sql
+npx prisma db push
 npm run dev -- --hostname 127.0.0.1
 ```
 
-If you already have `frontend/.env`, replace the example `AUTH_SECRET` with a unique random value. Keep the same hostname throughout a browser session.
+Visit `http://127.0.0.1:3000`.
 
-### 3. Try one check
+### 3. Optional: Enable Local MedGemma AI Chat (Apple Silicon)
 
-1. [Register a fictional patient](http://127.0.0.1:3000/register), sign in with the password and email code, then open **Dashboard → Symptom Check**.
-2. Select **itching** and **skin rash**, then run the check.
-3. Open **Reports** to inspect the saved result and print view.
-
-For a direct backend smoke test, run this in another terminal.
-
-```bash
-curl -fsS http://127.0.0.1:8000/predict \
-  -H 'Content-Type: application/json' \
-  -d '{"symptoms":["itching","skin rash"],"top_k":3}'
-```
-
-This call exercises inference only. The authenticated Next.js route handles saving reports.
-
-## Enable AI Chat
-
-The full local path uses **Apple silicon**, **MLX-LM**, and the text portion of [MedGemma 1.5 4B IT](https://huggingface.co/google/medgemma-1.5-4b-it). Allow space for roughly 8.6 GB of original weights, a 2.1 GiB converted copy, and the embedding model. The repository excludes weights, local databases, and source CSVs.
-
-### Prepare the data
-
-Download the [Disease Symptom Prediction dataset](https://www.kaggle.com/datasets/itachi9604/disease-symptom-description-dataset) and review its terms before use. Keep the filenames and case shown below.
-
-| Local path | Purpose |
-|---|---|
-| `data/raw/dataset.csv` | Disease labels and numbered symptom columns |
-| `data/reference/symptom_Description.csv` | Source sentences for the chat response |
-| `data/reference/symptom_precaution.csv` | Reference metadata |
-| `data/reference/Symptom-severity.csv` | Symptom weights for inspection |
-
-The sample archive used during development contained 4,920 rows, 41 disease labels and 131 symptoms, but only **304 distinct symptom combinations**. Keep repeated combinations together when designing evaluation splits. Successful retrieval tests do not establish diagnostic accuracy.
-
-### Train, index, and convert
-
-Stop FastAPI first. Run these commands from the repository root with the virtual environment active. Training replaces `models/xgb_disease_model.joblib`. Run the MedGemma preparation step once after accepting the model terms and obtaining access.
+For fully local evidence selection using [MedGemma 1.5 4B IT](https://huggingface.co/google/medgemma-1.5-4b-it) and MLX Metal:
 
 ```bash
 source .venv/bin/activate
-python backend/ml/train_model.py data/raw/dataset.csv
 python -m backend.rag.embeddings
 python -m backend.rag.disease_index
 hf auth login
 python -m backend.ml.medgemma --prepare
 ```
 
-The classifier also accepts a quoted symptom list or binary symptom columns, but the [CSV index builder](backend/rag/disease_index.py) expects the four-file layout above. Keep its disease labels aligned with the trained model.
+---
 
-Verify the cached models and restart FastAPI.
-
-```bash
-HF_HUB_OFFLINE=1 python -m backend.rag.pipeline itching "skin rash" "nodal skin eruptions"
-HF_HUB_OFFLINE=1 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
-```
-
-In **AI Chat**, try “My head is pounding” and review the suggested term. Add “also nausea” or correct the selection with “remove nausea”. Confirm at least two terms to request evidence. The model may abstain. The two-term threshold is a demo heuristic.
-
-<details>
-<summary>Index maintenance and standalone tools</summary>
-
-| Command from the repository root | Effect |
-|---|---|
-| `python -m backend.rag.ingest` | Rebuilds the guideline corpus and attempts to recreate the Chroma collection under `data/processed/chroma/`. Accepts Markdown, text and PDF files. BM25 remains available if dense indexing fails. |
-| `python -m backend.rag.disease_index` | Refreshes the separate CSV collection under `data/chroma_db/` after reference changes. |
-| `python -m backend.ml.medgemma "Reply with only READY."` | Runs the converted text model directly. |
-| `python -m streamlit run rag_demo.py --server.address 127.0.0.1` | Opens the standalone [evidence explorer](http://127.0.0.1:8501) with sample queries. |
-
-Restart the Python process after replacing cached models or indexes. The Hugging Face offline flag applies to Hub downloads. Chroma's guideline embedder has its own cache.
-
-</details>
-
-## Appointments
-
-[Phase 2 digital consultations](docs/phase-2.md) adds WebRTC video, private doctor notes and approved demo prescriptions with downloadable PDFs and QR reference checks. [Preview the workspace](docs/phase2-consultation.png).
-
-See the [Phase 1 tracker, API and migration guide](docs/phase-1.md). Existing PostgreSQL databases need only the reviewed delta. The historical SQLite migrations are incompatible with PostgreSQL.
-
-Patients and doctors share the [dashboard layout](frontend/src/components/DashboardClient.tsx). The [appointments API](frontend/src/app/api/appointments/route.ts) scopes requests by the authenticated account. Demo directory bookings under `/api/bookings` are separate from doctor appointments and never grant report access.
-
-```mermaid
-sequenceDiagram
-    actor P as Patient
-    participant A as Next.js and PostgreSQL
-    actor D as Assigned doctor
-    P->>A: Request a published slot
-    opt Patient consents to sharing one saved report
-        P->>A: Attach own report
-    end
-    D->>A: Review assigned requests
-    alt Accept
-        D->>A: Reserve slot
-        D->>A: Send recommendation and complete visit
-        P->>A: Refresh appointments
-        A-->>P: Show doctor's recommendation
-    else Decline or patient cancels
-        A->>A: Close request and unlink report
-    end
-```
-
-1. Register a separate fictional account for the doctor. Public registration creates a patient account.
-2. An administrator can assign the **DOCTOR** role and specialty. For local setup, a trusted operator can run the following from `frontend/` with a registered, unused account.
-
-   ```bash
-   node scripts/approve-doctor.mjs doctor@example.invalid "General Medicine"
-   ```
-
-3. Use a separate browser session for [doctor sign-in](http://127.0.0.1:3000/doctor/login). Submit credentials in **Appointments**. An administrator reviews the document reference in **Doctor verification**. Once verified, publish slots under **Availability**. In the patient session, open **Appointments**, select the doctor, choose a time and optionally attach a report.
-4. The selected doctor can see the report as soon as it is shared. Accepting a request declines competing pending requests for that slot. An accepted visit opens a private message thread. Completing the visit makes the thread read-only. Use the bell to review updates.
-
-The [admin panel](http://127.0.0.1:3000/admin) manages accounts, reports, and demo bookings. Review the [admin bootstrap script](frontend/scripts/create-admin.mjs) before granting administrator access. Administrators can view saved reports.
-
-## Sign-in behavior
-
-Opening `/`, `/login` or `/doctor/login` shows the password form even if a dashboard is already open. Registration creates no session. Successful password and email code verification sets a browser session cookie with a 24-hour server limit. Existing sessions keep their original expiry. Direct dashboard access accepts an active session. Opening a login link does not lock other tabs. Use **Logout** before leaving a shared device. Signing in to another account replaces the browser cookie for all tabs, so use separate browser profiles for different accounts.
-
-For the [browser login tests](frontend/tests/login.mjs), follow the [disposable database setup](docs/phase-1.md#repeatable-test-setup). Install smtp-server alongside playwright-core in the temporary tools directory. Start the local production build with SMTP_HOST=127.0.0.1, SMTP_PORT=35982, SMTP_USER=test@example.invalid, SMTP_PASS=local-test and SMTP_FROM=test@example.invalid. Run `MED_TEST_DB=disposable node tests/login.mjs` from frontend/ with the test database URL and NODE_PATH set. The script captures synthetic mail on loopback.
-
-## Configuration
-
-| File | Variables | Use |
-|---|---|---|
-| [Frontend example](frontend/.env.example) | `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`, `BACKEND_API_URL` | PostgreSQL, signed sessions, server-side FastAPI URL |
-| Frontend | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Required for production sign-in codes and opt-in email alerts |
-| [Backend example](.env.example) | `MEDGEMMA_MODEL_ID`, `MAX_TRIAGE_RETRIES` | Model repository and conversational retry limit |
-| Backend | `GOOGLE_API_KEY`, `OPENAI_API_KEY`, `MODEL_REASONING`, `MODEL_FAST`, `MAX_RAG_RETRIES`, `MAX_SAFETY_RETRIES` | Additional settings loaded by [config.py](backend/config.py). The documented local path requires no paid API key. |
+## Environment Variables
 
 > [!IMPORTANT]
-> Keep FastAPI on loopback. Its direct endpoints do not require a Next.js session. Without SMTP credentials, development sign-in exposes a local OTP preview. Keep secrets, patient data, generated indexes and session databases out of commits. Load only trusted Joblib artifacts.
+> Never commit `.env` or `frontend/.env` files. Add production variables directly in **Vercel** and **Render** dashboards.
 
-## API reference
+| Location | Variable | Required | Purpose |
+|---|---|---|---|
+| `frontend/.env` | `DATABASE_URL` / `DIRECT_URL` | Yes | Supabase PostgreSQL pooled & direct URLs |
+| `frontend/.env` | `AUTH_SECRET` | Yes | Random secret for session security |
+| `frontend/.env` | `BACKEND_API_URL` | Yes | FastAPI URL (e.g., Render URL or `http://127.0.0.1:8000`) |
+| `frontend/.env` | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Prod | Gmail SMTP for OTP codes, activation emails, & PDF attachments |
+| `frontend/.env` | `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) | AI | Enables Lab Scanner, Doctor AI Brief/SOAP, & Gemini Admin Copilot |
+| `frontend/.env` | `RX_SIGNING_SECRET` | Recommended | Dedicated 32+ char secret for HMAC-SHA256 prescription signatures |
+| `frontend/.env` | `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET` | Optional | Live Meta WhatsApp Cloud API delivery (`wa.me` fallback works without these) |
+| Root `.env` | `GOOGLE_API_KEY`, `MODEL_FAST`, `MODEL_REASONING`, `MEDGEMMA_MODEL_ID` | Optional | Backend LLM / local MedGemma settings |
 
-[FastAPI interactive docs](http://127.0.0.1:8000/docs) · [Python routes](backend/main.py) · [Next.js route handlers](frontend/src/app/api)
+---
 
-| Method and path | Purpose |
+## Deployment
+
+### Frontend — Vercel
+- Root directory: `frontend/`
+- Build command: `npm run build` (runs `prisma generate && next build`)
+- Add the `frontend/.env` variables listed above in **Vercel → Project Settings → Environment Variables**.
+
+### Backend — Render (`render.yaml`)
+- Configured to train the real **41-disease / 131-symptom** model directly on Linux during build (`data/raw/dataset.csv` is tracked in git to avoid macOS/Linux pickle mismatches):
+  ```bash
+  pip install -r requirements-deploy.txt && python backend/ml/train_model.py data/raw/dataset.csv
+  ```
+- Start command: `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`
+- Health check path: `/health`
+
+### Database — Supabase (Mumbai `ap-south-1`)
+- All public tables run with **Row Level Security (RLS)** enabled.
+
+---
+
+## API Reference
+
+### FastAPI Backend ([`backend/main.py`](backend/main.py))
+| Method & Path | Purpose |
 |---|---|
-| `GET /health` · `GET /symptoms` | Inspect the classifier and its vocabulary |
-| `GET /doctors?disease=migraine` | Query the fictional specialist directory |
-| `GET /rag/search?q=migraine&top_k=3` | Search the guideline corpus |
-| `POST /predict` | Run a structured symptom check |
-| `POST /agents/stream` | Stream graph events as `application/x-ndjson` |
+| `GET /health` · `GET /symptoms` | Model health status & symptom vocabulary |
+| `GET /doctors?disease=<name>` | Cached fictional Chennai specialist directory |
+| `GET /rag/search?q=<query>&top_k=3` | Hybrid BM25 / Chroma guideline search |
+| `POST /predict` | Ranked 41-disease XGBoost prediction + red-flag check |
+| `POST /agents/stream` | Streaming LangGraph NDJSON events |
 
-The browser calls Next.js under `/api`. [Authentication](frontend/src/app/api/auth) handles registration, password and OTP verification, session lookup and logout. [Checks](frontend/src/app/api/checks/route.ts) and [agents](frontend/src/app/api/agents/route.ts) persist account history. [Appointments](frontend/src/app/api/appointments/route.ts) supports `GET`, `POST` and `PATCH` for listing, requesting and updating visits.
+### Next.js App API ([`frontend/src/app/api`](frontend/src/app/api))
+| Area | Key Endpoints |
+|---|---|
+| **Auth & OTP** | `/api/auth/register`, `/api/auth/login`, `/api/auth/otp/verify`, `/api/auth/otp/resend`, `/api/auth/logout`, `/api/auth/me` |
+| **Patient & AI** | `/api/checks`, `/api/agents`, `/api/patient/scan-report`, `/api/reports/[id]/email`, `/api/profile`, `/api/doctors`, `/api/bookings` |
+| **Consultations & Rx** | `/api/appointments`, `/api/slots`, `/api/messages`, `/api/video`, `/api/consult`, `/api/consult/ai-assist`, `/api/prescriptions/email`, `/api/prescriptions/revoke`, `/api/prescriptions/whatsapp`, `/api/verify-prescription`, `/api/webhooks/whatsapp` |
+| **Admin Command Center** | `/api/admin/patients`, `/api/admin/patients/[id]/details`, `/api/admin/patients/[id]/actions`, `/api/admin/doctors`, `/api/admin/doctors/[id]`, `/api/admin/doctors/[id]/schedule`, `/api/admin/appointments/reassign`, `/api/admin/copilot`, `/api/admin/outbreaks`, `/api/admin/reports/[id]`, `/api/admin/bookings/[id]`, `/api/admin/export` |
 
-## Testing
+---
 
-Run the first command with the synthetic classifier. The full suite includes checks for the reference dataset, disease-to-specialist mappings and local index. It does not measure clinical performance.
+## Testing & Verification
 
 ```bash
+# Backend unit tests
 python -m pytest -q tests/test_ml.py tests/test_agents.py
-python -m pytest -q
+
+# Frontend quality gates
+npm --prefix frontend run lint
+./frontend/node_modules/.bin/tsc -p frontend/tsconfig.json --noEmit
+npm --prefix frontend run build
 ```
 
-Run frontend checks from `frontend/`. The production build may need network access for fonts.
+---
 
-```bash
-npm run lint
-npx tsc --noEmit
-npm run build
-```
+## Additional Docs
+- [Architecture Diagram (`docs/architecture.svg`)](docs/architecture.svg)
+- [Phase 1 Tracker & PostgreSQL Guide (`docs/phase-1.md`)](docs/phase-1.md)
+- [Phase 2 Digital Consultations (`docs/phase-2.md`)](docs/phase-2.md)
+- [Preview Consultation Workspace (`docs/phase2-consultation.png`)](docs/phase2-consultation.png)
 
-### Troubleshooting
+---
 
-| Symptom | Where to look |
-|---|---|
-| Health returns `degraded` | Train the classifier, then restart FastAPI. |
-| Chat reports missing labels | Train and index from the same dataset. The synthetic classifier cannot substitute for the CSV index. |
-| Conversion refuses to overwrite an existing directory | Check the existing model with the standalone prompt before preparing another copy. |
-| No bookable doctors | Verify the doctor and publish future slots. The sample directory contains fictional listings. |
-| No login code | Check the local development preview or the SMTP configuration. |
+<div align="center">
 
-## Code map
+Built by **DJAhnaf17** · Academic Showcase & Research Project
 
-| Area | Entry points |
-|---|---|
-| Web UI | [App Router](frontend/src/app) · [Dashboard components](frontend/src/components) |
-| Identity and persistence | [Session helpers](frontend/src/lib/auth.ts) · [Prisma schema](frontend/prisma/schema.prisma) · [Migrations](frontend/prisma/migrations) |
-| Classification | [Training](backend/ml/train_model.py) · [Prediction](backend/ml/ml_tool.py) |
-| Conversation | [Intake](backend/agents/conversation.py) · [LangGraph workflow](backend/graph/workflow.py) · [Streaming API](backend/graph/api.py) |
-| Retrieval | [Guideline search](backend/rag/retriever.py) · [Disease index](backend/rag/disease_index.py) · [Source selection](backend/rag/pipeline.py) |
-| Verification | [Tests](tests) · [Standalone demo](rag_demo.py) |
-
-## Patient diet assistant
-
-Open **AI Chat → Diet assistant** with a patient account. Confirm that general adult meal suggestions are appropriate, choose dietary preferences and ingredients to skip, then try “Plan my day”, “Swap lunch” or “Shopping list”. Preferences and meal requests stay in the current browser session. Leaving the panel resets the plan.
-
-The [meal planner](frontend/src/lib/diet.ts) uses a local TF-IDF nearest-neighbor intent classifier, a fixed recipe collection and explicit filters. It has no generative model or calorie calculation. It pauses suggestions for profiles listing allergies, medical conditions or an age below 18. Use professional review for individual medical diets. Ingredient filters cannot address cross-contact. General references include [WHO healthy diet guidance](https://www.who.int/news-room/fact-sheets/detail/healthy-diet) and [FDA food allergy information](https://www.fda.gov/food/food-labeling-nutrition/food-allergies).
-
-Run `node --test tests/diet.mjs` from frontend/ using Node 26. The care browser suite exercises the mobile meal planner. Set the optional server variable `DOCTOR_AVATAR_ID` to a single account ID to display the labeled fictional Gemini illustration in place of initials. The image grants no verification or clinical access.
+</div>
