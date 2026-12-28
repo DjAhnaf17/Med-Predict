@@ -1,4 +1,5 @@
 """Rank model outputs for development use only."""
+from functools import lru_cache
 import warnings
 
 import joblib
@@ -7,6 +8,12 @@ from backend.portable import index
 
 
 from .features import MODEL_PATH, normalize
+
+
+@lru_cache(maxsize=2)
+def _load_cached_bundle(model_path_str: str, mtime_ns: int):
+    _ = mtime_ns
+    return joblib.load(model_path_str)
 
 
 def predict_disease_ml(symptoms: list[str], top_k: int = 5, *, strict: bool = False) -> list[dict]:
@@ -26,7 +33,8 @@ def predict_disease_ml(symptoms: list[str], top_k: int = 5, *, strict: bool = Fa
                 for i in probabilities.argsort()[::-1][:top_k]]
     if not MODEL_PATH.exists():
         raise FileNotFoundError("Run python backend/ml/train_model.py first.")
-    bundle = joblib.load(MODEL_PATH)
+    mtime_ns = MODEL_PATH.stat().st_mtime_ns
+    bundle = _load_cached_bundle(str(MODEL_PATH), mtime_ns)
     encoder = bundle["symptom_encoder"]
     known = set(map(normalize, symptoms)).intersection(encoder.classes_)
     if not known:

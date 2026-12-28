@@ -33,6 +33,13 @@ def _chunk_search_text(chunk: dict[str, Any]) -> str:
     return f"{disease} {disease} {aliases} {aliases} {specialty} {section} {content}"
 
 
+@lru_cache(maxsize=2)
+def _get_chroma_collection(chroma_dir_str: str):
+    import chromadb
+    client = chromadb.PersistentClient(path=chroma_dir_str)
+    return client.get_collection(COLLECTION_NAME)
+
+
 @lru_cache(maxsize=4)
 def _load_bm25_index(
     corpus_path_str: str,
@@ -121,9 +128,7 @@ def retrieve_guidelines_with_meta(
     ).exists()
     if chroma_dir.exists() and onnx_ready:
         try:
-            import chromadb
-            client = chromadb.PersistentClient(path=str(chroma_dir))
-            collection = client.get_collection(COLLECTION_NAME)
+            collection = _get_chroma_collection(str(chroma_dir))
             if collection.count() > 0:
                 query_kwargs: dict[str, Any] = {
                     "query_texts": [expanded_query],
