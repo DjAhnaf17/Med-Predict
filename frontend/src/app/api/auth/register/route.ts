@@ -3,11 +3,12 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/auth";
 import {
-  ACTIVATION_OTP_TTL_MINUTES,
-  generateOtpCode,
-  hashOtpCode,
+  ACTIVATION_LINK_TTL_HOURS,
+  generateActivationToken,
+  getSafeAppOrigin,
+  hashActivationToken,
   maskEmail,
-  sendLoginOtpEmail,
+  sendAccountActivationEmail,
 } from "@/lib/otp";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { registerSchema } from "@/lib/validation";
@@ -71,7 +72,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Create user as UNVERIFIED (emailVerifiedAt: null). Do NOT issue a session cookie yet.
+    // Create user as UNVERIFIED (emailVerifiedAt: null). Never issue a session on signup.
     const user = await prisma.user.create({
       data: {
         fullName,
@@ -91,16 +92,16 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    const code = generateOtpCode();
+    const rawToken = generateActivationToken();
     const expiresAt = new Date(
-      Date.now() + ACTIVATION_OTP_TTL_MINUTES * 60_000
+      Date.now() + ACTIVATION_LINK_TTL_HOURS * 60 * 60_000
     );
 
     const challenge = await prisma.emailOtp.create({
       data: {
         userId: user.id,
         email: user.email,
-        codeHash: hashOtpCode(user.email, code),
+        codeHash: hashActivationToken(user.email, rawToken),
         purpose: "VERIFY_EMAIL",
         rememberMe: false,
         expiresAt,
@@ -108,23 +109,25 @@ export async function POST(request: NextRequest) {
       select: { id: true, expiresAt: true },
     });
 
-    const delivery = await sendLoginOtpEmail({
+    const origin = getSafeAppOrigin(request.url);
+    const activationUrl = `${origin}/activate?id=${encodeURIComponent(
+      challenge.id
+    )}&token=${encodeURIComponent(rawToken)}`;
+
+    const delivery = await sendAccountActivationEmail({
       to: user.email,
       fullName: user.fullName,
-      code,
-      purpose: "VERIFY_EMAIL",
+      activationUrl,
     });
 
     return NextResponse.json(
       {
-        activationRequired: true,
-        purpose: "VERIFY_EMAIL",
-        challengeId: challenge.id,
+        activationEmailSent: true,
         maskedEmail: maskEmail(user.email),
         expiresAt: challenge.expiresAt.toISOString(),
         deliveredVia: delivery.deliveredVia,
-        ...(delivery.devPreviewOtp
-          ? { devPreviewOtp: delivery.devPreviewOtp }
+        ...(delivery.devPreviewUrl
+          ? { devPreviewUrl: delivery.devPreviewUrl }
           : {}),
       },
       { status: 201 }

@@ -13,15 +13,11 @@ import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeft,
-  ArrowRight,
   CheckCircle2,
   Eye,
   EyeOff,
   Loader2,
-  Lock,
-  Mail,
   RefreshCw,
-  ShieldCheck,
 } from "lucide-react";
 
 interface FieldErrors {
@@ -32,7 +28,6 @@ interface FieldErrors {
 interface OtpChallenge {
   challengeId: string;
   maskedEmail: string;
-  purpose: "LOGIN" | "VERIFY_EMAIL";
   deliveredVia: "smtp" | "dev_console";
   devPreviewOtp?: string;
 }
@@ -41,7 +36,8 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next");
   const safeNext =
-    nextPath && /^\/(dashboard|doctor|admin|reports\/[A-Za-z0-9_-]+\/print)$/.test(nextPath)
+    nextPath &&
+    /^\/(dashboard|doctor|admin|reports\/[A-Za-z0-9_-]+\/print)$/.test(nextPath)
       ? nextPath
       : doctor
         ? "/doctor"
@@ -49,40 +45,24 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  useEffect(() => {
-    function restore(event: PageTransitionEvent) {
-      if (event.persisted) window.location.reload();
-    }
-    window.addEventListener("pageshow", restore);
-    return () => window.removeEventListener("pageshow", restore);
-  }, []);
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
-  const [successNotice, setSuccessNotice] = useState<string | null>(() =>
-    searchParams.get("registered") === "1"
-      ? "Account created. Please check your email and sign in."
-      : null
-  );
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // Step 2: 6-digit Email OTP (account activation or sign-in)
-  const [challenge, setChallenge] = useState<OtpChallenge | null>(() => {
-    const isActivate = searchParams.get("activate") === "1";
-    const challengeId = searchParams.get("challengeId");
-    const masked = searchParams.get("masked");
-    if (isActivate && challengeId && masked) {
-      return {
-        challengeId,
-        maskedEmail: masked,
-        purpose: "VERIFY_EMAIL",
-        deliveredVia:
-          searchParams.get("via") === "dev_console" ? "dev_console" : "smtp",
-        devPreviewOtp: searchParams.get("devOtp") ?? undefined,
-      };
+  const [needsActivation, setNeedsActivation] = useState(false);
+  const [resendingActivation, setResendingActivation] = useState(false);
+  const [successNotice, setSuccessNotice] = useState<string | null>(() => {
+    if (searchParams.get("activated") === "1") {
+      return "Your account is active. You can sign in now.";
+    }
+    if (searchParams.get("registered") === "1") {
+      return "Account created. Open the activation link in your email before signing in.";
     }
     return null;
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Step 2: 6-digit login OTP (after email is already activated)
+  const [challenge, setChallenge] = useState<OtpChallenge | null>(null);
   const [otpDigits, setOtpDigits] = useState<string[]>([
     "",
     "",
@@ -96,6 +76,14 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
   const digitRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   useEffect(() => {
+    function restore(event: PageTransitionEvent) {
+      if (event.persisted) window.location.reload();
+    }
+    window.addEventListener("pageshow", restore);
+    return () => window.removeEventListener("pageshow", restore);
+  }, []);
+
+  useEffect(() => {
     if (!challenge || resendCooldown <= 0) return;
     const timer = setInterval(() => {
       setResendCooldown((prev) => Math.max(0, prev - 1));
@@ -104,25 +92,18 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
   }, [challenge, resendCooldown]);
 
   useEffect(() => {
-    if (challenge) {
-      digitRefs.current[0]?.focus();
-    }
+    if (challenge) digitRefs.current[0]?.focus();
   }, [challenge]);
 
   function validateClient(): boolean {
     const errors: FieldErrors = {};
     const trimmedEmail = email.trim();
-
     if (!trimmedEmail) {
       errors.email = "Email is required.";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       errors.email = "Enter a valid email address.";
     }
-
-    if (!password) {
-      errors.password = "Password is required.";
-    }
-
+    if (!password) errors.password = "Password is required.";
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   }
@@ -130,7 +111,7 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
   async function handlePasswordSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(null);
-
+    setNeedsActivation(false);
     if (!validateClient()) return;
 
     setIsSubmitting(true);
@@ -146,10 +127,12 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
       });
 
       const data = await response.json().catch(() => ({}));
-
       if (!response.ok) {
         if (data.fieldErrors && typeof data.fieldErrors === "object") {
           setFieldErrors(data.fieldErrors);
+        }
+        if (data.activationRequired) {
+          setNeedsActivation(true);
         }
         setFormError(data.error ?? "Invalid email or password.");
         return;
@@ -163,25 +146,50 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
         setChallenge({
           challengeId: data.challengeId,
           maskedEmail: data.maskedEmail ?? email,
-          purpose: data.purpose === "VERIFY_EMAIL" ? "VERIFY_EMAIL" : "LOGIN",
           deliveredVia: data.deliveredVia ?? "dev_console",
           devPreviewOtp: data.devPreviewOtp,
         });
         return;
       }
 
-      setFormError("Verification could not start. Please sign in again.");
+      setFormError("Sign-in could not continue. Please try again.");
     } catch {
-      setFormError("Unable to reach the server. Please check your connection.");
+      setFormError("Unable to reach the server. Check your connection.");
     } finally {
       setIsSubmitting(false);
+    }
+  }
+
+  async function handleResendActivationLink() {
+    if (!email.trim() || resendingActivation) return;
+    setResendingActivation(true);
+    setFormError(null);
+    try {
+      const res = await fetch("/api/auth/activation/resend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setFormError(data.error ?? "Could not send activation email.");
+        return;
+      }
+      setNeedsActivation(false);
+      setSuccessNotice(
+        data.message ??
+          "If an unverified account exists for that email, we’ve sent a new activation link."
+      );
+    } catch {
+      setFormError("Could not reach the server. Please try again.");
+    } finally {
+      setResendingActivation(false);
     }
   }
 
   function handleDigitChange(index: number, raw: string) {
     const cleaned = raw.replace(/\D/g, "");
     setFormError(null);
-
     if (!cleaned) {
       setOtpDigits((prev) => {
         const next = [...prev];
@@ -190,40 +198,33 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
       });
       return;
     }
-
     const digit = cleaned[cleaned.length - 1];
     setOtpDigits((prev) => {
       const next = [...prev];
       next[index] = digit;
       return next;
     });
-
-    if (index < 5) {
-      digitRefs.current[index + 1]?.focus();
-    }
+    if (index < 5) digitRefs.current[index + 1]?.focus();
   }
 
-  function handleDigitKeyDown(index: number, e: KeyboardEvent<HTMLInputElement>) {
+  function handleDigitKeyDown(
+    index: number,
+    e: KeyboardEvent<HTMLInputElement>
+  ) {
     if (e.key === "Backspace" && !otpDigits[index] && index > 0) {
       digitRefs.current[index - 1]?.focus();
     }
   }
 
   function handlePaste(e: ClipboardEvent<HTMLDivElement>) {
-    const pasted = e.clipboardData
-      .getData("text")
-      .replace(/\D/g, "")
-      .slice(0, 6);
+    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
     if (!pasted) return;
     e.preventDefault();
     const next = ["", "", "", "", "", ""];
-    for (let i = 0; i < pasted.length; i++) {
-      next[i] = pasted[i];
-    }
+    for (let i = 0; i < pasted.length; i++) next[i] = pasted[i];
     setOtpDigits(next);
     setFormError(null);
-    const focusIdx = Math.min(pasted.length, 5);
-    digitRefs.current[focusIdx]?.focus();
+    digitRefs.current[Math.min(pasted.length, 5)]?.focus();
   }
 
   async function handleOtpSubmit(event: FormEvent<HTMLFormElement>) {
@@ -233,7 +234,7 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
 
     const code = otpDigits.join("");
     if (code.length !== 6) {
-      setFormError("Enter all 6 digits of your verification code.");
+      setFormError("Enter all 6 digits of your sign-in code.");
       return;
     }
 
@@ -242,30 +243,13 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
       const res = await fetch("/api/auth/otp/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          challengeId: challenge.challengeId,
-          code,
-        }),
+        body: JSON.stringify({ challengeId: challenge.challengeId, code }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setFormError(data.error ?? "Incorrect verification code.");
+        setFormError(data.error ?? "Incorrect sign-in code.");
         return;
       }
-
-      if (data.activated) {
-        setChallenge(null);
-        setOtpDigits(["", "", "", "", "", ""]);
-        setPassword("");
-        setFormError(null);
-        setSuccessNotice(
-          data.message ??
-            "Account activated. Please sign in with your email and password."
-        );
-        window.history.replaceState(null, "", doctor ? "/doctor/login" : "/login");
-        return;
-      }
-
       window.location.replace(safeNext);
     } catch {
       setFormError("Unable to verify code. Please try again.");
@@ -274,7 +258,7 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
     }
   }
 
-  async function handleResend() {
+  async function handleResendOtp() {
     if (!challenge || resendCooldown > 0 || isResending) return;
     setFormError(null);
     setIsResending(true);
@@ -312,72 +296,39 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
   if (challenge) {
     return (
       <form onSubmit={handleOtpSubmit} noValidate className="space-y-5">
-        <div className="rounded-xl border border-[#cfe0fb] bg-[#eff4ff] p-3.5 text-xs text-[#234375]">
-          <div className="flex items-start gap-2.5">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#1246c8]" />
-            <div>
-              <p className="font-semibold text-[#0f2544]">
-                {challenge.purpose === "VERIFY_EMAIL"
-                  ? "Activate your account"
-                  : "Enter the 6-digit code"}
-              </p>
-              <p className="mt-0.5 text-[#4a5d79]">
-                {challenge.purpose === "VERIFY_EMAIL"
-                  ? challenge.deliveredVia === "smtp"
-                    ? `Account created! Enter the 6-digit activation code sent to ${challenge.maskedEmail}.`
-                    : `Account created! Local demo activation code generated for ${challenge.maskedEmail}.`
-                  : challenge.deliveredVia === "smtp"
-                    ? `We sent a code to ${challenge.maskedEmail}.`
-                    : `Local demo mode: code generated for ${challenge.maskedEmail} (expires in 5 min).`}
-              </p>
-            </div>
-          </div>
+        <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-600">
+          <p className="font-semibold text-[#0f2544]">Enter your sign-in code</p>
+          <p className="mt-0.5">
+            {challenge.deliveredVia === "smtp"
+              ? `We emailed a 6-digit code to ${challenge.maskedEmail}.`
+              : `Local dev mode: code generated for ${challenge.maskedEmail}.`}
+          </p>
         </div>
 
         {challenge.devPreviewOtp && (
-          <div className="rounded-xl border border-dashed border-[#f2b73b] bg-[#fef9ed] px-3.5 py-2.5 text-center text-xs text-[#8f6007]">
-            <p className="font-medium">
-              Dev preview code (add Gmail SMTP in <code>frontend/.env</code> for
-              real email):
-            </p>
-            <p className="mt-1 font-mono text-lg font-bold tracking-[0.3em] text-[#0f2544]">
+          <div className="rounded-lg border border-dashed border-amber-400 bg-amber-50 p-3 text-center text-xs text-amber-900">
+            <p className="font-medium">Dev preview code:</p>
+            <p className="mt-1 font-mono text-lg font-bold tracking-[0.28em] text-[#0f2544]">
               {challenge.devPreviewOtp}
             </p>
           </div>
         )}
 
-        {successNotice && (
-        <div
-          role="status"
-          className="flex items-start gap-2.5 rounded-xl border border-[#b9e7cd] bg-[#e9f8ef] px-3.5 py-3 text-sm text-[#146c3e]"
-        >
-          <CheckCircle2
-            className="mt-0.5 h-4 w-4 shrink-0 text-[#1e9e5a]"
-            aria-hidden="true"
-          />
-          <span>{successNotice}</span>
-        </div>
-      )}
-
-      {formError && (
+        {formError && (
           <div
             role="alert"
-            aria-live="assertive"
-            className="flex items-start gap-2.5 rounded-xl border border-[#f2b5a8] bg-[#fef1ee] px-3.5 py-3 text-sm text-[#a63421]"
+            className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
           >
-            <AlertCircle
-              className="mt-0.5 h-4 w-4 shrink-0 text-[#d14d35]"
-              aria-hidden="true"
-            />
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
             <span>{formError}</span>
           </div>
         )}
 
         <div
           onPaste={handlePaste}
-          className="grid grid-cols-6 gap-2 sm:gap-2.5"
+          className="grid grid-cols-6 gap-2"
           role="group"
-          aria-label="6-digit verification code"
+          aria-label="6-digit sign-in code"
         >
           {otpDigits.map((digit, index) => (
             <input
@@ -387,13 +338,13 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
               }}
               type="text"
               inputMode="numeric"
-              maxLength={1}
               autoComplete={index === 0 ? "one-time-code" : "off"}
-              aria-label={`Digit ${index + 1}`}
+              maxLength={1}
               value={digit}
               onChange={(e) => handleDigitChange(index, e.target.value)}
               onKeyDown={(e) => handleDigitKeyDown(index, e)}
-              className="h-12 w-full rounded-xl border border-[#dce5f7] bg-[#f3f6fd] text-center font-mono text-lg font-bold text-[#0f2544] transition focus:border-[#1246c8] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#1246c8]/15 sm:h-14"
+              aria-label={`Digit ${index + 1}`}
+              className="h-12 w-full rounded-lg border border-slate-300 bg-white text-center font-mono text-lg font-semibold text-[#0f2544] focus:border-[#1246c8] focus:outline-none focus:ring-2 focus:ring-[#1246c8]/15"
             />
           ))}
         </div>
@@ -401,51 +352,38 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1246c8] px-5 text-sm font-semibold text-white shadow-md shadow-[#1246c8]/25 transition hover:bg-[#0e38a4] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1246c8] focus-visible:ring-offset-2 disabled:opacity-70"
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#1246c8] text-sm font-medium text-white transition hover:bg-[#0e38a4] disabled:opacity-60"
         >
           {isSubmitting ? (
             <>
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              <span>
-                {challenge.purpose === "VERIFY_EMAIL"
-                  ? "Activating…"
-                  : "Verifying…"}
-              </span>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <span>Verifying…</span>
             </>
           ) : (
-            <>
-              <span>
-                {challenge.purpose === "VERIFY_EMAIL"
-                  ? "Activate Account"
-                  : "Verify & Sign in"}
-              </span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </>
+            <span>Verify and sign in</span>
           )}
         </button>
 
-        <div className="flex items-center justify-between pt-1 text-xs">
+        <div className="flex items-center justify-between text-xs text-slate-600">
           <button
             type="button"
             onClick={() => {
               setChallenge(null);
+              setOtpDigits(["", "", "", "", "", ""]);
               setFormError(null);
             }}
-            className="inline-flex items-center gap-1 font-medium text-[#5a6b84] hover:text-[#0f2544]"
+            className="inline-flex items-center gap-1 hover:text-[#0f2544]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back</span>
           </button>
-
           <button
             type="button"
             disabled={resendCooldown > 0 || isResending}
-            onClick={handleResend}
-            className="inline-flex items-center gap-1 font-semibold text-[#1246c8] hover:underline disabled:cursor-not-allowed disabled:text-[#8b9bb4] disabled:no-underline"
+            onClick={handleResendOtp}
+            className="inline-flex items-center gap-1 font-medium text-[#1246c8] disabled:text-slate-400"
           >
-            <RefreshCw
-              className={`h-3 w-3 ${isResending ? "animate-spin" : ""}`}
-            />
+            <RefreshCw className="h-3.5 w-3.5" />
             <span>
               {resendCooldown > 0
                 ? `Resend in ${resendCooldown}s`
@@ -457,22 +395,17 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
     );
   }
 
+  const inputBase =
+    "h-10 w-full rounded-lg border bg-white px-3 text-sm text-slate-900 placeholder-slate-400 transition focus:outline-none focus:ring-2";
+
   return (
-    <form
-      onSubmit={handlePasswordSubmit}
-      noValidate
-      autoComplete="off"
-      className="space-y-4"
-    >
+    <form onSubmit={handlePasswordSubmit} noValidate className="space-y-4">
       {successNotice && (
         <div
           role="status"
-          className="flex items-start gap-2.5 rounded-xl border border-[#b9e7cd] bg-[#e9f8ef] px-3.5 py-3 text-sm text-[#146c3e]"
+          className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-900"
         >
-          <CheckCircle2
-            className="mt-0.5 h-4 w-4 shrink-0 text-[#1e9e5a]"
-            aria-hidden="true"
-          />
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
           <span>{successNotice}</span>
         </div>
       )}
@@ -481,166 +414,124 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
         <div
           role="alert"
           aria-live="assertive"
-          className="flex items-start gap-2.5 rounded-xl border border-[#f2b5a8] bg-[#fef1ee] px-3.5 py-3 text-sm text-[#a63421]"
+          className="space-y-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
         >
-          <AlertCircle
-            className="mt-0.5 h-4 w-4 shrink-0 text-[#d14d35]"
-            aria-hidden="true"
-          />
-          <span>{formError}</span>
+          <div className="flex items-start gap-2">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+            <span>{formError}</span>
+          </div>
+          {needsActivation && (
+            <button
+              type="button"
+              disabled={resendingActivation}
+              onClick={handleResendActivationLink}
+              className="ml-6 text-xs font-semibold text-[#1246c8] underline hover:text-[#0e38a4] disabled:opacity-50"
+            >
+              {resendingActivation
+                ? "Sending activation link…"
+                : "Resend activation link"}
+            </button>
+          )}
         </div>
       )}
 
-      {searchParams.get("registered")==="1" && <p role="status" className="rounded-xl bg-blue-50 px-3 py-2 text-sm text-blue-900">Account created. Sign in to verify your email.</p>}
-      {/* Email Field */}
-      <div className="space-y-1.5">
+      <div>
         <label
           htmlFor="login-email"
-          className="block text-xs font-semibold text-[#0f2544]"
+          className="mb-1 block text-xs font-medium text-slate-700"
         >
-          Email
+          Email address
         </label>
-        <div className="relative">
-          <Mail
-            className="pointer-events-none absolute top-1/2 left-3.5 h-[18px] w-[18px] -translate-y-1/2 text-[#7386a3]"
-            aria-hidden="true"
-          />
-          <input
-            id="login-email"
-            name="email"
-            type="email"
-            autoComplete="off"
-            inputMode="email"
-            placeholder="you@example.com"
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (fieldErrors.email) {
-                setFieldErrors((prev) => ({ ...prev, email: undefined }));
-              }
-            }}
-            aria-invalid={Boolean(fieldErrors.email)}
-            aria-describedby={fieldErrors.email ? "login-email-error" : undefined}
-            className={`h-11 w-full rounded-xl border bg-[#f3f6fd] pr-4 pl-11 text-sm text-[#0f2544] placeholder-[#8b9bb4] transition focus:bg-white focus:outline-none focus:ring-4 sm:h-12 ${
-              fieldErrors.email
-                ? "border-[#e06b53] focus:border-[#d14d35] focus:ring-[#e06b53]/15"
-                : "border-[#dce5f7] hover:border-[#bfd0f2] focus:border-[#1246c8] focus:ring-[#1246c8]/12"
-            }`}
-          />
-        </div>
+        <input
+          id="login-email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          inputMode="email"
+          placeholder="you@example.com"
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            setFieldErrors((p) => ({ ...p, email: undefined }));
+          }}
+          aria-invalid={Boolean(fieldErrors.email)}
+          className={`${inputBase} ${
+            fieldErrors.email
+              ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+              : "border-slate-300 hover:border-slate-400 focus:border-[#1246c8] focus:ring-[#1246c8]/15"
+          }`}
+        />
         {fieldErrors.email && (
-          <p
-            id="login-email-error"
-            role="alert"
-            className="flex items-center gap-1.5 text-xs text-[#c23f28]"
-          >
-            <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{fieldErrors.email}</span>
-          </p>
+          <p className="mt-1 text-xs text-red-700">{fieldErrors.email}</p>
         )}
       </div>
 
-      {/* Password Field */}
-      <div className="space-y-1.5">
+      <div>
         <label
           htmlFor="login-password"
-          className="block text-xs font-semibold text-[#0f2544]"
+          className="mb-1 block text-xs font-medium text-slate-700"
         >
           Password
         </label>
         <div className="relative">
-          <Lock
-            className="pointer-events-none absolute top-1/2 left-3.5 h-[18px] w-[18px] -translate-y-1/2 text-[#7386a3]"
-            aria-hidden="true"
-          />
           <input
             id="login-password"
             name="password"
             type={showPassword ? "text" : "password"}
-            autoComplete="new-password"
-            placeholder="Enter your password"
+            autoComplete="current-password"
+            placeholder="Your password"
             value={password}
             onChange={(e) => {
               setPassword(e.target.value);
-              if (fieldErrors.password) {
-                setFieldErrors((prev) => ({ ...prev, password: undefined }));
-              }
+              setFieldErrors((p) => ({ ...p, password: undefined }));
             }}
             aria-invalid={Boolean(fieldErrors.password)}
-            aria-describedby={
-              fieldErrors.password ? "login-password-error" : undefined
-            }
-            className={`h-11 w-full rounded-xl border bg-[#f3f6fd] pr-12 pl-11 text-sm text-[#0f2544] placeholder-[#8b9bb4] transition focus:bg-white focus:outline-none focus:ring-4 sm:h-12 ${
+            className={`${inputBase} pr-10 ${
               fieldErrors.password
-                ? "border-[#e06b53] focus:border-[#d14d35] focus:ring-[#e06b53]/15"
-                : "border-[#dce5f7] hover:border-[#bfd0f2] focus:border-[#1246c8] focus:ring-[#1246c8]/12"
+                ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                : "border-slate-300 hover:border-slate-400 focus:border-[#1246c8] focus:ring-[#1246c8]/15"
             }`}
           />
           <button
             type="button"
-            onClick={() => setShowPassword((prev) => !prev)}
+            onClick={() => setShowPassword((v) => !v)}
             aria-label={showPassword ? "Hide password" : "Show password"}
-            aria-pressed={showPassword}
-            className="absolute top-1/2 right-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#667996] transition hover:bg-[#e4ecfb] hover:text-[#1246c8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1246c8]/60"
+            className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
           >
-            {showPassword ? (
-              <EyeOff className="h-[18px] w-[18px]" aria-hidden="true" />
-            ) : (
-              <Eye className="h-[18px] w-[18px]" aria-hidden="true" />
-            )}
+            {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
         </div>
         {fieldErrors.password && (
-          <p
-            id="login-password-error"
-            role="alert"
-            className="flex items-center gap-1.5 text-xs text-[#c23f28]"
-          >
-            <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{fieldErrors.password}</span>
-          </p>
+          <p className="mt-1 text-xs text-red-700">{fieldErrors.password}</p>
         )}
       </div>
 
-      <p className="text-xs leading-5 text-slate-600">
-        Each sign-in requires your password and a new email code.
-      </p>
-
-      {/* Primary Button */}
       <button
         type="submit"
         disabled={isSubmitting}
-        className="group mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1246c8] px-5 text-sm font-semibold text-white shadow-md shadow-[#1246c8]/25 transition hover:bg-[#0e38a4] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1246c8] focus-visible:ring-offset-2 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
+        className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#1246c8] text-sm font-medium text-white transition hover:bg-[#0e38a4] disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isSubmitting ? (
           <>
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            <span>Sending code…</span>
+            <Loader2 className="h-4 w-4 animate-spin" />
+            <span>Checking account…</span>
           </>
         ) : (
-          <>
-            <span>Continue</span>
-            <ArrowRight
-              className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
-          </>
+          <span>Continue</span>
         )}
       </button>
 
-      <Link href={doctor ? "/login" : "/doctor/login"} className="block text-center text-sm font-semibold text-[#1246c8]">
-        {doctor ? "Patient sign in" : "Doctor sign in"}
-      </Link>
       {!doctor && (
-      <p className="pt-2 text-center text-xs text-[#5a6b84]">
-        Don&apos;t have an account?{" "}
-        <Link
-          href="/register"
-          className="font-semibold text-[#1246c8] underline-offset-4 transition hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1246c8]/60"
-        >
-          Sign up
-        </Link>
-      </p>)}
+        <p className="pt-1 text-center text-xs text-slate-600">
+          Don&rsquo;t have an account?{" "}
+          <Link
+            href="/register"
+            className="font-medium text-[#1246c8] hover:underline"
+          >
+            Create one
+          </Link>
+        </p>
+      )}
     </form>
   );
 }

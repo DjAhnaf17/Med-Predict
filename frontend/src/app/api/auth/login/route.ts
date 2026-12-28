@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/auth";
 import {
-  ACTIVATION_OTP_TTL_MINUTES,
   generateOtpCode,
   hashOtpCode,
   maskEmail,
@@ -79,17 +78,23 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // If account hasn't been activated yet, send VERIFY_EMAIL OTP instead of signing in
-    const purpose: OtpPurpose = user.emailVerifiedAt
-      ? "LOGIN"
-      : "VERIFY_EMAIL";
-    const ttlMinutes =
-      purpose === "VERIFY_EMAIL"
-        ? ACTIVATION_OTP_TTL_MINUTES
-        : OTP_TTL_MINUTES;
+    // Block sign-in until the user activates their account via the emailed link.
+    if (!user.emailVerifiedAt) {
+      return NextResponse.json(
+        {
+          error:
+            "Please activate your account from the email we sent you before signing in.",
+          activationRequired: true,
+        },
+        { status: 403 }
+      );
+    }
+
+    const purpose: OtpPurpose = "LOGIN";
+    const ttlMinutes = OTP_TTL_MINUTES;
 
     await prisma.emailOtp.updateMany({
-      where: { userId: user.id, usedAt: null },
+      where: { userId: user.id, purpose: "LOGIN", usedAt: null },
       data: { usedAt: new Date() },
     });
 

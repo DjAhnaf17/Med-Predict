@@ -1,15 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import {
-  ACTIVATION_OTP_TTL_MINUTES,
   generateOtpCode,
   hashOtpCode,
   OTP_RESEND_COOLDOWN_SECONDS,
   OTP_TTL_MINUTES,
   sendLoginOtpEmail,
-  type OtpPurpose,
 } from "@/lib/otp";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const resendSchema = z.object({
   challengeId: z.string().trim().min(1),
@@ -17,6 +16,15 @@ const resendSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
+    const ip = getClientIp(request.headers);
+    const rate = checkRateLimit(`otp-resend:${ip}`, 10, 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Too many attempts. Please wait a minute." },
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } }
+      );
+    }
+
     const body = await request.json().catch(() => null);
     const parsed = resendSchema.safeParse(body);
     if (!parsed.success) {
@@ -26,10 +34,19 @@ export async function POST(request: NextRequest) {
     const existing = await prisma.emailOtp.findUnique({
       where: { id: parsed.data.challengeId },
     });
-    if (!existing) {
+    if (!existing || existing.usedAt) {
       return NextResponse.json(
-        { error: "Verification session expired. Please try again." },
+        { error: "Verification session expired. Please sign in again." },
         { status: 404 }
+      );
+    }
+    if (existing.purpose !== "LOGIN") {
+      return NextResponse.json(
+        {
+          error:
+            "Account activation uses an email link. Request a new activation link instead.",
+        },
+        { status: 400 }
       );
     }
 
@@ -57,22 +74,15 @@ export async function POST(request: NextRequest) {
       data: { usedAt: new Date() },
     });
 
-    const purpose: OtpPurpose =
-      existing.purpose === "VERIFY_EMAIL" ? "VERIFY_EMAIL" : "LOGIN";
-    const ttlMinutes =
-      purpose === "VERIFY_EMAIL"
-        ? ACTIVATION_OTP_TTL_MINUTES
-        : OTP_TTL_MINUTES;
-
     const code = generateOtpCode();
-    const expiresAt = new Date(Date.now() + ttlMinutes * 60_000);
+    const expiresAt = new Date(Date.now() + OTP_TTL_MINUTES * 60_000);
 
     const fresh = await prisma.emailOtp.create({
       data: {
         userId: user.id,
         email: user.email,
         codeHash: hashOtpCode(user.email, code),
-        purpose,
+        purpose: "LOGIN",
         rememberMe: existing.rememberMe,
         expiresAt,
       },
@@ -83,12 +93,12 @@ export async function POST(request: NextRequest) {
       to: user.email,
       fullName: user.fullName,
       code,
-      purpose,
+      purpose: "LOGIN",
     });
 
     return NextResponse.json({
       challengeId: fresh.id,
-      purpose,
+      purpose: "LOGIN",
       expiresAt: fresh.expiresAt.toISOString(),
       deliveredVia: delivery.deliveredVia,
       ...(delivery.devPreviewOtp

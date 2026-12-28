@@ -1,19 +1,15 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   AlertCircle,
-  ArrowRight,
   Check,
   CheckCircle2,
   Eye,
   EyeOff,
   Loader2,
-  Lock,
   Mail,
-  User,
 } from "lucide-react";
 import { evaluatePasswordStrength } from "@/lib/validation";
 
@@ -25,9 +21,14 @@ interface FieldErrors {
   acceptedConsent?: string;
 }
 
-export function RegisterForm() {
-  const router = useRouter();
+interface ActivationSentState {
+  email: string;
+  maskedEmail: string;
+  deliveredVia: "smtp" | "dev_console";
+  devPreviewUrl?: string;
+}
 
+export function RegisterForm() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -39,27 +40,23 @@ export function RegisterForm() {
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const [sent, setSent] = useState<ActivationSentState | null>(null);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resendNotice, setResendNotice] = useState<string | null>(null);
+  const [isResending, setIsResending] = useState(false);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setInterval(
+      () => setResendCooldown((prev) => Math.max(0, prev - 1)),
+      1000
+    );
+    return () => clearInterval(timer);
+  }, [resendCooldown]);
+
   const strength = useMemo(() => evaluatePasswordStrength(password), [password]);
   const passwordsMatch =
     confirmPassword.length > 0 && password === confirmPassword;
-
-  const strengthBarColor =
-    strength.score <= 1
-      ? "bg-[#e06b53]"
-      : strength.score === 2
-        ? "bg-[#f2b73b]"
-        : strength.score === 3
-          ? "bg-[#2bb3c0]"
-          : "bg-[#1e9e5a]";
-
-  const strengthTextColor =
-    strength.score <= 1
-      ? "text-[#c23f28]"
-      : strength.score === 2
-        ? "text-[#b87b0a]"
-        : strength.score === 3
-          ? "text-[#17838e]"
-          : "text-[#167e46]";
 
   function clearFieldError(field: keyof FieldErrors) {
     setFieldErrors((prev) =>
@@ -70,7 +67,7 @@ export function RegisterForm() {
   function validateClient(): boolean {
     const errors: FieldErrors = {};
     if (fullName.trim().length < 2) {
-      errors.fullName = "Full name must be at least 2 characters.";
+      errors.fullName = "Enter your full name (at least 2 characters).";
     }
     if (!email.trim()) {
       errors.email = "Email is required.";
@@ -87,13 +84,12 @@ export function RegisterForm() {
       errors.password = "Include at least one symbol.";
     }
     if (!confirmPassword) {
-      errors.confirmPassword = "Please confirm your password.";
+      errors.confirmPassword = "Confirm your password.";
     } else if (password !== confirmPassword) {
       errors.confirmPassword = "Passwords do not match.";
     }
     if (!acceptedConsent) {
-      errors.acceptedConsent =
-        "Please acknowledge the notice above to continue.";
+      errors.acceptedConsent = "Please confirm the notice below to continue.";
     }
 
     setFieldErrors(errors);
@@ -103,17 +99,17 @@ export function RegisterForm() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(null);
-
     if (!validateClient()) return;
 
     setIsSubmitting(true);
     try {
+      const normalizedEmail = email.trim();
       const response = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           fullName: fullName.trim(),
-          email: email.trim(),
+          email: normalizedEmail,
           password,
           confirmPassword,
           acceptedConsent,
@@ -121,261 +117,290 @@ export function RegisterForm() {
       });
 
       const data = await response.json().catch(() => ({}));
-
       if (!response.ok) {
         if (data.fieldErrors && typeof data.fieldErrors === "object") {
           setFieldErrors(data.fieldErrors);
         }
         setFormError(
-          data.error ?? "Unable to create your account. Please check your details."
+          data.error ?? "Unable to create your account. Check your details."
         );
         return;
       }
 
-      if (data.activationRequired && data.challengeId) {
-        const params = new URLSearchParams({
-          activate: "1",
-          challengeId: data.challengeId,
-          masked: data.maskedEmail ?? email.trim(),
-          via: data.deliveredVia ?? "smtp",
-        });
-        if (data.devPreviewOtp) {
-          params.set("devOtp", data.devPreviewOtp);
-        }
-        router.replace(`/login?${params.toString()}`);
-        return;
-      }
-
-      router.replace("/login?registered=1");
-      router.refresh();
+      setPassword("");
+      setConfirmPassword("");
+      setSent({
+        email: normalizedEmail,
+        maskedEmail: data.maskedEmail ?? normalizedEmail,
+        deliveredVia: data.deliveredVia === "dev_console" ? "dev_console" : "smtp",
+        devPreviewUrl: data.devPreviewUrl,
+      });
+      setResendCooldown(30);
     } catch {
-      setFormError("Unable to reach the server. Please check your connection.");
+      setFormError("Unable to reach the server. Check your connection.");
     } finally {
       setIsSubmitting(false);
     }
   }
 
+  async function handleResendActivation() {
+    if (!sent || resendCooldown > 0 || isResending) return;
+    setIsResending(true);
+    setResendNotice(null);
+    setFormError(null);
+    try {
+      const res = await fetch("/api/auth/activation/resend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: sent.email }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setFormError(data.error ?? "Could not resend activation email.");
+        return;
+      }
+      setResendNotice(
+        data.message ?? "A new activation link has been sent to your inbox."
+      );
+      if (data.devPreviewUrl) {
+        setSent((prev) =>
+          prev ? { ...prev, devPreviewUrl: data.devPreviewUrl } : prev
+        );
+      }
+      setResendCooldown(30);
+    } catch {
+      setFormError("Unable to resend right now. Please try again.");
+    } finally {
+      setIsResending(false);
+    }
+  }
+
+  if (sent) {
+    return (
+      <div className="space-y-5">
+        <div
+          role="status"
+          className="rounded-xl border border-slate-200 bg-slate-50 p-5 text-sm text-slate-700"
+        >
+          <div className="flex items-start gap-3">
+            <Mail className="mt-0.5 h-5 w-5 shrink-0 text-[#1246c8]" />
+            <div className="space-y-1.5">
+              <p className="font-semibold text-[#0f2544]">
+                Check your email to activate your account
+              </p>
+              <p className="leading-relaxed text-slate-600">
+                We sent an activation link to{" "}
+                <strong className="text-slate-900">{sent.maskedEmail}</strong>.
+                Open that email and click <strong>Activate account</strong>{" "}
+                before signing in.
+              </p>
+              <p className="text-xs text-slate-500">
+                The link expires in 24 hours. Check Spam or Promotions if it
+                doesn&rsquo;t arrive within a minute.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {sent.devPreviewUrl && (
+          <div className="rounded-lg border border-dashed border-amber-400 bg-amber-50 p-3 text-xs text-amber-900">
+            <p className="font-medium">
+              Local dev preview (SMTP not configured):
+            </p>
+            <a
+              href={sent.devPreviewUrl}
+              className="mt-1 block break-all font-mono text-[#1246c8] underline"
+            >
+              {sent.devPreviewUrl}
+            </a>
+          </div>
+        )}
+
+        {resendNotice && (
+          <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            <span>{resendNotice}</span>
+          </p>
+        )}
+
+        {formError && (
+          <p className="flex items-center gap-1.5 text-xs text-red-700">
+            <AlertCircle className="h-3.5 w-3.5" />
+            <span>{formError}</span>
+          </p>
+        )}
+
+        <div className="space-y-2.5">
+          <Link
+            href="/login"
+            className="flex h-11 w-full items-center justify-center rounded-lg bg-[#1246c8] text-sm font-medium text-white transition hover:bg-[#0e38a4]"
+          >
+            Go to sign in
+          </Link>
+          <button
+            type="button"
+            disabled={resendCooldown > 0 || isResending}
+            onClick={handleResendActivation}
+            className="flex h-10 w-full items-center justify-center rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+          >
+            {isResending
+              ? "Sending…"
+              : resendCooldown > 0
+                ? `Resend activation email (${resendCooldown}s)`
+                : "Resend activation email"}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const inputBase =
+    "h-10 w-full rounded-lg border bg-white px-3 text-sm text-slate-900 placeholder-slate-400 transition focus:outline-none focus:ring-2";
+
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
+    <form onSubmit={handleSubmit} noValidate className="space-y-4">
       {formError && (
         <div
           role="alert"
           aria-live="assertive"
-          className="flex items-start gap-2.5 rounded-xl border border-[#f2b5a8] bg-[#fef1ee] px-3.5 py-3 text-sm text-[#a63421]"
+          className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
         >
-          <AlertCircle
-            className="mt-0.5 h-4 w-4 shrink-0 text-[#d14d35]"
-            aria-hidden="true"
-          />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
           <span>{formError}</span>
         </div>
       )}
 
-      {/* Full Name */}
-      <div className="space-y-1.5">
+      <div>
         <label
           htmlFor="register-name"
-          className="block text-xs font-semibold text-[#0f2544]"
+          className="mb-1 block text-xs font-medium text-slate-700"
         >
           Full name
         </label>
-        <div className="relative">
-          <User
-            className="pointer-events-none absolute top-1/2 left-3.5 h-[18px] w-[18px] -translate-y-1/2 text-[#7386a3]"
-            aria-hidden="true"
-          />
-          <input
-            id="register-name"
-            name="fullName"
-            type="text"
-            autoComplete="name"
-            placeholder="Your name"
-            value={fullName}
-            onChange={(e) => {
-              setFullName(e.target.value);
-              clearFieldError("fullName");
-            }}
-            aria-invalid={Boolean(fieldErrors.fullName)}
-            className={`h-11 w-full rounded-xl border bg-[#f3f6fd] pr-4 pl-11 text-sm text-[#0f2544] placeholder-[#8b9bb4] transition focus:bg-white focus:outline-none focus:ring-4 ${
-              fieldErrors.fullName
-                ? "border-[#e06b53] focus:border-[#d14d35] focus:ring-[#e06b53]/15"
-                : "border-[#dce5f7] hover:border-[#bfd0f2] focus:border-[#1246c8] focus:ring-[#1246c8]/12"
-            }`}
-          />
-        </div>
+        <input
+          id="register-name"
+          name="fullName"
+          type="text"
+          autoComplete="name"
+          placeholder="Your full name"
+          value={fullName}
+          onChange={(e) => {
+            setFullName(e.target.value);
+            clearFieldError("fullName");
+          }}
+          aria-invalid={Boolean(fieldErrors.fullName)}
+          className={`${inputBase} ${
+            fieldErrors.fullName
+              ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+              : "border-slate-300 hover:border-slate-400 focus:border-[#1246c8] focus:ring-[#1246c8]/15"
+          }`}
+        />
         {fieldErrors.fullName && (
-          <p
-            role="alert"
-            className="flex items-center gap-1.5 text-xs text-[#c23f28]"
-          >
-            <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{fieldErrors.fullName}</span>
-          </p>
+          <p className="mt-1 text-xs text-red-700">{fieldErrors.fullName}</p>
         )}
       </div>
 
-      {/* Email */}
-      <div className="space-y-1.5">
+      <div>
         <label
           htmlFor="register-email"
-          className="block text-xs font-semibold text-[#0f2544]"
+          className="mb-1 block text-xs font-medium text-slate-700"
         >
-          Email
+          Email address
         </label>
-        <div className="relative">
-          <Mail
-            className="pointer-events-none absolute top-1/2 left-3.5 h-[18px] w-[18px] -translate-y-1/2 text-[#7386a3]"
-            aria-hidden="true"
-          />
-          <input
-            id="register-email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            placeholder="you@example.com"
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              clearFieldError("email");
-            }}
-            aria-invalid={Boolean(fieldErrors.email)}
-            className={`h-11 w-full rounded-xl border bg-[#f3f6fd] pr-4 pl-11 text-sm text-[#0f2544] placeholder-[#8b9bb4] transition focus:bg-white focus:outline-none focus:ring-4 ${
-              fieldErrors.email
-                ? "border-[#e06b53] focus:border-[#d14d35] focus:ring-[#e06b53]/15"
-                : "border-[#dce5f7] hover:border-[#bfd0f2] focus:border-[#1246c8] focus:ring-[#1246c8]/12"
-            }`}
-          />
-        </div>
+        <input
+          id="register-email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          inputMode="email"
+          placeholder="you@example.com"
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            clearFieldError("email");
+          }}
+          aria-invalid={Boolean(fieldErrors.email)}
+          className={`${inputBase} ${
+            fieldErrors.email
+              ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+              : "border-slate-300 hover:border-slate-400 focus:border-[#1246c8] focus:ring-[#1246c8]/15"
+          }`}
+        />
         {fieldErrors.email && (
-          <p
-            role="alert"
-            className="flex items-center gap-1.5 text-xs text-[#c23f28]"
-          >
-            <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{fieldErrors.email}</span>
-          </p>
+          <p className="mt-1 text-xs text-red-700">{fieldErrors.email}</p>
         )}
       </div>
 
-      {/* Password */}
-      <div className="space-y-1.5">
+      <div>
         <label
           htmlFor="register-password"
-          className="block text-xs font-semibold text-[#0f2544]"
+          className="mb-1 block text-xs font-medium text-slate-700"
         >
           Password
         </label>
         <div className="relative">
-          <Lock
-            className="pointer-events-none absolute top-1/2 left-3.5 h-[18px] w-[18px] -translate-y-1/2 text-[#7386a3]"
-            aria-hidden="true"
-          />
           <input
             id="register-password"
             name="password"
             type={showPassword ? "text" : "password"}
             autoComplete="new-password"
-            placeholder="Create a password"
+            placeholder="At least 8 characters"
             value={password}
             onChange={(e) => {
               setPassword(e.target.value);
               clearFieldError("password");
             }}
             aria-invalid={Boolean(fieldErrors.password)}
-            className={`h-11 w-full rounded-xl border bg-[#f3f6fd] pr-12 pl-11 text-sm text-[#0f2544] placeholder-[#8b9bb4] transition focus:bg-white focus:outline-none focus:ring-4 ${
+            className={`${inputBase} pr-10 ${
               fieldErrors.password
-                ? "border-[#e06b53] focus:border-[#d14d35] focus:ring-[#e06b53]/15"
-                : "border-[#dce5f7] hover:border-[#bfd0f2] focus:border-[#1246c8] focus:ring-[#1246c8]/12"
+                ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                : "border-slate-300 hover:border-slate-400 focus:border-[#1246c8] focus:ring-[#1246c8]/15"
             }`}
           />
           <button
             type="button"
-            onClick={() => setShowPassword((prev) => !prev)}
+            onClick={() => setShowPassword((v) => !v)}
             aria-label={showPassword ? "Hide password" : "Show password"}
-            aria-pressed={showPassword}
-            className="absolute top-1/2 right-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#667996] transition hover:bg-[#e4ecfb] hover:text-[#1246c8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1246c8]/60"
+            className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
           >
-            {showPassword ? (
-              <EyeOff className="h-[18px] w-[18px]" aria-hidden="true" />
-            ) : (
-              <Eye className="h-[18px] w-[18px]" aria-hidden="true" />
-            )}
+            {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
         </div>
-
         {password.length > 0 && (
-          <div className="space-y-1.5 pt-1">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="text-[#5a6b84]">Password strength</span>
-              <span className={`font-semibold ${strengthTextColor}`}>
-                {strength.label}
+          <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-slate-500">
+            {[
+              [strength.checks.length, "8+ characters"],
+              [strength.checks.uppercase, "Uppercase letter"],
+              [strength.checks.number, "Number"],
+              [strength.checks.symbol, "Symbol"],
+            ].map(([ok, label]) => (
+              <span
+                key={String(label)}
+                className={`inline-flex items-center gap-1 ${
+                  ok ? "text-emerald-700" : "text-slate-500"
+                }`}
+              >
+                <Check size={12} className={ok ? "opacity-100" : "opacity-30"} />
+                {label}
               </span>
-            </div>
-            <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">
-              {[1, 2, 3, 4].map((segment) => (
-                <span
-                  key={segment}
-                  className={`h-1.5 rounded-full transition-all duration-300 ${
-                    strength.score >= segment
-                      ? strengthBarColor
-                      : "bg-[#e3ebfa]"
-                  }`}
-                />
-              ))}
-            </div>
-            <ul className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
-              {[
-                { ok: strength.checks.length, text: "8+ characters" },
-                { ok: strength.checks.uppercase, text: "Uppercase letter" },
-                { ok: strength.checks.number, text: "One number" },
-                { ok: strength.checks.symbol, text: "One symbol" },
-              ].map((item) => (
-                <li
-                  key={item.text}
-                  className={`flex items-center gap-1.5 ${
-                    item.ok ? "text-[#167e46]" : "text-[#7386a3]"
-                  }`}
-                >
-                  <CheckCircle2
-                    className={`h-3 w-3 shrink-0 ${
-                      item.ok ? "opacity-100" : "opacity-40"
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <span>{item.text}</span>
-                </li>
-              ))}
-            </ul>
+            ))}
           </div>
         )}
-
         {fieldErrors.password && (
-          <p
-            role="alert"
-            className="flex items-center gap-1.5 text-xs text-[#c23f28]"
-          >
-            <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{fieldErrors.password}</span>
-          </p>
+          <p className="mt-1 text-xs text-red-700">{fieldErrors.password}</p>
         )}
       </div>
 
-      {/* Confirm Password */}
-      <div className="space-y-1.5">
+      <div>
         <label
-          htmlFor="register-confirm-password"
-          className="block text-xs font-semibold text-[#0f2544]"
+          htmlFor="register-confirm"
+          className="mb-1 block text-xs font-medium text-slate-700"
         >
           Confirm password
         </label>
         <div className="relative">
-          <Lock
-            className="pointer-events-none absolute top-1/2 left-3.5 h-[18px] w-[18px] -translate-y-1/2 text-[#7386a3]"
-            aria-hidden="true"
-          />
           <input
-            id="register-confirm-password"
+            id="register-confirm"
             name="confirmPassword"
             type={showConfirmPassword ? "text" : "password"}
             autoComplete="new-password"
@@ -386,117 +411,73 @@ export function RegisterForm() {
               clearFieldError("confirmPassword");
             }}
             aria-invalid={Boolean(fieldErrors.confirmPassword)}
-            className={`h-11 w-full rounded-xl border bg-[#f3f6fd] pr-12 pl-11 text-sm text-[#0f2544] placeholder-[#8b9bb4] transition focus:bg-white focus:outline-none focus:ring-4 ${
+            className={`${inputBase} pr-10 ${
               fieldErrors.confirmPassword
-                ? "border-[#e06b53] focus:border-[#d14d35] focus:ring-[#e06b53]/15"
+                ? "border-red-400 focus:border-red-500 focus:ring-red-100"
                 : passwordsMatch
-                  ? "border-[#1e9e5a] focus:border-[#1e9e5a] focus:ring-[#1e9e5a]/15"
-                  : "border-[#dce5f7] hover:border-[#bfd0f2] focus:border-[#1246c8] focus:ring-[#1246c8]/12"
+                  ? "border-emerald-400 focus:border-emerald-500 focus:ring-emerald-100"
+                  : "border-slate-300 hover:border-slate-400 focus:border-[#1246c8] focus:ring-[#1246c8]/15"
             }`}
           />
           <button
             type="button"
-            onClick={() => setShowConfirmPassword((prev) => !prev)}
+            onClick={() => setShowConfirmPassword((v) => !v)}
             aria-label={
-              showConfirmPassword
-                ? "Hide confirm password"
-                : "Show confirm password"
+              showConfirmPassword ? "Hide confirm password" : "Show confirm password"
             }
-            aria-pressed={showConfirmPassword}
-            className="absolute top-1/2 right-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#667996] transition hover:bg-[#e4ecfb] hover:text-[#1246c8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1246c8]/60"
+            className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
           >
-            {showConfirmPassword ? (
-              <EyeOff className="h-[18px] w-[18px]" aria-hidden="true" />
-            ) : (
-              <Eye className="h-[18px] w-[18px]" aria-hidden="true" />
-            )}
+            {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
         </div>
-        {passwordsMatch && !fieldErrors.confirmPassword && (
-          <p className="flex items-center gap-1.5 text-xs text-[#167e46]">
-            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>Passwords match</span>
-          </p>
-        )}
         {fieldErrors.confirmPassword && (
-          <p
-            role="alert"
-            className="flex items-center gap-1.5 text-xs text-[#c23f28]"
-          >
-            <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{fieldErrors.confirmPassword}</span>
+          <p className="mt-1 text-xs text-red-700">
+            {fieldErrors.confirmPassword}
           </p>
         )}
       </div>
 
-      {/* Consent */}
-      <div className="space-y-1 pt-0.5">
-        <label className="group flex cursor-pointer items-start gap-2.5 select-none">
-          <span className="relative mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center">
-            <input
-              type="checkbox"
-              checked={acceptedConsent}
-              onChange={(e) => {
-                setAcceptedConsent(e.target.checked);
-                clearFieldError("acceptedConsent");
-              }}
-              aria-invalid={Boolean(fieldErrors.acceptedConsent)}
-              className={`peer h-[18px] w-[18px] cursor-pointer appearance-none rounded-md border bg-[#f3f6fd] transition checked:border-[#1246c8] checked:bg-[#1246c8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1246c8]/60 focus-visible:ring-offset-2 ${
-                fieldErrors.acceptedConsent
-                  ? "border-[#e06b53]"
-                  : "border-[#c5d4ee]"
-              }`}
-            />
-            <Check
-              className="pointer-events-none absolute h-3 w-3 text-white opacity-0 transition peer-checked:opacity-100"
-              strokeWidth={3}
-              aria-hidden="true"
-            />
-          </span>
-          <span className="text-xs leading-relaxed text-[#4f6079] transition group-hover:text-[#0f2544]">
-            I understand this app is for information only and does not replace a
-            doctor.
+      <div>
+        <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-slate-600">
+          <input
+            type="checkbox"
+            checked={acceptedConsent}
+            onChange={(e) => {
+              setAcceptedConsent(e.target.checked);
+              clearFieldError("acceptedConsent");
+            }}
+            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#1246c8] focus:ring-[#1246c8]"
+          />
+          <span>
+            I understand Med-Predict is an academic demo for informational use
+            only and is not medical advice.
           </span>
         </label>
         {fieldErrors.acceptedConsent && (
-          <p
-            role="alert"
-            className="flex items-center gap-1.5 text-xs text-[#c23f28]"
-          >
-            <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{fieldErrors.acceptedConsent}</span>
+          <p className="mt-1 text-xs text-red-700">
+            {fieldErrors.acceptedConsent}
           </p>
         )}
       </div>
 
-      {/* Submit */}
       <button
         type="submit"
         disabled={isSubmitting}
-        className="group mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1246c8] px-5 text-sm font-semibold text-white shadow-md shadow-[#1246c8]/25 transition hover:bg-[#0e38a4] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1246c8] focus-visible:ring-offset-2 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
+        className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#1246c8] text-sm font-medium text-white transition hover:bg-[#0e38a4] disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isSubmitting ? (
           <>
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            <Loader2 className="h-4 w-4 animate-spin" />
             <span>Creating account…</span>
           </>
         ) : (
-          <>
-            <span>Create account</span>
-            <ArrowRight
-              className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
-          </>
+          <span>Create account</span>
         )}
       </button>
 
-      <p className="pt-1.5 text-center text-xs text-[#5a6b84]">
+      <p className="pt-1 text-center text-xs text-slate-600">
         Already have an account?{" "}
-        <Link
-          href="/login"
-          className="font-semibold text-[#1246c8] underline-offset-4 transition hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1246c8]/60"
-        >
+        <Link href="/login" className="font-medium text-[#1246c8] hover:underline">
           Sign in
         </Link>
       </p>
