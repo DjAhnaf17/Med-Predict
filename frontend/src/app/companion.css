@@ -1,4 +1,4 @@
-.medi-launch {
+.companion-launch {
   position: fixed;
   right: 24px;
   bottom: 22px;
@@ -16,10 +16,10 @@
     0 2px 6px #0c39681a;
   font: 700 15px var(--heading);
 }
-.medi-launch:hover {
+.companion-launch:hover {
   transform: translateY(-3px);
 }
-.medi-orb {
+.companion-orb {
   position: relative;
   display: grid;
   place-items: center;
@@ -37,18 +37,18 @@
     inset 0 -3px 7px #123f9860,
     0 4px 13px #155eef36;
 }
-.medi-orb svg {
+.companion-orb svg {
   filter: drop-shadow(0 1px 2px #103e9b);
 }
-.medi-launch .medi-orb:after {
+.companion-launch .companion-orb:after {
   content: "";
   position: absolute;
   inset: -5px;
   border-radius: 50%;
   border: 2px solid #379fff;
-  animation: medi-pulse 3s ease-out 3 forwards;
+  animation: companion-pulse 3s ease-out 3 forwards;
 }
-@keyframes medi-pulse {
+@keyframes companion-pulse {
   0% {
     opacity: 0.5;
     transform: scale(0.92);
@@ -58,16 +58,16 @@
     transform: scale(1.35);
   }
 }
-.portal:has(.medi-launch) main {
+.portal:has(.companion-launch) main {
   padding-bottom: 110px;
 }
-.portal:has(.medi-launch) main .composer {
+.portal:has(.companion-launch) main .composer {
   bottom: 90px;
 }
-body:has(.medi-panel[open]) {
+body:has(.companion-panel[open]) {
   overflow: hidden;
 }
-.medi-panel {
+.companion-panel {
   position: fixed;
   inset: auto 24px 24px auto;
   width: min(440px, 94vw);
@@ -81,36 +81,36 @@ body:has(.medi-panel[open]) {
   border-radius: 25px;
   box-shadow: 0 20px 90px #092f6740;
 }
-.medi-panel[open] {
+.companion-panel[open] {
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
-.medi-panel.medi-wide {
+.companion-panel.companion-wide {
   width: min(880px, 94vw);
   margin: auto;
   inset: 0;
 }
-.medi-panel header {
+.companion-panel header {
   display: flex;
   align-items: center;
   padding: 14px 16px;
   border-bottom: 1px solid var(--line);
   flex: none;
 }
-.medi-panel header div {
+.companion-panel header div {
   margin: 0 auto 0 10px;
 }
-.medi-panel header strong {
+.companion-panel header strong {
   font: 800 19px var(--heading);
 }
-.medi-panel small {
+.companion-panel small {
   display: block;
   font-size: 12px;
   color: var(--muted);
   line-height: 1.55;
 }
-.medi-panel header button {
+.companion-panel header button {
   display: grid;
   place-items: center;
   border-radius: 12px;
@@ -118,16 +118,16 @@ body:has(.medi-panel[open]) {
   width: 44px;
   color: var(--muted);
 }
-.medi-panel header button:hover {
+.companion-panel header button:hover {
   background: var(--wash);
   color: var(--ink);
 }
-.medi-home,
-.medi-chat {
+.companion-home,
+.companion-chat {
   overflow: auto;
   overscroll-behavior: contain;
 }
-.medi-home {
+.companion-home {
   padding: 26px;
   background: linear-gradient(
     145deg,
@@ -136,22 +136,22 @@ body:has(.medi-panel[open]) {
     var(--mint)
   );
 }
-.medi-home h2 {
+.companion-home h2 {
   font: 800 28px/1.2 var(--heading);
   letter-spacing: -0.05em;
 }
-.medi-home p {
+.companion-home p {
   margin-top: 5px;
   font-size: 15px;
   color: var(--muted);
 }
-.medi-tools {
+.companion-tools {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 12px;
   margin: 22px 0;
 }
-.medi-tools button {
+.companion-tools button {
   display: grid;
   grid-template-columns: 1fr auto;
   text-align: left;
@@ -164,19 +164,19 @@ body:has(.medi-panel[open]) {
   padding: 15px;
   font-size: 14px;
 }
-.medi-tools button:hover {
+.companion-tools button:hover {
   transform: translateY(-2px);
   border-color: var(--brand);
 }
-.medi-tools strong {
+.companion-tools strong {
   grid-column: span 2;
   align-self: end;
   font-weight: 600;
 }
-.medi-tools button > svg {
+.companion-tools button > svg {
   color: var(--muted);
 }
-.medi-tools span {
+.companion-tools span {
   display: grid;
   place-items: center;
   width: 40px;
@@ -185,14 +185,14 @@ body:has(.medi-panel[open]) {
   color: #1551c4;
   border-radius: 13px;
 }
-.night .medi-tools span {
+.night .companion-tools span {
   color: #9acbff;
 }
-.medi-tools button:is(:nth-child(2), :nth-child(3), :nth-child(6)) span {
+.companion-tools button:is(:nth-child(2), :nth-child(3), :nth-child(6)) span {
   color: var(--sea);
   background: var(--mint);
 }
-.medi-chat .chat-panel {
+.companion-chat .chat-panel {
   padding: 15px;
   box-shadow: none;
   border: 0;
@@ -201,74 +201,74 @@ body:has(.medi-panel[open]) {
 .portal .chat-panel:has(.weekly) .composer {
   position: static;
 }
-.medi-chat .composer {
+.companion-chat .composer {
   bottom: 0;
 }
-.medi-chat .meal-cards {
+.companion-chat .meal-cards {
   grid-template-columns: 1fr;
 }
-.medi-chat .chat-panel * {
+.companion-chat .chat-panel * {
   min-width: 0;
 }
-.medi-chat .week-table table {
+.companion-chat .week-table table {
   min-width: 900px;
 }
-.medi-chat .chat-panel [role="group"] {
+.companion-chat .chat-panel [role="group"] {
   flex-wrap: wrap;
 }
 @media (max-width: 1023px) {
-  .medi-launch {
+  .companion-launch {
     right: 14px;
     bottom: calc(82px + env(safe-area-inset-bottom));
     padding: 4px;
   }
-  .medi-launch strong {
+  .companion-launch strong {
     display: none;
   }
-  .portal:has(.medi-launch) main {
+  .portal:has(.companion-launch) main {
     padding-bottom: calc(158px + env(safe-area-inset-bottom));
   }
-  .portal:has(.medi-launch) main .composer {
+  .portal:has(.companion-launch) main .composer {
     bottom: calc(146px + env(safe-area-inset-bottom));
   }
 }
 @media (max-width: 600px) {
-  .medi-panel {
+  .companion-panel {
     inset: auto 0 0;
     width: 100%;
     max-height: 94dvh;
     border-radius: 24px 24px 0 0;
     padding-bottom: env(safe-area-inset-bottom);
   }
-  .medi-panel.medi-wide {
+  .companion-panel.companion-wide {
     height: 100dvh;
     max-height: 100dvh;
     width: 100%;
     border-radius: 0;
   }
-  .medi-panel header {
+  .companion-panel header {
     padding: 12px 8px;
   }
-  .medi-home {
+  .companion-home {
     padding: 20px 16px;
   }
-  .medi-tools button {
+  .companion-tools button {
     padding: 12px;
     font-size: 13px;
   }
-  .medi-panel header .medi-orb {
+  .companion-panel header .companion-orb {
     width: 35px;
   }
 }
 @media print {
-  .medi-launch,
-  .medi-panel[open]:not(:has(.week-table)),
-  .portal:has(.medi-panel[open] .week-table) .med-shell > main,
-  .medi-panel > header {
+  .companion-launch,
+  .companion-panel[open]:not(:has(.week-table)),
+  .portal:has(.companion-panel[open] .week-table) .med-shell > main,
+  .companion-panel > header {
     display: none !important;
   }
-  .medi-panel[open]:has(.week-table),
-  .medi-panel[open]:has(.week-table) .medi-chat {
+  .companion-panel[open]:has(.week-table),
+  .companion-panel[open]:has(.week-table) .companion-chat {
     position: static;
     display: block;
     width: 100%;
@@ -278,7 +278,7 @@ body:has(.medi-panel[open]) {
     border: 0;
     box-shadow: none;
   }
-  .medi-panel::backdrop {
+  .companion-panel::backdrop {
     background: transparent;
     backdrop-filter: none;
   }

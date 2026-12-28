@@ -24,13 +24,14 @@ export default async function check({ base, doc, patient, admin }) {
       page.on("pageerror", (e) => console.log(e.message.slice(0, 150)));
       await page.goto(base + (name === "admin" ? "/admin" : "/dashboard"));
       await page.waitForTimeout(1000);
-      const launch = page.getByRole("button", { name: /Open Medi,/ });
+      const launch = page.getByRole("button", { name: /Open Sam,/ });
       if (name !== "patient") assert.equal(await launch.count(), 0);
       if (name === "patient") {
         const dialog = page.getByRole("dialog", {
-          name: "Medi health companion",
+          name: "Sam health companion",
         });
         await launch.click();
+        await dialog.getByText("Sam", { exact: true }).waitFor();
         for (const w of [320, 390, 1360]) {
           await page.setViewportSize({ width: w, height: 830 });
           await page.waitForTimeout(250);
@@ -39,7 +40,7 @@ export default async function check({ base, doc, patient, admin }) {
           );
           if (process.env.CARE_SCREENSHOTS)
             await page.screenshot({
-              path: process.env.CARE_SCREENSHOTS + "/medi-" + w + ".png",
+              path: process.env.CARE_SCREENSHOTS + "/sam-" + w + ".png",
             });
         }
         await page.setViewportSize({ width, height: 880 });
@@ -53,13 +54,13 @@ export default async function check({ base, doc, patient, admin }) {
           .getByRole("log")
           .getByText(/I can explore/)
           .waitFor();
-        await dialog.getByLabel("Minimize Medi").click();
+        await dialog.getByLabel("Minimize Sam").click();
         await launch.click();
         await dialog
           .getByRole("log")
           .getByText(/I can explore/)
           .waitFor();
-        await dialog.getByLabel("Back to Medi actions").click();
+        await dialog.getByLabel("Back to Sam actions").click();
         for (const [tool, title] of [
           ["Check my symptoms", "Symptom Check"],
           ["Explain my report", "Lab Scanner"],
@@ -72,7 +73,7 @@ export default async function check({ base, doc, patient, admin }) {
           await launch.click();
         }
         await page.keyboard.press("Escape");
-        console.log("PASS — Medi chat, minimize, resume and all shortcuts");
+        console.log("PASS — Sam chat, minimize, resume and all shortcuts");
 
         await page.getByLabel("Open navigation menu").click();
         await page

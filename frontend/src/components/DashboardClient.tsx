@@ -27,7 +27,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { Medi } from "./Medi";
+import { HealthCompanion } from "./HealthCompanion";
 import { ConversationPanel } from "./ConversationPanel";
 import { BookingsPanel } from "./BookingsPanel";
 import {Alerts} from "./Care";
@@ -446,10 +446,10 @@ export function DashboardClient({
     }));
   }
 
-  const mediPanel = useRef<HTMLDialogElement>(null);
+  const companionPanel = useRef<HTMLDialogElement>(null);
   const [profileRevision, reviseProfile] = useState(0);
   function navigate(key:NavKey){
-    mediPanel.current?.close();
+    companionPanel.current?.close();
     setActiveNav(key);
     setMobileMenuOpen(false);
     if(key!=="reports")setSearchQuery("");
@@ -459,7 +459,7 @@ export function DashboardClient({
   const inlineAssistant = activeNav === "diet" || activeNav === "ai-chat";
   const conversation = (
     <ConversationPanel
-      key={inlineAssistant ? activeNav : "medi"}
+      key={inlineAssistant ? activeNav : "companion"}
       startDiet={activeNav === "diet"}
       onCheckCreated={handleCheckCreated}
       patient={user.role === "PATIENT" ? {
@@ -1346,10 +1346,10 @@ export function DashboardClient({
           )}
         </main>
         {user.role === "PATIENT" && (
-          <Medi panel={mediPanel} key={inlineAssistant ? "inline" : profileRevision} inline={inlineAssistant}
+          <HealthCompanion panel={companionPanel} key={inlineAssistant ? "inline" : profileRevision} inline={inlineAssistant}
             name={user.fullName.trim().split(/\s+/)[0]} navigate={navigate}>
             {conversation}
-          </Medi>
+          </HealthCompanion>
         )}
         <nav className="bottom-bar" aria-label="Quick navigation">
           {items.filter(n=>["dashboard","ai-chat",doctor?"reports":"diet","appointments"].includes(n.key)).map(({icon:Icon,key,label})=>

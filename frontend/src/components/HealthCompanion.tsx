@@ -17,6 +17,8 @@ import {
   X,
 } from "lucide-react";
 
+const companionName = "Sam";
+
 const tools = [
   ["ai-chat", "Talk to AI", MessageCircle],
   ["symptom-check", "Check my symptoms", Stethoscope],
@@ -28,7 +30,7 @@ const tools = [
 
 type Tool = (typeof tools)[number][0];
 
-export function Medi({
+export function HealthCompanion({
   panel,
   name,
   navigate,
@@ -71,8 +73,8 @@ export function Medi({
     <>
       <button
         type="button"
-        className="medi-launch no-print"
-        aria-label="Open Medi, your health companion"
+        className="companion-launch no-print"
+        aria-label={`Open ${companionName}, your health companion`}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => {
@@ -80,15 +82,15 @@ export function Medi({
           setOpen(true);
         }}
       >
-        <span className="medi-orb">
+        <span className="companion-orb">
           <Activity size={26} />
         </span>
-        <strong>Medi</strong>
+        <strong>{companionName}</strong>
       </button>
       <dialog
         ref={panel}
-        className={"medi-panel" + (wide ? " medi-wide" : "")}
-        aria-label="Medi health companion"
+        className={"companion-panel" + (wide ? " companion-wide" : "")}
+        aria-label={`${companionName} health companion`}
         onClose={() => {
           setOpen(false);
           setWide(false);
@@ -121,12 +123,12 @@ export function Medi({
         >
           {chat ? (
             <button
-              aria-label="Back to Medi actions"
+              aria-label={`Back to ${companionName} actions`}
               onClick={() => {
                 setChat(false);
                 requestAnimationFrame(() =>
                   panel.current
-                    ?.querySelector<HTMLButtonElement>(".medi-tools button")
+                    ?.querySelector<HTMLButtonElement>(".companion-tools button")
                     ?.focus(),
                 );
               }}
@@ -134,12 +136,12 @@ export function Medi({
               <ArrowLeft size={19} />
             </button>
           ) : (
-            <span className="medi-orb">
+            <span className="companion-orb">
               <Activity size={21} />
             </span>
           )}
           <div>
-            <strong>Medi</strong>
+            <strong>{companionName}</strong>
             <small>Health companion</small>
           </div>
           <button
@@ -148,11 +150,11 @@ export function Medi({
           >
             {wide ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
           </button>
-          <button aria-label="Minimize Medi" onClick={dismiss}>
+          <button aria-label={`Minimize ${companionName}`} onClick={dismiss}>
             <Minus size={20} />
           </button>
           <button
-            aria-label="Close Medi and clear panel chat"
+            aria-label={`Close ${companionName} and clear panel chat`}
             onClick={() => {
               dismiss();
               start(false);
@@ -163,10 +165,10 @@ export function Medi({
           </button>
         </header>
         {!chat && (
-          <div className="medi-home">
+          <div className="companion-home">
             <h2>Hello{name ? ", " + name : ""}</h2>
             <p>What would you like to do today?</p>
-            <div className="medi-tools">
+            <div className="companion-tools">
               {tools.map(([key, label, Icon]) => (
                 <button key={key} onClick={() => choose(key)}>
                   <span>
@@ -186,7 +188,7 @@ export function Medi({
           </div>
         )}
         {started && (
-          <div hidden={!chat} className="medi-chat">
+          <div hidden={!chat} className="companion-chat">
             {children}
           </div>
         )}

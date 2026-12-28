@@ -1,10 +1,10 @@
-# Medi and weekly meal tracking
+# Sam and weekly meal tracking
 
 The screenshots use a local production build and synthetic accounts.
 
-[Patient dashboard](dashboard.webp) · [Mobile companion](medi-390.webp) · [Desktop companion](medi-1360.webp) · [Dark theme](medi-dark.webp) · [Weekly tracker](tracking.webp)
+[Patient dashboard](dashboard.webp) · [Mobile companion](sam-390.webp) · [Desktop companion](sam-1360.webp) · [Dark theme](sam-dark.webp) · [Weekly tracker](tracking.webp)
 
-## Using Medi
+## Using Sam
 
 - Choose the floating pulse button on the patient dashboard. On a phone it sits above the navigation bar.
 - Select **Talk to AI** for text chat. Use the minus button to minimize, the expand button for more space, or the back arrow to return to the actions. Escape and a downward swipe on the header also minimize the panel.
