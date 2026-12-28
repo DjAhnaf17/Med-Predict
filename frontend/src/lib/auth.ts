@@ -7,7 +7,8 @@ import { prisma } from "./prisma";
 
 export const SESSION_COOKIE_NAME = "med_predict_session";
 const BCRYPT_ROUNDS = 12;
-const SESSION_SECONDS = 60 * 60 * 24; // 1 day
+const SESSION_SECONDS = 60 * 60 * 12; // 12 hours strict session window
+const MAX_SESSIONS_PER_USER = 3; // Limit concurrent active devices per account
 
 export interface SessionJwtPayload extends JWTPayload {
   sub: string;
@@ -91,7 +92,31 @@ export async function createSessionAndSetCookie(params: {
 }): Promise<void> {
   const ttlSeconds = SESSION_SECONDS;
   const opaqueToken = crypto.randomBytes(32).toString("hex");
-  const expiresAt = new Date(Date.now() + ttlSeconds * 1000);
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + ttlSeconds * 1000);
+
+  // Prune expired sessions and cap concurrent active sessions per user.
+  await prisma.session
+    .deleteMany({
+      where: { userId: params.userId, expiresAt: { lte: now } },
+    })
+    .catch(() => {});
+
+  const activeSessions = await prisma.session.findMany({
+    where: { userId: params.userId },
+    orderBy: { createdAt: "desc" },
+    select: { id: true },
+  });
+  if (activeSessions.length >= MAX_SESSIONS_PER_USER) {
+    const excessIds = activeSessions
+      .slice(MAX_SESSIONS_PER_USER - 1)
+      .map((s) => s.id);
+    if (excessIds.length > 0) {
+      await prisma.session
+        .deleteMany({ where: { id: { in: excessIds } } })
+        .catch(() => {});
+    }
+  }
 
   await prisma.session.create({
     data: {
@@ -172,6 +197,7 @@ export async function getCurrentUser(): Promise<SafeUser | null> {
           email: true,
           fullName: true,
           role: true,
+          emailVerifiedAt: true,
           consentAt: true,
           createdAt: true,
           patientProfile: {
@@ -188,7 +214,12 @@ export async function getCurrentUser(): Promise<SafeUser | null> {
     },
   });
 
-  if (!session || session.expiresAt < new Date()) {
+  if (
+    !session ||
+    session.expiresAt < new Date() ||
+    !session.user.emailVerifiedAt ||
+    session.user.role !== payload.role
+  ) {
     if (session) {
       await prisma.session
         .deleteMany({ where: { id: session.id } })
@@ -197,7 +228,15 @@ export async function getCurrentUser(): Promise<SafeUser | null> {
     return null;
   }
 
-  return session.user;
+  return {
+    id: session.user.id,
+    email: session.user.email,
+    fullName: session.user.fullName,
+    role: session.user.role,
+    consentAt: session.user.consentAt,
+    createdAt: session.user.createdAt,
+    patientProfile: session.user.patientProfile,
+  };
 }
 
 // Frequent care requests only need the current role and identity.
@@ -205,5 +244,5 @@ export async function getCareActor(){
  const raw=(await cookies()).get(SESSION_COOKIE_NAME)?.value;
  const claims=raw?await verifySessionToken(raw):null;
  if(!claims)return null;
- return prisma.user.findFirst({where:{id:claims.sub,sessions:{some:{token:claims.sid,expiresAt:{gt:new Date()}}}},select:{id:true,role:true,email:true,emailAlerts:true}})
+ return prisma.user.findFirst({where:{id:claims.sub,role:claims.role,emailVerifiedAt:{not:null},sessions:{some:{token:claims.sid,expiresAt:{gt:new Date()}}}},select:{id:true,role:true,email:true,emailAlerts:true}})
 }

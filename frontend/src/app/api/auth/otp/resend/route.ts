@@ -63,10 +63,34 @@ export async function POST(request: NextRequest) {
 
     const user = await prisma.user.findUnique({
       where: { id: existing.userId },
-      select: { id: true, email: true, fullName: true },
+      select: { id: true, email: true, fullName: true, emailVerifiedAt: true },
     });
     if (!user) {
       return NextResponse.json({ error: "Account not found." }, { status: 404 });
+    }
+    if (!user.emailVerifiedAt) {
+      return NextResponse.json(
+        {
+          error:
+            "Please activate your account from the emailed link before requesting a sign-in code.",
+        },
+        { status: 403 }
+      );
+    }
+
+    const emailRate = checkRateLimit(
+      `otp-resend-email:${user.email}`,
+      5,
+      10 * 60_000
+    );
+    if (!emailRate.allowed) {
+      return NextResponse.json(
+        { error: "Too many code requests for this account. Please wait." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(emailRate.retryAfterSeconds) },
+        }
+      );
     }
 
     await prisma.emailOtp.update({
@@ -95,6 +119,19 @@ export async function POST(request: NextRequest) {
       code,
       purpose: "LOGIN",
     });
+
+    if (
+      process.env.NODE_ENV === "production" &&
+      delivery.deliveredVia !== "smtp"
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Verification email service is temporarily unavailable. Please try again shortly.",
+        },
+        { status: 503 }
+      );
+    }
 
     return NextResponse.json({
       challengeId: fresh.id,

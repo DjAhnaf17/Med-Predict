@@ -44,12 +44,16 @@ export async function POST(request: NextRequest) {
     const { email, password } = parsed.data;
     const ip = getClientIp(request.headers);
     const rate = checkRateLimit(`login:${ip}:${email}`, 10, 60_000);
-    if (!rate.allowed) {
+    const accountRate = checkRateLimit(`login-email:${email}`, 15, 15 * 60_000);
+    if (!rate.allowed || !accountRate.allowed) {
+      const retryAfter = !rate.allowed
+        ? rate.retryAfterSeconds
+        : accountRate.retryAfterSeconds;
       return NextResponse.json(
         { error: "Too many sign-in attempts. Please wait and try again." },
         {
           status: 429,
-          headers: { "Retry-After": String(rate.retryAfterSeconds) },
+          headers: { "Retry-After": String(retryAfter) },
         }
       );
     }
@@ -127,6 +131,19 @@ export async function POST(request: NextRequest) {
       code,
       purpose,
     });
+
+    if (
+      process.env.NODE_ENV === "production" &&
+      delivery.deliveredVia !== "smtp"
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Verification email service is temporarily unavailable. Please try again shortly.",
+        },
+        { status: 503 }
+      );
+    }
 
     return NextResponse.json(
       {

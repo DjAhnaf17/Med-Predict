@@ -125,3 +125,36 @@ test("forgot-password route prevents email enumeration and rate limits", () => {
   assert.ok(src.includes("checkRateLimit"));
   assert.ok(src.includes("If an account exists for that email"));
 });
+
+test("auth.ts enforces email verification, role match, 12h TTL, and session cap", () => {
+  const src = fs.readFileSync(path.join(frontendDir, "src/lib/auth.ts"), "utf8");
+  assert.ok(src.includes("MAX_SESSIONS_PER_USER = 3"));
+  assert.ok(src.includes("SESSION_SECONDS = 60 * 60 * 12"));
+  assert.ok(src.includes("!session.user.emailVerifiedAt"));
+  assert.ok(src.includes("session.user.role !== payload.role"));
+  assert.ok(src.includes("emailVerifiedAt:{not:null}"));
+});
+
+test("proxy.ts enforces role gates and no-store security headers", () => {
+  const src = fs.readFileSync(path.join(frontendDir, "src/proxy.ts"), "utf8");
+  assert.ok(src.includes('claims.role !== "ADMIN"'));
+  assert.ok(src.includes('claims.role !== "DOCTOR"'));
+  assert.ok(src.includes("Cache-Control"));
+  assert.ok(src.includes("X-Frame-Options"));
+});
+
+test("login and otp/resend enforce account-level rate limits and SMTP fail-closed in prod", () => {
+  const login = fs.readFileSync(
+    path.join(frontendDir, "src/app/api/auth/login/route.ts"),
+    "utf8"
+  );
+  const resend = fs.readFileSync(
+    path.join(frontendDir, "src/app/api/auth/otp/resend/route.ts"),
+    "utf8"
+  );
+  assert.ok(login.includes("login-email:"));
+  assert.ok(login.includes('delivery.deliveredVia !== "smtp"'));
+  assert.ok(resend.includes("!user.emailVerifiedAt"));
+  assert.ok(resend.includes("otp-resend-email:"));
+  assert.ok(resend.includes('delivery.deliveredVia !== "smtp"'));
+});
