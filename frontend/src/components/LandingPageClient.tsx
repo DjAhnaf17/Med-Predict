@@ -1,15 +1,28 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { HeartArt } from "./HeartArt";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { BrandLogo } from "./BrandLogo";
-import { ArrowRight, ArrowDown, MapPin, Activity, ShieldCheck, Video, Stethoscope, Salad, ScanLine, CalendarDays, FolderHeart, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowDown, PhoneCall, Activity, ShieldCheck, Video, Stethoscope, Salad, ScanLine, CalendarDays, FolderHeart, Sparkles } from "lucide-react";
 import { DoctorAvatar } from "./DoctorsPanel";
 import { RoleShowcaseSection } from "./landing/RoleShowcaseSection";
 import { RxTamperDemoCard } from "./landing/RxTamperDemoCard";
 import { DEMO_DOCTORS } from "@/lib/demo-doctors";
+
+const ChennaiMap3D = dynamic(
+  () => import("./landing/ChennaiMap3D").then((m) => m.ChennaiMap3D),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="mt-8 flex h-[480px] items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-sm text-slate-500">
+        Loading 3D Chennai specialist map…
+      </div>
+    ),
+  }
+);
 
 const DEMO_SYMPTOMS = [
   "Headache",
@@ -37,7 +50,7 @@ function getPreviewMatch(selected: DemoSymptom[]): PreviewResult {
       condition: "Migraine",
       pct: 78,
       note: "Rest in a quiet, dark room, stay hydrated, and track triggers.",
-      specialistId: "doc-neuro-01",
+      specialistId: "doc-neuro",
     };
   }
   if (has("Acidity")) {
@@ -45,7 +58,7 @@ function getPreviewMatch(selected: DemoSymptom[]): PreviewResult {
       condition: "GERD (Acid Reflux)",
       pct: 74,
       note: "Avoid spicy or late meals and keep your head elevated while resting.",
-      specialistId: "doc-gastro-01",
+      specialistId: "doc-gastro",
     };
   }
   if (has("Fever") && has("Cough")) {
@@ -53,7 +66,7 @@ function getPreviewMatch(selected: DemoSymptom[]): PreviewResult {
       condition: "Viral URI / Flu",
       pct: 72,
       note: "Drink plenty of fluids, monitor temperature, and rest well.",
-      specialistId: "doc-pulmo-01",
+      specialistId: "doc-pulmo",
     };
   }
   if (has("Cough")) {
@@ -61,7 +74,7 @@ function getPreviewMatch(selected: DemoSymptom[]): PreviewResult {
       condition: "Common Cold",
       pct: 66,
       note: "Warm fluids, steam inhalation, and rest help ease mild irritation.",
-      specialistId: "doc-pulmo-01",
+      specialistId: "doc-pulmo",
     };
   }
   if (has("Fever") || has("Fatigue")) {
@@ -69,27 +82,16 @@ function getPreviewMatch(selected: DemoSymptom[]): PreviewResult {
       condition: "Viral Fever",
       pct: 61,
       note: "Monitor symptoms closely and consult a doctor if fever persists.",
-      specialistId: "doc-gp-01",
+      specialistId: "doc-gp",
     };
   }
   return {
     condition: "General Checkup",
     pct: selected.length > 0 ? 52 : 24,
     note: "Select two or more symptoms for a closer preview.",
-    specialistId: "doc-gp-01",
+    specialistId: "doc-gp",
   };
 }
-
-const FEATURED_DOCTOR_IDS = [
-  "doc-cardio-01",
-  "doc-neuro-01",
-  "doc-pulmo-01",
-  "doc-gp-01",
-];
-
-const FEATURED_DOCTORS = DEMO_DOCTORS.filter((d) =>
-  FEATURED_DOCTOR_IDS.includes(d.id)
-);
 
 const STEPS = [
   {
@@ -335,7 +337,7 @@ export function LandingPageClient() {
           </div>
         </section>
 
-        {/* Chennai Specialists */}
+        {/* Chennai Specialists 3D Map */}
         <section
           id="specialists"
           className="border-t border-slate-200 py-16 lg:py-20"
@@ -346,50 +348,57 @@ export function LandingPageClient() {
                 Chennai specialist directory
               </h2>
               <p className="mt-2 text-sm text-slate-600">
-                Sample clinician profiles mapped across Chennai neighborhoods
-                for academic demonstration.
+                Explore all 11 fictional demo specialists and nearby Chennai
+                neighborhoods on an interactive 3D map.
               </p>
             </div>
             <Link
               href="/login"
               className="text-sm font-medium text-[#1246c8] hover:underline"
             >
-              View all 11 specialists
+              Sign in to browse full directory
             </Link>
           </div>
 
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {FEATURED_DOCTORS.map((doc) => (
-              <div
-                key={doc.id}
-                className="rounded-xl border border-slate-200 bg-white p-4"
-              >
-                <div className="flex items-center gap-3">
-                  <DoctorAvatar
-                    src={doc.photo}
-                    name={doc.name}
-                    size="sm"
-                  />
-                  <div className="min-w-0">
-                    <h3 className="truncate text-sm font-semibold text-[#0f2544]">
-                      {doc.name}
-                    </h3>
-                    <p className="truncate text-xs text-slate-600">
-                      {doc.specialty}
-                    </p>
-                  </div>
-                </div>
-                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
-                  <span className="inline-flex items-center gap-1 truncate">
-                    <MapPin className="h-3.5 w-3.5 shrink-0" />
-                    {doc.area}
-                  </span>
-                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
-                    Demo
-                  </span>
-                </div>
+          <ChennaiMap3D />
+
+          {/* Emergency Services Notice (911 + India 108 / 112) */}
+          <div
+            role="note"
+            aria-label="Emergency services notice"
+            className="mt-6 flex flex-col items-start justify-between gap-4 rounded-2xl border border-red-200 bg-red-50 p-5 sm:flex-row sm:items-center"
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-700">
+                <PhoneCall className="h-5 w-5" aria-hidden="true" />
               </div>
-            ))}
+              <div>
+                <p className="text-sm font-semibold text-red-900">
+                  Medical emergency? Call 911 immediately.
+                </p>
+                <p className="mt-0.5 text-xs leading-relaxed text-red-800">
+                  For life-threatening symptoms, call{" "}
+                  <strong>911</strong> (US/Canada) or{" "}
+                  <strong>108 / 112</strong> (Chennai &amp; India). The clinic
+                  numbers listed above are fictional demo numbers only.
+                </p>
+              </div>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <a
+                href="tel:911"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-red-700 px-3.5 text-xs font-semibold text-white transition hover:bg-red-800"
+              >
+                <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Call 911</span>
+              </a>
+              <a
+                href="tel:108"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-red-300 bg-white px-3.5 text-xs font-semibold text-red-800 transition hover:bg-red-100"
+              >
+                <span>India: 108</span>
+              </a>
+            </div>
           </div>
         </section>
 
@@ -402,7 +411,7 @@ export function LandingPageClient() {
               ["Can the assistant diagnose a condition?","No. Model matches and explanations are for education. A licensed clinician can assess your symptoms."],
               ["When is an appointment confirmed?","After a verified doctor accepts your request. Example profiles in the demo directory do not receive requests."],
               ["How can I find my prescriptions?","Open Prescriptions in your dashboard and choose a consultation. Use the QR code on an issued PDF to verify it."],
-              ["Can I use this for an emergency?","No. Contact local emergency services immediately. Do not wait for a chat reply or appointment."]
+              ["Can I use this for an emergency?","No. Call 911 (US/Canada) or 108 / 112 (India/Chennai) immediately. Do not wait for a chat reply or appointment."]
             ].map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}
           </div>
         </section>
@@ -438,11 +447,30 @@ export function LandingPageClient() {
 
       <footer className="border-t border-slate-200 bg-white py-8">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <p>
-            Med-Predict · For informational use only. Consult a licensed
-            doctor for medical advice.
-          </p>
-          <div className="flex items-center gap-4">
+          <div className="space-y-1">
+            <p>
+              Med-Predict · For informational use only. Consult a licensed
+              doctor for medical advice.
+            </p>
+            <p>
+              Developed by{" "}
+              <a
+                href="https://anxff-xo.vercel.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[#0f2544] underline decoration-slate-300 underline-offset-2 transition hover:text-[#1246c8] hover:decoration-[#1246c8]"
+              >
+                anxff.xo
+              </a>
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            <a
+              href="tel:911"
+              className="font-medium text-red-700 hover:underline"
+            >
+              Emergency: 911
+            </a>
             <Link href="/verify-prescription" className="hover:text-[#0f2544]">
               Verify Rx
             </Link>
