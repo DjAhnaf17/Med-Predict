@@ -3,7 +3,7 @@ import {BrandLogo} from "./BrandLogo";
 import {MobileDrawer,ThemeButton} from "./PortalControls";
 import {PanelLeft, ArrowUpRight, ChevronRight, Leaf, History, Pill, MessagesSquare, Sparkles} from "lucide-react";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -27,6 +27,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { Medi } from "./Medi";
 import { ConversationPanel } from "./ConversationPanel";
 import { BookingsPanel } from "./BookingsPanel";
 import {Alerts} from "./Care";
@@ -437,6 +438,7 @@ export function DashboardClient({
     fullName: string;
     patientProfile: DashboardUser["patientProfile"];
   }) {
+    reviseProfile((revision) => revision + 1);
     setUser((prev) => ({
       ...prev,
       fullName: updated.fullName,
@@ -444,13 +446,31 @@ export function DashboardClient({
     }));
   }
 
+  const mediPanel = useRef<HTMLDialogElement>(null);
+  const [profileRevision, reviseProfile] = useState(0);
   function navigate(key:NavKey){
+    mediPanel.current?.close();
     setActiveNav(key);
     setMobileMenuOpen(false);
     if(key!=="reports")setSearchQuery("");
     jump({id:null});
     window.scrollTo(0,0);
   }
+  const inlineAssistant = activeNav === "diet" || activeNav === "ai-chat";
+  const conversation = (
+    <ConversationPanel
+      key={inlineAssistant ? activeNav : "medi"}
+      startDiet={activeNav === "diet"}
+      onCheckCreated={handleCheckCreated}
+      patient={user.role === "PATIENT" ? {
+        openReports: () => navigate("lab-scanner"),
+        openHistory: () => navigate("history"),
+        profile: user.patientProfile,
+        checks,
+        openAppointments: () => navigate("appointments"),
+      } : undefined}
+    />
+  );
   const sidebarContent = (
     <div className="portal-nav flex h-full flex-col">
       <BrandLogo href="" />
@@ -517,7 +537,7 @@ export function DashboardClient({
           <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#f5f7fc] px-4 py-3 sm:px-6">
             <div className="flex min-w-0 items-center gap-2">
               <button aria-expanded={!compact} className="icon-action hidden lg:grid" aria-label="Toggle sidebar" onClick={()=>collapse(!compact)}><PanelLeft size={19}/></button>
-            <h1 className="text-xl font-bold tracking-tight text-[#0f2544] sm:text-[22px]">
+            <h1 tabIndex={-1} className="text-xl font-bold tracking-tight text-[#0f2544] sm:text-[22px]">
               {NAV_ITEMS.find((n) => n.key === activeNav)?.label ?? "Dashboard"}
             </h1>
             </div>
@@ -565,10 +585,7 @@ export function DashboardClient({
 
           {visitError && activeNav !== "appointments" && <p role="alert">Unable to refresh appointments. Open Appointments to retry.</p>}
           {/* Active Tab Content */}
-          {activeNav==="diet" || activeNav==="ai-chat" ? (
-            <ConversationPanel key={activeNav} startDiet={activeNav==="diet"} onCheckCreated={handleCheckCreated}
-              patient={user.role === "PATIENT" ? {openReports:()=>navigate("lab-scanner"),openHistory:()=>navigate("history"),profile:user.patientProfile, checks, openAppointments:()=>setActiveNav("appointments")} : undefined}/>
-          ) : doctor && activeNav==="patients" ? (
+          {inlineAssistant ? conversation : doctor && activeNav==="patients" ? (
             <section className="space-y-4">
               <div className="surface p-5"><h2 className="text-xl font-bold">Patient directory</h2><p className="text-sm my-2">Only visits and reports shared with your account appear here.</p>
                 <input className="w-full p-3 border border-slate-200" type="search" placeholder="Search by patient name" aria-label="Search by patient name" value={searchQuery} onChange={e=>setSearchQuery(e.target.value)}/>
@@ -1325,6 +1342,12 @@ export function DashboardClient({
             </>
           )}
         </main>
+        {user.role === "PATIENT" && (
+          <Medi panel={mediPanel} key={inlineAssistant ? "inline" : profileRevision} inline={inlineAssistant}
+            name={user.fullName.trim().split(/\s+/)[0]} navigate={navigate}>
+            {conversation}
+          </Medi>
+        )}
         <nav className="bottom-bar" aria-label="Quick navigation">
           {items.filter(n=>["dashboard","ai-chat",doctor?"reports":"diet","appointments"].includes(n.key)).map(({icon:Icon,key,label})=>
             <button key={key} onClick={()=>navigate(key)} aria-current={activeNav===key?"page":undefined}><Icon size={20}/>{key==="dashboard"?"Home":key==="appointments"?"Visits":key==="diet"?"Diet":key==="ai-chat"?"Assistant":label}</button>)}

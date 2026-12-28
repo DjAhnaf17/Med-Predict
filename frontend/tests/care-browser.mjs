@@ -24,7 +24,56 @@ export default async function check({ base, doc, patient, admin }) {
       page.on("pageerror", (e) => console.log(e.message.slice(0, 150)));
       await page.goto(base + (name === "admin" ? "/admin" : "/dashboard"));
       await page.waitForTimeout(1000);
+      const launch = page.getByRole("button", { name: /Open Medi,/ });
+      if (name !== "patient") assert.equal(await launch.count(), 0);
       if (name === "patient") {
+        const dialog = page.getByRole("dialog", {
+          name: "Medi health companion",
+        });
+        await launch.click();
+        for (const w of [320, 390, 1360]) {
+          await page.setViewportSize({ width: w, height: 830 });
+          await page.waitForTimeout(250);
+          assert.ok(
+            await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+          );
+          if (process.env.CARE_SCREENSHOTS)
+            await page.screenshot({
+              path: process.env.CARE_SCREENSHOTS + "/medi-" + w + ".png",
+            });
+        }
+        await page.setViewportSize({ width, height: 880 });
+        await dialog.getByLabel("Expand panel").click();
+        await dialog.getByLabel("Restore panel").click();
+        await dialog.getByText("Talk to AI").click();
+        const floating = dialog.getByLabel("Message the assistant");
+        await floating.fill("hello");
+        await floating.press("Enter");
+        await dialog
+          .getByRole("log")
+          .getByText(/I can explore/)
+          .waitFor();
+        await dialog.getByLabel("Minimize Medi").click();
+        await launch.click();
+        await dialog
+          .getByRole("log")
+          .getByText(/I can explore/)
+          .waitFor();
+        await dialog.getByLabel("Back to Medi actions").click();
+        for (const [tool, title] of [
+          ["Check my symptoms", "Symptom Check"],
+          ["Explain my report", "Lab Scanner"],
+          ["View my medications", "Prescriptions"],
+          ["Book a doctor", "Appointments"],
+          ["Plan my meals", "Personal Diet"],
+        ]) {
+          await dialog.getByText(tool, { exact: true }).click();
+          await page.locator("main h1").filter({ hasText: title }).waitFor();
+          await launch.click();
+        }
+        await page.keyboard.press("Escape");
+        console.log("PASS — Medi chat, minimize, resume and all shortcuts");
+
         await page.getByLabel("Open navigation menu").click();
         await page
           .getByText("AI Chat", { exact: true })
@@ -92,6 +141,43 @@ export default async function check({ base, doc, patient, admin }) {
             () => document.documentElement.scrollWidth <= innerWidth,
           ),
         );
+        await page.getByRole("button", { name: "Monday" }).click();
+        await page.getByLabel("Log Breakfast", { exact: true }).check();
+        await page.getByLabel("Favorite Breakfast", { exact: true }).click();
+        await page.getByLabel("Add a cup").click();
+        await page.getByRole("button", { name: "Tuesday" }).click();
+        await page
+          .locator(".water-control")
+          .getByText("0 cups", { exact: true })
+          .waitFor();
+        await page.getByRole("button", { name: "Monday" }).click();
+        await page
+          .locator(".water-control")
+          .getByText("1 cup", { exact: true })
+          .waitFor();
+        assert.ok(
+          await page.getByLabel("Log Breakfast", { exact: true }).isChecked(),
+        );
+        await page.getByText(/Favorite meals · 1/).waitFor();
+        const tracker = page.locator(".meal-tracker");
+        await tracker.evaluate((el) => el.scrollIntoView({ block: "center" }));
+        if (process.env.CARE_SCREENSHOTS)
+          await page.screenshot({
+            path: process.env.CARE_SCREENSHOTS + "/tracking.png",
+          });
+        assert.equal(
+          await page
+            .locator(".composer")
+            .evaluate((el) => getComputedStyle(el).position),
+          "static",
+        );
+        await page.locator(".grocery-list summary").click();
+        await page.getByLabel("Servings per meal").selectOption("2");
+        const [download] = await Promise.all([
+          page.waitForEvent("download"),
+          page.getByText("Download list").click(),
+        ]);
+        assert.equal(download.suggestedFilename(), "weekly-shopping.txt");
         await ask("What should I eat for lunch on day 3?");
         await page
           .getByRole("log")

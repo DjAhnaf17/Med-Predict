@@ -3,6 +3,7 @@ import { Inter, Manrope } from "next/font/google";
 import "./globals.css";
 import "./clinical.css";
 import "./auth.css";
+import "./companion.css";
 
 const inter = Inter({
   variable: "--font-inter",

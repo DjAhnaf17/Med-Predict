@@ -1,6 +1,14 @@
 "use client";
 import Image from "next/image";
-import { Printer, ArrowRightLeft } from "lucide-react";
+import { GroceryList } from "./GroceryList";
+import {
+  Printer,
+  ArrowRightLeft,
+  Heart,
+  GlassWater,
+  Minus,
+  Plus,
+} from "lucide-react";
 import { useState, useRef, type FormEvent } from "react";
 import {
   cuisines,
@@ -467,15 +475,32 @@ function MealCalendar({
   const [day, select] = useState(() => (new Date().getDay() + 6) % 7);
   const start = useRef<number | null>(null);
   const today = (new Date().getDay() + 6) % 7;
-  const list = [
-    ...new Set(
-      rows.flatMap((row) => row.slice(2).flatMap((meal) => meal.split(" + "))),
-    ),
-  ];
-  function swap(column: number) {
-    const other = Array.from({ length: 6 }, (_, i) => (day + i + 1) % 7).find(
-      (i) => rows[i][column] !== rows[day][column],
+  const [completed, setCompleted] = useState<string[]>([]);
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [water, setWater] = useState(() => rows.map(() => 0));
+  const count = completed.filter((key) => key.startsWith(day + "-")).length;
+  function logWater(delta: number) {
+    setWater((prev) =>
+      prev.map((cups, index) =>
+        day === index ? Math.max(0, cups + delta) : cups,
+      ),
     );
+  }
+  function toggle(items: string[], key: string) {
+    return items.includes(key)
+      ? items.filter((item) => item !== key)
+      : [...items, key];
+  }
+  function swapTarget(column: number) {
+    if (completed.includes(day + "-" + column)) return;
+    return Array.from({ length: 6 }, (_, i) => (day + i + 1) % 7).find(
+      (i) =>
+        !completed.includes(i + "-" + column) &&
+        rows[i][column] !== rows[day][column],
+    );
+  }
+  function swap(column: number) {
+    const other = swapTarget(column);
     if (other === undefined) return;
     const next = rows.map((row) => row.slice());
     [next[other][column], next[day][column]] = [
@@ -508,6 +533,59 @@ function MealCalendar({
           </button>
         ))}
       </div>
+      <div className="meal-tracker">
+        <div>
+          <strong>
+            {count} of {rows[day].length - 1} entries logged
+          </strong>
+          <progress
+            aria-label="Daily entries logged"
+            value={count}
+            max={rows[day].length - 1}
+          />
+          <small>
+            {completed.length} logged this week · Snacks are optional
+          </small>
+        </div>
+        <div>
+          <strong>
+            <GlassWater size={17} />
+            Water log
+          </strong>
+          <div className="water-control">
+            <button
+              aria-label="Remove a cup"
+              disabled={!water[day]}
+              onClick={() => logWater(-1)}
+            >
+              <Minus size={16} />
+            </button>
+            <output>
+              {water[day]} {water[day] === 1 ? "cup" : "cups"}
+            </output>
+            <button aria-label="Add a cup" onClick={() => logWater(1)}>
+              <Plus size={16} />
+            </button>
+          </div>
+        </div>
+      </div>
+      <p className="text-xs">
+        Logs and favorites stay in this open plan. Leaving the planner or
+        editing your profile clears them. Log all water separately, including
+        the morning cup.
+      </p>
+      {favorites.length > 0 && (
+        <details className="surface p-4">
+          <summary className="font-semibold">
+            Favorite meals · {favorites.length}
+          </summary>
+          <ul className="list-disc pl-5">
+            {favorites.map((meal) => (
+              <li key={meal}>{meal}</li>
+            ))}
+          </ul>
+        </details>
+      )}
       <p className="text-xs">
         Example servings · Pictures illustrate meal types. Follow the written
         portions and your clinician’s guidance. Swapping exchanges two days
@@ -527,10 +605,8 @@ function MealCalendar({
         }}
       >
         {rows[day].slice(1).map((meal, i) => {
-          const alternative = Array.from(
-            { length: 6 },
-            (_, j) => (day + j + 1) % 7,
-          ).find((j) => rows[j][i + 1] !== meal);
+          const alternative = swapTarget(i + 1);
+          const key = day + "-" + (i + 1);
           return (
             <article className="surface" key={headers[i + 1]}>
               <Image
@@ -542,6 +618,31 @@ function MealCalendar({
               <div>
                 <strong>{headers[i + 1]}</strong>
                 <p>{meal}</p>
+                <div className="meal-feedback">
+                  <label>
+                    <input
+                      type="checkbox"
+                      aria-label={"Log " + headers[i + 1]}
+                      checked={completed.includes(key)}
+                      onChange={() => setCompleted(toggle(completed, key))}
+                    />{" "}
+                    {completed.includes(key) ? "Logged" : "Log entry"}
+                  </label>
+                  {i !== 0 && (
+                    <button
+                      aria-label={"Favorite " + headers[i + 1]}
+                      aria-pressed={favorites.includes(meal)}
+                      onClick={() => setFavorites(toggle(favorites, meal))}
+                    >
+                      <Heart
+                        size={19}
+                        fill={
+                          favorites.includes(meal) ? "currentColor" : "none"
+                        }
+                      />
+                    </button>
+                  )}
+                </div>
                 {alternative !== undefined && (
                   <details>
                     <summary>Alternative</summary>
@@ -557,20 +658,7 @@ function MealCalendar({
           );
         })}
       </div>
-      <details className="surface p-4">
-        <summary className="font-semibold">
-          Shopping checklist · Weekly menu
-        </summary>
-        <p>Check the components you already have. Amounts are per serving.</p>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {list.map((item) => (
-            <label key={item} className="flex gap-2 items-center">
-              <input type="checkbox" />
-              {item}
-            </label>
-          ))}
-        </div>
-      </details>
+      <GroceryList rows={rows} />
     </div>
   );
 }

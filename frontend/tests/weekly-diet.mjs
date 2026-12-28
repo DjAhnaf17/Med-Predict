@@ -1,3 +1,4 @@
+import { shoppingList, displayQuantity } from "../src/lib/meal-list.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -113,7 +114,10 @@ test("common non-restricted conditions generate complete 7-day plans", () => {
     "asthma",
     "vitamin D deficiency",
   ]) {
-    const out = weeklyDiet({ ...standard, conditions, medicines: "None" }, null);
+    const out = weeklyDiet(
+      { ...standard, conditions, medicines: "None" },
+      null,
+    );
     assert.ok(Array.isArray(out.rows), `Expected rows for: ${conditions}`);
     assert.equal(out.rows.length, 7);
   }
@@ -130,5 +134,33 @@ test("reported changes reopen review instead of serving a previous meal", () => 
   assert.equal(
     routeMessage("anaphylaxis after eating dinner", "meals"),
     "urgent",
+  );
+});
+
+test("shopping totals preserve prepared quantities, scale by household and exclude morning water", () => {
+  const items = shoppingList(
+    [
+      ["Day 1", "1 cup water", "¾ cup oats + ½ cup beans", "2 tbsp hummus"],
+      ["Day 2", "1 cup water", "½ cup oats + ½ cup beans", "2 tbsp hummus"],
+    ],
+    2,
+  );
+  assert.equal(items.length, 3);
+  const amounts = Object.fromEntries(
+    items.map((i) => [i.name, displayQuantity(i.quantity, i.unit)]),
+  );
+  assert.deepEqual(amounts, {
+    oats: "2.5 cups",
+    beans: "2 cups",
+    hummus: "8 tbsp",
+  });
+});
+test("meal swaps leave the weekly shopping totals unchanged", () => {
+  const { rows } = weeklyDiet(standard, null);
+  const before = shoppingList(rows, 1);
+  [rows[0][2], rows[1][2]] = [rows[1][2], rows[0][2]];
+  assert.deepEqual(
+    shoppingList(rows, 1).sort((a, b) => a.key.localeCompare(b.key)),
+    before.sort((a, b) => a.key.localeCompare(b.key)),
   );
 });

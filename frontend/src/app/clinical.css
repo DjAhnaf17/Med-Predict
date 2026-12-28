@@ -843,7 +843,7 @@ dialog[open] {
   }
 }
 @media print {
-  body:has(.week-table)
+  body:has(main .week-table, dialog[open] .week-table)
     :is(
       .no-print,
       button,
@@ -856,7 +856,7 @@ dialog[open] {
     ) {
     display: none !important;
   }
-  body:has(.week-table)
+  body:has(main .week-table, dialog[open] .week-table)
     :is(
       .portal,
       .med-shell,
