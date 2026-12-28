@@ -11,7 +11,7 @@ export const OTP_RESEND_COOLDOWN_SECONDS = 30;
 
 export type OtpPurpose = "LOGIN" | "VERIFY_EMAIL";
 
-const LOGO_CID = "medpredict-logo";
+export const LOGO_CID = "medpredict-logo";
 
 export function generateOtpCode(): string {
   return String(crypto.randomInt(100000, 1000000));
@@ -82,7 +82,7 @@ export function getSafeAppOrigin(requestUrl?: string): string {
   return "https://med-predict.vercel.app";
 }
 
-function getLogoAttachment() {
+export function getLogoAttachment() {
   try {
     const logoPath = path.join(process.cwd(), "public", "med-predict-logo.jpg");
     if (fs.existsSync(logoPath)) {

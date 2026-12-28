@@ -25,7 +25,7 @@ export function AuthShell({ mode, title, subtitle, children }: AuthShellProps) {
               alt="Med-Predict"
               width={32}
               height={32}
-              className="h-8 w-8 rounded-lg border border-slate-200 object-cover"
+              className="h-8 w-8 rounded-lg object-cover"
             />
             <span>Med-Predict</span>
           </Link>

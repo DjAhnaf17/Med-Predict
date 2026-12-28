@@ -1,22 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
-  <rect width="180" height="180" rx="38" fill="#FFFFFF"/>
-  <g transform="translate(14,14) scale(2.375)">
-    <path
-      d="M24 12C24 9.79 25.79 8 28 8H36C38.21 8 40 9.79 40 12V24H52C54.21 24 56 25.79 56 28V36C56 38.21 54.21 40 52 40H40V52C40 54.21 38.21 56 36 56H28C25.79 56 24 54.21 24 52V40H12C9.79 40 8 38.21 8 36V28C8 25.79 9.79 24 12 24H24V12Z"
-      fill="none"
-      stroke="#0F766E"
-      stroke-width="3.6"
-      stroke-linejoin="round"
-    />
-    <rect x="6" y="28.5" width="52" height="7" fill="#FFFFFF"/>
-    <path
-      d="M8 32H21L24.5 26.5L28 37L32 19.5L36.2 43.5L40 27L43 32H56"
-      fill="none"
-      stroke="#14B8A6"
-      stroke-width="3.4"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    />
-    <circle cx="32" cy="18.5" r="3.4" fill="#14B8A6"/>
-  </g>
+  <defs>
+    <linearGradient id="mpAppleBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1549d1" />
+      <stop offset="100%" stop-color="#0d339c" />
+    </linearGradient>
+    <mask id="mpAppleCut">
+      <rect width="180" height="180" fill="#000000" />
+      <path
+        d="M71 40C71 35.8 74.4 32.5 78.5 32.5H101.5C105.6 32.5 109 35.8 109 40V71H140C144.2 71 147.5 74.4 147.5 78.5V101.5C147.5 105.6 144.2 109 140 109H109V140C109 144.2 105.6 147.5 101.5 147.5H78.5C74.4 147.5 71 144.2 71 140V109H40C35.8 109 32.5 105.6 32.5 101.5V78.5C32.5 74.4 35.8 71 40 71H71V40Z"
+        fill="#FFFFFF"
+      />
+      <path
+        d="M28 90H65L72.8 76.5L80.2 101L88.2 58L97.6 121.5L106.2 77L114 90H152"
+        fill="none"
+        stroke="#000000"
+        stroke-width="8.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </mask>
+  </defs>
+  <rect width="180" height="180" rx="40" fill="url(#mpAppleBg)" />
+  <rect width="180" height="180" fill="#FFFFFF" mask="url(#mpAppleCut)" />
 </svg>

@@ -1,20 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <rect x="2" y="2" width="60" height="60" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
-  <path
-    d="M24 12C24 9.79 25.79 8 28 8H36C38.21 8 40 9.79 40 12V24H52C54.21 24 56 25.79 56 28V36C56 38.21 54.21 40 52 40H40V52C40 54.21 38.21 56 36 56H28C25.79 56 24 54.21 24 52V40H12C9.79 40 8 38.21 8 36V28C8 25.79 9.79 24 12 24H24V12Z"
-    fill="none"
-    stroke="#0F766E"
-    stroke-width="3.6"
-    stroke-linejoin="round"
-  />
-  <rect x="6" y="28.5" width="52" height="7" fill="#FFFFFF"/>
-  <path
-    d="M8 32H21L24.5 26.5L28 37L32 19.5L36.2 43.5L40 27L43 32H56"
-    fill="none"
-    stroke="#14B8A6"
-    stroke-width="3.4"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-  <circle cx="32" cy="18.5" r="3.4" fill="#14B8A6"/>
+  <defs>
+    <linearGradient id="mpBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1549d1" />
+      <stop offset="100%" stop-color="#0d339c" />
+    </linearGradient>
+    <mask id="mpCut">
+      <rect width="64" height="64" fill="#000000" />
+      <path
+        d="M25.5 14C25.5 12.62 26.62 11.5 28 11.5H36C37.38 11.5 38.5 12.62 38.5 14V25.5H50C51.38 25.5 52.5 26.62 52.5 28V36C52.5 37.38 51.38 38.5 50 38.5H38.5V50C38.5 51.38 37.38 52.5 36 52.5H28C26.62 52.5 25.5 51.38 25.5 50V38.5H14C12.62 38.5 11.5 37.38 11.5 36V28C11.5 26.62 12.62 25.5 14 25.5H25.5V14Z"
+        fill="#FFFFFF"
+      />
+      <path
+        d="M9 32H23L25.8 27.2L28.5 35.8L31.4 20.5L34.7 43.2L37.8 27.4L40.6 32H55"
+        fill="none"
+        stroke="#000000"
+        stroke-width="3.2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </mask>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#mpBg)" />
+  <rect width="64" height="64" fill="#FFFFFF" mask="url(#mpCut)" />
 </svg>

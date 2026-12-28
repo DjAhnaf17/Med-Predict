@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import { isSmtpConfigured } from "./otp";
+import { getLogoAttachment, isSmtpConfigured, LOGO_CID } from "./otp";
 
 function escapeHtml(value: string): string {
   return value
@@ -60,6 +60,7 @@ export async function sendPrescriptionPdfEmail(params: {
     ? escapeHtml(params.contentHash)
     : "";
 
+  const logo = getLogoAttachment();
   await transporter.sendMail({
     from,
     to: params.to,
@@ -86,9 +87,20 @@ export async function sendPrescriptionPdfEmail(params: {
     html: `
       <div style="margin:0;padding:24px;background:#f4f7fc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0f2544;">
         <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #dce5f7;border-radius:16px;overflow:hidden;">
-          <div style="padding:20px 24px;background:#1246c8;color:#ffffff;">
-            <p style="margin:0;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;opacity:0.85;">Med-Predict</p>
-            <h1 style="margin:6px 0 0;font-size:20px;font-weight:700;">Your Prescription PDF is Ready</h1>
+          <div style="padding:20px 24px;background:#ffffff;border-bottom:1px solid #e2e8f0;">
+            <table role="presentation" cellspacing="0" cellpadding="0">
+              <tr>
+                ${
+                  logo
+                    ? `<td style="vertical-align:middle;"><img src="cid:${LOGO_CID}" alt="Med-Predict" width="32" height="32" style="display:block;width:32px;height:32px;border-radius:8px;" /></td>`
+                    : ""
+                }
+                <td style="${logo ? "padding-left:10px;" : ""}vertical-align:middle;">
+                  <p style="margin:0;font-size:16px;font-weight:700;color:#0f2544;">Med-Predict</p>
+                </td>
+              </tr>
+            </table>
+            <h1 style="margin:12px 0 0;font-size:19px;font-weight:600;color:#0f2544;">Your Prescription PDF is Ready</h1>
           </div>
           <div style="padding:24px;line-height:1.55;font-size:14px;">
             <p style="margin:0 0 12px;">Hello <strong>${safeName}</strong>,</p>
@@ -118,6 +130,7 @@ export async function sendPrescriptionPdfEmail(params: {
       </div>
     `,
     attachments: [
+      ...(logo ? [logo] : []),
       {
         filename: params.filename,
         content: params.pdfBuffer,
@@ -172,6 +185,7 @@ export async function sendSymptomReportPdfEmail(params: {
   const safeCond = escapeHtml(params.topCondition);
   const safeSeverity = escapeHtml(params.severity);
 
+  const reportLogo = getLogoAttachment();
   await transporter.sendMail({
     from,
     to: params.to,
@@ -191,9 +205,20 @@ export async function sendSymptomReportPdfEmail(params: {
     html: `
       <div style="margin:0;padding:24px;background:#f4f7fc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0f2544;">
         <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #dce5f7;border-radius:16px;overflow:hidden;">
-          <div style="padding:20px 24px;background:${params.isEmergency ? "#b91c1c" : "#1246c8"};color:#ffffff;">
-            <p style="margin:0;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;opacity:0.85;">Med-Predict</p>
-            <h1 style="margin:6px 0 0;font-size:20px;font-weight:700;">Symptom Check Report PDF</h1>
+          <div style="padding:20px 24px;background:#ffffff;border-bottom:1px solid ${params.isEmergency ? "#fecaca" : "#e2e8f0"};">
+            <table role="presentation" cellspacing="0" cellpadding="0">
+              <tr>
+                ${
+                  reportLogo
+                    ? `<td style="vertical-align:middle;"><img src="cid:${LOGO_CID}" alt="Med-Predict" width="32" height="32" style="display:block;width:32px;height:32px;border-radius:8px;" /></td>`
+                    : ""
+                }
+                <td style="${reportLogo ? "padding-left:10px;" : ""}vertical-align:middle;">
+                  <p style="margin:0;font-size:16px;font-weight:700;color:#0f2544;">Med-Predict</p>
+                </td>
+              </tr>
+            </table>
+            <h1 style="margin:12px 0 0;font-size:19px;font-weight:600;color:${params.isEmergency ? "#991b1b" : "#0f2544"};">Symptom Check Report PDF</h1>
           </div>
           <div style="padding:24px;line-height:1.55;font-size:14px;">
             <p style="margin:0 0 12px;">Hello <strong>${safeName}</strong>,</p>
@@ -214,6 +239,7 @@ export async function sendSymptomReportPdfEmail(params: {
       </div>
     `,
     attachments: [
+      ...(reportLogo ? [reportLogo] : []),
       {
         filename: params.filename,
         content: params.pdfBuffer,
