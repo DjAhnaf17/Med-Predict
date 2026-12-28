@@ -122,7 +122,14 @@ export function Medi({
           {chat ? (
             <button
               aria-label="Back to Medi actions"
-              onClick={() => setChat(false)}
+              onClick={() => {
+                setChat(false);
+                requestAnimationFrame(() =>
+                  panel.current
+                    ?.querySelector<HTMLButtonElement>(".medi-tools button")
+                    ?.focus(),
+                );
+              }}
             >
               <ArrowLeft size={19} />
             </button>

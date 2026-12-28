@@ -6,7 +6,7 @@ The portable runtime averages the selected symptoms’ MiniLM vectors, normalize
 
 ## Rebuild
 
-Use the full dataset, trained classifier, MiniLM cache and prepared MedGemma model described in the [local setup](../README.md#enable-ai-chat). From the repository root, on an Apple silicon machine with GPU access, run the following in the activated Python environment.
+Use the full dataset, trained classifier, MiniLM cache and prepared MedGemma model described in the [local setup](../README.md#3-optional-enable-local-medgemma-ai-chat-apple-silicon). From the repository root, on an Apple silicon machine with GPU access, run the following in the activated Python environment.
 
 ```sh
 stage=$(mktemp -d)

@@ -1,5 +1,7 @@
 "use client";
 
+import { AnalysisStatus } from "./AnalysisStatus";
+
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {urgent} from "@/lib/assistant";
 import {BodyRegions,regions} from "./BodyRegions";
@@ -11,7 +13,7 @@ import {
   CalendarDays,
   CheckCircle2,
   ExternalLink,
-  Loader2,
+  Activity,
   MapPin,
   Phone,
   Printer,
@@ -361,7 +363,7 @@ export function SymptomCheckPanel({ onCheckCreated,book }: SymptomCheckPanelProp
           {loadingVocab ? (
             <div className="flex flex-col items-center justify-center gap-1.5 py-8 text-center text-xs text-[#5a6b84]">
               <div className="flex items-center gap-2">
-                <Loader2 className="h-4 w-4 animate-spin text-[#1246c8]" />
+                <Activity size={17} className="pulse-icon" />
                 <span>
                   {wakingServer
                     ? "Waking up prediction server…"
@@ -474,10 +476,7 @@ export function SymptomCheckPanel({ onCheckCreated,book }: SymptomCheckPanelProp
           className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#1246c8] px-5 text-sm font-semibold text-white shadow-md shadow-[#1246c8]/20 transition hover:bg-[#0e38a4] disabled:cursor-not-allowed disabled:opacity-65"
         >
           {isSubmitting ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Checking…</span>
-            </>
+            "Checking…"
           ) : (
             <>
               <Stethoscope className="h-4 w-4" />
@@ -490,9 +489,9 @@ export function SymptomCheckPanel({ onCheckCreated,book }: SymptomCheckPanelProp
 
       {/* Results Column */}
       <div className="med-card-tint flex flex-col gap-4 rounded-2xl p-5 sm:p-6">
-        <h2 aria-live="polite" className="text-base font-bold text-[#1246c8]">{latestResult?"Saved results":"Results"}</h2>
+        <h2 aria-live="polite" className="text-base font-bold text-[#1246c8]">{isSubmitting?"Checking symptoms":latestResult?"Saved results":"Results"}</h2>
 
-        {!latestResult ? (
+        {isSubmitting ? <AnalysisStatus kind="symptoms" /> : !latestResult ? (
           <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#c9d9f7] bg-white/60 px-6 py-12 text-center">
             <div className="med-icon-ring flex h-14 w-14 items-center justify-center rounded-full">
               <Stethoscope className="h-6 w-6" aria-hidden="true" />

@@ -1,0 +1,24 @@
+name: Render demo keepalive
+on:
+  schedule:
+    - cron: '*/14 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the public health endpoint
+        run: |
+          curl --fail --silent --show-error --output /dev/null --connect-timeout 10 --max-time 85 \
+            https://med-predict-asit.onrender.com/health || {
+              code=$?
+              if [ "$code" = 28 ]; then
+                echo "::notice::Render health check timed out. The next run will retry."
+              else
+                exit "$code"
+              fi
+            }

@@ -764,6 +764,9 @@ export function DashboardClient({
           ) : (
             <>
               <section className="welcome">
+                <svg className="welcome-trace" viewBox="0 0 350 95" aria-hidden="true" fill="none">
+                  <path d="M2 48H28L36 38L45 58L57 12L69 83L80 38L90 48H258L269 38L280 58L292 12L304 82L316 38L327 48H348"/>
+                </svg>
                 <Image alt="" width={420} height={420} src="/images/heart.webp" priority/>
                 <div>
                   <p className="eyebrow">{doctor?user.specialty||"Clinical overview":"Your health overview"} · {todayShort}</p>

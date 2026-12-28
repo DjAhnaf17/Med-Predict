@@ -1588,3 +1588,68 @@ dialog[open] {
     opacity: 1;
   }
 }
+
+/* A decorative trace, independent of patient measurements. */
+.welcome-trace {
+  position: absolute;
+  top: 50%;
+  right: 1%;
+  width: 38%;
+  transform: translateY(-50%);
+  stroke: #1862c8;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  opacity: .45;
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent, black 12% 22%, transparent 34% 66%, black 78% 88%, transparent);
+}
+.night .welcome-trace { stroke: #8ddcff; }
+.analysis-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+.analysis-status svg {color: var(--sea);flex: none}
+.analysis-status ol {display: flex; flex-wrap: wrap; gap: 8px 14px;}
+.analysis-status li {display:flex; align-items:center; gap:7px}
+.analysis-status li::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sea);
+}
+@media (max-width: 640px) {
+  .welcome-trace {width: 42%;right: -3%}
+  .analysis-status ol {flex-direction: column}
+}
+@media (prefers-reduced-motion: no-preference) {
+  .welcome > img {animation: heart-breathe 4.6s ease-in-out 3}
+  .welcome-trace path {stroke-dasharray: 540;animation: heartbeat-line 4.6s ease-in-out 3}
+  .pulse-icon {animation: heart-breathe 3.2s ease-in-out 4}
+  .analysis-status li::before {animation: analysis-wave 2.1s ease-in-out infinite}
+  .analysis-status li:nth-child(2)::before {animation-delay: .35s}
+  .analysis-status li:nth-child(3)::before {animation-delay: .7s}
+}
+@keyframes heart-breathe {
+  45% {transform: scale(1.045)}
+  60% {transform: scale(1.015)}
+  70% {transform: scale(1.03)}
+}
+@keyframes heartbeat-line {
+  0% {stroke-dashoffset: 540;opacity: .2}
+  52%, 90% {stroke-dashoffset: 0;opacity: 1}
+  100% {opacity: .2}
+}
+@keyframes analysis-wave {
+  0%,65%,100% {opacity:.5; transform:scale(.86)}
+  32% {opacity:1; transform:scale(1.3)}
+}

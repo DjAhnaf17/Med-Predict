@@ -187,7 +187,7 @@ export function LandingPageClient() {
       <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <section className="hero">
           <div className="hero-copy">
-            <p className="eyebrow"><Activity size={19}/>Personal health assistant</p>
+            <p className="eyebrow"><Activity className="pulse-icon" size={19}/>Personal health assistant</p>
             <h1>Your health.<br/><span>Understood<br/>better.</span></h1>
             <p>Explore symptoms, understand your reports and plan meals. When you’re ready, request a visit with a doctor.</p>
             <div className="flex flex-wrap gap-3">

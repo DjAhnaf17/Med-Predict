@@ -1,11 +1,12 @@
 "use client";
 
+import { AnalysisStatus } from "./AnalysisStatus";
+
 import { useState, type ChangeEvent, type DragEvent } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
   FileText,
-  Loader2,
   Pill,
   ScanLine,
   ShieldAlert,
@@ -80,8 +81,10 @@ export function ReportScannerPanel() {
   const [dragging, setDragging] = useState(false);
 
   function pickFile(next: File | null) {
+    if (busy) return;
     setError("");
     setResult(null);
+    setFile(null);
     if (previewUrl) {
       URL.revokeObjectURL(previewUrl);
       setPreviewUrl(null);
@@ -116,7 +119,7 @@ export function ReportScannerPanel() {
   }
 
   async function runScan() {
-    if (!file) return;
+    if (busy || !file) return;
     setBusy(true);
     setError("");
     setResult(null);
@@ -160,6 +163,7 @@ export function ReportScannerPanel() {
           {file && (
             <button
               type="button"
+              disabled={busy}
               onClick={() => {
                 pickFile(null);
                 setContext("");
@@ -228,6 +232,7 @@ export function ReportScannerPanel() {
               </span>
               <textarea
                 rows={4}
+                disabled={busy}
                 maxLength={400}
                 value={context}
                 onChange={(e) => setContext(e.target.value)}
@@ -243,9 +248,7 @@ export function ReportScannerPanel() {
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#1246c8] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0f3aa6] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busy ? (
-                <>
-                  <Loader2 size={16} className="animate-spin" /> Analyzing document…
-                </>
+                "Analyzing document…"
               ) : (
                 <>
                   <Sparkles size={16} /> Scan &amp; Explain Report
@@ -255,6 +258,7 @@ export function ReportScannerPanel() {
           </div>
         </div>
 
+        {busy && <AnalysisStatus kind="report" />}
         {error && (
           <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
             <p className="flex items-center gap-2 font-medium">

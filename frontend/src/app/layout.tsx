@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Manrope } from "next/font/google";
 import "./globals.css";
 import "./clinical.css";
@@ -17,7 +17,11 @@ const manrope = Manrope({
   display: "swap",
 });
 
+export const viewport: Viewport = { themeColor: "#1246c8" };
+
 export const metadata: Metadata = {
+  metadataBase: new URL("https://med-predict-psi.vercel.app"),
+  appleWebApp: { capable: true, title: "Med-Predict", statusBarStyle: "default" },
   title: {
     default: "Med-Predict",
     template: "%s | Med-Predict",

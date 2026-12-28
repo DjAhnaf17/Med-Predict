@@ -9,7 +9,7 @@
 [![Next.js 16](https://img.shields.io/badge/Next.js-16.5-0f2544?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Python_3.12-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![PostgreSQL](https://img.shields.io/badge/Supabase-PostgreSQL_%2B_RLS-3ecf8e?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com/)
-[![XGBoost](https://img.shields.io/badge/ML-XGBoost_(41_Diseases)-1246c8?style=flat-square)](https://xgboost.readthedocs.io/)
+[![XGBoost](https://img.shields.io/badge/ML-XGBoost_%2841_Diseases%29-1246c8?style=flat-square)](https://xgboost.readthedocs.io/)
 [![Gemini](https://img.shields.io/badge/AI-Gemini_2.5_Flash-4285F4?style=flat-square&logo=google&logoColor=white)](https://ai.google.dev/)
 [![Three.js](https://img.shields.io/badge/3D-Three.js_%2B_GSAP_%2B_Anime.js-22d3ee?style=flat-square)](https://threejs.org/)
 

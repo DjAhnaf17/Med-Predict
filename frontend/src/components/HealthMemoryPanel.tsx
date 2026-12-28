@@ -1,7 +1,9 @@
 "use client";
 
+import { AnalysisStatus } from "./AnalysisStatus";
+
 import { useState, type FormEvent } from "react";
-import { BookOpen, Loader2, Search } from "lucide-react";
+import { BookOpen, Search } from "lucide-react";
 
 interface Citation {
   id: number;
@@ -33,8 +35,9 @@ export function HealthMemoryPanel() {
 
   async function ask(raw: string) {
     const q = raw.trim();
-    if (q.length < 3) return;
+    if (busy || q.length < 3) return;
     setBusy(true);
+    setResult(null);
     setError("");
     setQuestion(q);
     try {
@@ -82,6 +85,8 @@ export function HealthMemoryPanel() {
             type="text"
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
+            disabled={busy}
+            aria-label="Question about your health history"
             maxLength={320}
             placeholder="e.g. Have I had headaches or fever checks before?"
             className="h-10 w-full rounded-xl border border-[#d6e0f2] bg-[#f8faff] pr-3 pl-9 text-xs text-[#0f2544] focus:border-[#1246c8] focus:bg-white focus:outline-none"
@@ -92,10 +97,10 @@ export function HealthMemoryPanel() {
           disabled={busy || question.trim().length < 3}
           className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#1246c8] px-4 text-xs font-semibold text-white hover:bg-[#0e38a4] disabled:opacity-50"
         >
-          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-          <span>Ask</span>
+          <span>{busy ? "Searching…" : "Ask"}</span>
         </button>
       </form>
+      {busy && <AnalysisStatus kind="history" />}
 
       <div className="flex flex-wrap gap-1.5">
         {QUICK_QS.map((q) => (
