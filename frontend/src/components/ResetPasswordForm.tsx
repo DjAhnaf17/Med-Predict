@@ -14,6 +14,7 @@ import {
 import { evaluatePasswordStrength } from "@/lib/validation";
 
 export function ResetPasswordForm() {
+  const [doctor, setDoctor] = useState(false);
   const searchParams = useSearchParams();
   const id = searchParams.get("id") ?? "";
   const token = searchParams.get("token") ?? "";
@@ -75,6 +76,7 @@ export function ResetPasswordForm() {
       }
       setPassword("");
       setConfirmPassword("");
+      setDoctor(data.doctor === true);
       setDone(true);
     } catch {
       setError("Unable to reach the server. Check your connection.");
@@ -97,7 +99,7 @@ export function ResetPasswordForm() {
           </span>
         </div>
         <Link
-          href="/login?reset=1"
+          href={doctor ? "/doctor/login?reset=1" : "/login?reset=1"}
           className="flex h-11 w-full items-center justify-center rounded-lg bg-[#1246c8] text-sm font-medium text-white transition hover:bg-[#0e38a4]"
         >
           Continue to sign in

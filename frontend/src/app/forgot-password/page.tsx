@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AuthShell } from "@/components/AuthShell";
 import { ForgotPasswordForm } from "@/components/ForgotPasswordForm";
@@ -10,11 +11,10 @@ export const metadata: Metadata = {
 export default function ForgotPasswordPage() {
   return (
     <AuthShell
-      mode="login"
       title="Reset your password"
       subtitle="Enter your email and we’ll send a single-use reset link."
     >
-      <ForgotPasswordForm />
+      <Suspense fallback={<p>Loading…</p>}><ForgotPasswordForm /></Suspense>
     </AuthShell>
   );
 }

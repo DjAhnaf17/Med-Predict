@@ -78,6 +78,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Existing API clients may omit the portal. Never use the selector as a role grant.
+    if (parsed.data.doctor !== undefined && parsed.data.doctor !== (user.role === "DOCTOR")) {
+      return NextResponse.json(
+        { error: user.role === "DOCTOR" ? "Select Doctor to sign in with this account." : "Select Patient to sign in with this account." },
+        { status: 403 }
+      );
+    }
+
     // Block sign-in until the user activates their account via the emailed link.
     if (!user.emailVerifiedAt) {
       return NextResponse.json(

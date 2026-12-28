@@ -43,7 +43,7 @@ Med-Predict connects a **futuristic 3D public showcase**, an **AI-powered patien
 ### 2. For Doctors
 | Feature | What It Does |
 |---|---|
-| **Dedicated Doctor Portal (`/doctor`)** | Separate sign-in (`/doctor/login`), credential submission & verification status, and slot availability publishing. |
+| **Dedicated Doctor Portal (`/doctor`)** | Registration at `/doctor/register`, sign-in at `/doctor/login`, credential review and appointment availability. |
 | **10-Second AI Pre-Visit Brief** | Summarizes anonymized patient demographics (age/sex only), allergies, chronic conditions, recent checks, and suggested history questions inside every accepted consultation. |
 | **One-Click SOAP Note Drafter** | Converts rough notes or intake context into an editable **SOAP** note (`Subjective / Objective / Assessment / Plan`) with optional ICD-10 review hints — strictly **human-in-the-loop**. |
 | **WebRTC Video Visits & Versioned Notes** | Built-in live consultation room plus private, append-only versioned clinical notes visible only to the issuing doctor. |
@@ -63,6 +63,8 @@ Med-Predict connects a **futuristic 3D public showcase**, an **AI-powered patien
 ### Public homepage
 
 The homepage introduces the care tools with an original glass heart illustration, an animated ECG trace and separate patient and doctor sign-in links. Visitors can try the labeled symptom example, switch between role previews and explore the prescription verification demo. The page respects reduced-motion preferences.
+
+The same design continues through [patient and doctor sign-in and registration](docs/phase4/README.md#account-access). Patients start at `/login` or `/register`. Doctors start at `/doctor/login` or `/doctor/register`.
 
 ### Portal design
 
@@ -112,7 +114,7 @@ flowchart TD
 
 ## Security & Privacy
 
-- **Email & Password + Mandatory Gmail OTP:** No third-party OAuth logins. New registrations must activate their account via a one-time Gmail code before login; sign-ins require a fresh 6-digit OTP.
+- **Email activation and sign-in** — Patients and doctors activate their accounts through an email link. Each sign-in requires a password and a fresh six-digit email code. Doctors submit professional credentials under Appointments for separate approval.
 - **Tamper-Evident Prescriptions:** Canonical SHA-256 hashing + HMAC-SHA256 server signatures verified with constant-time comparison (`crypto.timingSafeEqual`). Public QR scans at `/verify-prescription` show **only** status, serial, issuing doctor registration, masked patient initials, and medication count — never full clinical details.
 - **Database Protection:** Row Level Security (**RLS**) enabled across every table in Supabase PostgreSQL. Sensitive actions require strict server-side role verification (`PATIENT` / `DOCTOR` / `ADMIN`), rate limiting, and Zod validation.
 - **AI Privacy Guardrails:** Free-text inputs sent to Gemini pass through `redactPii()` (stripping emails, URLs, phone numbers, and ID patterns). Lab Scanner uploads are processed strictly in memory and never saved to disk or database. Admin Copilot receives **aggregated zero-PII counts only**.

@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { AlertCircle, CheckCircle2, Loader2, Mail } from "lucide-react";
 
 export function ActivateAccountClient() {
+  const [doctor, setDoctor] = useState(false);
   const searchParams = useSearchParams();
   const id = searchParams.get("id") ?? "";
   const token = searchParams.get("token") ?? "";
@@ -46,6 +47,7 @@ export function ActivateAccountClient() {
         return;
       }
       setMaskedEmail(data.maskedEmail ?? "");
+      setDoctor(data.doctor === true);
       setState("success");
       setMessage(
         data.alreadyActive
@@ -105,7 +107,7 @@ export function ActivateAccountClient() {
           </div>
         </div>
         <Link
-          href="/login?activated=1"
+          href={doctor ? "/doctor/login?activated=1" : "/login?activated=1"}
           className="flex h-11 w-full items-center justify-center rounded-lg bg-[#1246c8] text-sm font-medium text-white transition hover:bg-[#0e38a4]"
         >
           Continue to sign in

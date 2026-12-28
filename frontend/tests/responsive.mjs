@@ -10,6 +10,10 @@ export default async function responsive({ base, patient, doc, admin }) {
   try {
     for (const [actor, name, path] of [
       [null, "home", "/"],
+      [null, "patient-login", "/login"],
+      [null, "patient-register", "/register"],
+      [null, "doctor-login", "/doctor/login"],
+      [null, "doctor-register", "/doctor/register"],
       [patient, "patient", "/dashboard"],
       [doc, "doctor", "/doctor"],
       [admin, "admin", "/admin"],
@@ -59,6 +63,7 @@ export default async function responsive({ base, patient, doc, admin }) {
           await page.screenshot({
             path:
               process.env.CARE_SCREENSHOTS + "/" + name + "-" + width + ".png",
+            fullPage: !actor && name !== "home",
           });
       }
       if (actor) {
@@ -71,7 +76,7 @@ export default async function responsive({ base, patient, doc, admin }) {
         await page.addScriptTag({
           path: require.resolve("axe-core/axe.min.js"),
         });
-      for (const mode of actor ? ["light", "dark"] : ["light"]) {
+      for (const mode of name !== "home" ? ["light", "dark"] : ["light"]) {
         if (mode === "dark") {
           await page.getByRole("button", { name: "Use dark theme" }).click();
           await page.getByRole("button", { name: "Use light theme" }).waitFor();
@@ -97,7 +102,7 @@ export default async function responsive({ base, patient, doc, admin }) {
     }
     assert.deepEqual(failures, []);
     console.log(
-      "PASS — seven viewport sizes across public, patient, doctor and admin pages",
+      "PASS — seven viewport sizes across home, authentication, patient, doctor and admin pages",
     );
   } finally {
     await browser.close();

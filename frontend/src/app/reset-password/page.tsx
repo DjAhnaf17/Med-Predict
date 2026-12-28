@@ -11,7 +11,6 @@ export const metadata: Metadata = {
 export default function ResetPasswordPage() {
   return (
     <AuthShell
-      mode="login"
       title="Choose a new password"
       subtitle="Pick a strong password to secure your account."
     >

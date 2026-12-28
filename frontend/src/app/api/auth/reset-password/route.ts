@@ -98,10 +98,11 @@ export async function POST(request: NextRequest) {
     const passwordHash = await hashPassword(password);
     const now = new Date();
 
-    await prisma.$transaction([
+    const [updatedUser] = await prisma.$transaction([
       prisma.user.update({
         where: { id: record.userId },
         data: { passwordHash },
+        select: { role: true },
       }),
       // Consume this reset link and invalidate any pending LOGIN/RESET tokens
       prisma.emailOtp.updateMany({
@@ -130,6 +131,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       reset: true,
+      doctor: updatedUser.role === "DOCTOR",
       message: "Password updated. Sign in with your new password.",
     });
   } catch (error) {

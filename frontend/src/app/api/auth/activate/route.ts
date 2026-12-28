@@ -57,15 +57,24 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const expectedHash = hashActivationToken(record.email, token);
+    if (!safeEqualHex(record.codeHash, expectedHash)) {
+      return NextResponse.json(
+        { error: "This activation link is invalid. Request a new link below." },
+        { status: 400 }
+      );
+    }
+
     if (record.usedAt) {
       const user = await prisma.user.findUnique({
         where: { id: record.userId },
-        select: { emailVerifiedAt: true },
+        select: { emailVerifiedAt: true, role: true },
       });
       if (user?.emailVerifiedAt) {
         return NextResponse.json({
           activated: true,
           alreadyActive: true,
+          doctor: user.role === "DOCTOR",
           maskedEmail: maskEmail(record.email),
         });
       }
@@ -82,19 +91,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const expectedHash = hashActivationToken(record.email, token);
-    if (!safeEqualHex(record.codeHash, expectedHash)) {
-      return NextResponse.json(
-        { error: "This activation link is invalid. Request a new link below." },
-        { status: 400 }
-      );
-    }
-
     const now = new Date();
-    await prisma.$transaction([
+    const [activatedUser] = await prisma.$transaction([
       prisma.user.update({
         where: { id: record.userId },
         data: { emailVerifiedAt: now },
+        select: { role: true },
       }),
       prisma.emailOtp.updateMany({
         where: {
@@ -109,6 +111,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       activated: true,
       alreadyActive: false,
+      doctor: activatedUser.role === "DOCTOR",
       maskedEmail: maskEmail(record.email),
     });
   } catch (error) {

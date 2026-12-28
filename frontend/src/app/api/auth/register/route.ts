@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { fullName, email, password } = parsed.data;
+    const { fullName, email, password, portal, specialty } = parsed.data;
     const passwordHash = await hashPassword(password);
 
     const existing = await prisma.user.findUnique({
@@ -78,12 +78,12 @@ export async function POST(request: NextRequest) {
         fullName,
         email,
         passwordHash,
-        role: "PATIENT",
+        // Professional approval is granted separately through credential review.
+        ...(portal === "doctor"
+          ? { role: "DOCTOR", specialty }
+          : { role: "PATIENT", patientProfile: { create: {} } }),
         consentAt: new Date(),
         emailVerifiedAt: null,
-        patientProfile: {
-          create: {},
-        },
       },
       select: {
         id: true,

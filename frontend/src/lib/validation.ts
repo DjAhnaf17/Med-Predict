@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const loginSchema = z.object({
+  doctor: z.boolean().optional(),
   email: z
     .string()
     .trim()
@@ -12,6 +13,8 @@ export const loginSchema = z.object({
 
 export const registerSchema = z
   .object({
+    portal: z.enum(["patient","doctor"]).default("patient"),
+    specialty: z.string().trim().min(2,"Enter your medical specialty.").max(80).optional(),
     fullName: z
       .string()
       .trim()
@@ -34,6 +37,11 @@ export const registerSchema = z
     acceptedConsent: z.boolean().refine((val) => val === true, {
       message: "Please acknowledge the educational triage notice to continue.",
     }),
+  })
+  .strict()
+  .refine((data) => (data.portal === "doctor") === !!data.specialty, {
+    path: ["specialty"],
+    message: "A specialty is required for doctor registration only.",
   })
   .refine((data) => data.password === data.confirmPassword, {
     path: ["confirmPassword"],

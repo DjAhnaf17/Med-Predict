@@ -1,20 +1,15 @@
-import type { Metadata } from "next";
+import { Suspense } from "react";
 import { AuthShell } from "@/components/AuthShell";
 import { RegisterForm } from "@/components/RegisterForm";
 
-export const metadata: Metadata = {
-  title: "Create Account",
-  description: "Register your private Med-Predict patient account with email and password.",
-};
+export const metadata = { title: "Patient registration" };
 
-export default function RegisterPage() {
+export default function RegisterFormPage() {
   return (
-    <AuthShell
-      mode="register"
-      title="Create account"
-      subtitle="Sign up with your email and password."
-    >
-      <RegisterForm />
+    <AuthShell>
+      <Suspense fallback={<p role="status">Loading…</p>}>
+        <RegisterForm />
+      </Suspense>
     </AuthShell>
   );
 }

@@ -5,15 +5,17 @@ import Link from "next/link";
 import {
   AlertCircle,
   Check,
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  Loader2,
+  LockKeyhole,
+  Stethoscope,
+  UserRound,
   Mail,
 } from "lucide-react";
 import { evaluatePasswordStrength } from "@/lib/validation";
 
+import { AuthHeading, AuthField, AuthSubmit, AuthSwitch } from "./AuthFields";
+
 interface FieldErrors {
+  specialty?: string;
   fullName?: string;
   email?: string;
   password?: string;
@@ -28,14 +30,14 @@ interface ActivationSentState {
   devPreviewUrl?: string;
 }
 
-export function RegisterForm() {
+export function RegisterForm({ doctor = false }: { doctor?: boolean }) {
+  const prefix = doctor ? "doctor-" : "";
+  const [specialty, setSpecialty] = useState("");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [acceptedConsent, setAcceptedConsent] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -49,18 +51,18 @@ export function RegisterForm() {
     if (resendCooldown <= 0) return;
     const timer = setInterval(
       () => setResendCooldown((prev) => Math.max(0, prev - 1)),
-      1000
+      1000,
     );
     return () => clearInterval(timer);
   }, [resendCooldown]);
 
-  const strength = useMemo(() => evaluatePasswordStrength(password), [password]);
-  const passwordsMatch =
-    confirmPassword.length > 0 && password === confirmPassword;
-
+  const strength = useMemo(
+    () => evaluatePasswordStrength(password),
+    [password],
+  );
   function clearFieldError(field: keyof FieldErrors) {
     setFieldErrors((prev) =>
-      prev[field] ? { ...prev, [field]: undefined } : prev
+      prev[field] ? { ...prev, [field]: undefined } : prev,
     );
   }
 
@@ -69,6 +71,8 @@ export function RegisterForm() {
     if (fullName.trim().length < 2) {
       errors.fullName = "Enter your full name (at least 2 characters).";
     }
+    if (doctor && specialty.trim().length < 2)
+      errors.specialty = "Enter your medical specialty.";
     if (!email.trim()) {
       errors.email = "Email is required.";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
@@ -109,6 +113,7 @@ export function RegisterForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           fullName: fullName.trim(),
+          ...(doctor ? { portal: "doctor", specialty: specialty.trim() } : {}),
           email: normalizedEmail,
           password,
           confirmPassword,
@@ -122,7 +127,7 @@ export function RegisterForm() {
           setFieldErrors(data.fieldErrors);
         }
         setFormError(
-          data.error ?? "Unable to create your account. Check your details."
+          data.error ?? "Unable to create your account. Check your details.",
         );
         return;
       }
@@ -132,7 +137,8 @@ export function RegisterForm() {
       setSent({
         email: normalizedEmail,
         maskedEmail: data.maskedEmail ?? normalizedEmail,
-        deliveredVia: data.deliveredVia === "dev_console" ? "dev_console" : "smtp",
+        deliveredVia:
+          data.deliveredVia === "dev_console" ? "dev_console" : "smtp",
         devPreviewUrl: data.devPreviewUrl,
       });
       setResendCooldown(30);
@@ -160,11 +166,11 @@ export function RegisterForm() {
         return;
       }
       setResendNotice(
-        data.message ?? "A new activation link has been sent to your inbox."
+        data.message ?? "A new activation link has been sent to your inbox.",
       );
       if (data.devPreviewUrl) {
         setSent((prev) =>
-          prev ? { ...prev, devPreviewUrl: data.devPreviewUrl } : prev
+          prev ? { ...prev, devPreviewUrl: data.devPreviewUrl } : prev,
         );
       }
       setResendCooldown(30);
@@ -177,310 +183,211 @@ export function RegisterForm() {
 
   if (sent) {
     return (
-      <div className="space-y-5">
-        <div
-          role="status"
-          className="rounded-xl border border-slate-200 bg-slate-50 p-5 text-sm text-slate-700"
-        >
-          <div className="flex items-start gap-3">
-            <Mail className="mt-0.5 h-5 w-5 shrink-0 text-[#1246c8]" />
-            <div className="space-y-1.5">
-              <p className="font-semibold text-[#0f2544]">
-                Check your email to activate your account
-              </p>
-              <p className="leading-relaxed text-slate-600">
-                We sent an activation link to{" "}
-                <strong className="text-slate-900">{sent.maskedEmail}</strong>.
-                Open that email and click <strong>Activate account</strong>{" "}
-                before signing in.
-              </p>
-              <p className="text-xs text-slate-500">
-                The link expires in 24 hours. Check Spam or Promotions if it
-                doesn&rsquo;t arrive within a minute.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {sent.devPreviewUrl && (
-          <div className="rounded-lg border border-dashed border-amber-400 bg-amber-50 p-3 text-xs text-amber-900">
-            <p className="font-medium">
-              Local dev preview (SMTP not configured):
+      <div className="auth-form">
+        <div role="status" className="auth-heading">
+          <p className="auth-step">
+            <Mail size={18} />
+            Email activation
+          </p>
+          <h1>Check your email</h1>
+          <p>
+            Open the activation link sent to <strong>{sent.maskedEmail}</strong>{" "}
+            within 24 hours. Check your spam folder if it hasn’t arrived.
+          </p>
+          {doctor && (
+            <p>
+              After signing in, open Appointments to submit your professional
+              credentials for review.
             </p>
-            <a
-              href={sent.devPreviewUrl}
-              className="mt-1 block break-all font-mono text-[#1246c8] underline"
-            >
-              {sent.devPreviewUrl}
-            </a>
-          </div>
-        )}
-
-        {resendNotice && (
-          <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-700">
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            <span>{resendNotice}</span>
-          </p>
-        )}
-
-        {formError && (
-          <p className="flex items-center gap-1.5 text-xs text-red-700">
-            <AlertCircle className="h-3.5 w-3.5" />
-            <span>{formError}</span>
-          </p>
-        )}
-
-        <div className="space-y-2.5">
-          <Link
-            href="/login"
-            className="flex h-11 w-full items-center justify-center rounded-lg bg-[#1246c8] text-sm font-medium text-white transition hover:bg-[#0e38a4]"
-          >
-            Go to sign in
-          </Link>
-          <button
-            type="button"
-            disabled={resendCooldown > 0 || isResending}
-            onClick={handleResendActivation}
-            className="flex h-10 w-full items-center justify-center rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
-          >
-            {isResending
-              ? "Sending…"
-              : resendCooldown > 0
-                ? `Resend activation email (${resendCooldown}s)`
-                : "Resend activation email"}
-          </button>
+          )}
         </div>
+        {sent.devPreviewUrl && (
+          <a className="break-all underline" href={sent.devPreviewUrl}>
+            Local activation preview
+          </a>
+        )}
+        {resendNotice && (
+          <p className="auth-notice" role="status">
+            {resendNotice}
+          </p>
+        )}
+        {formError && (
+          <p className="auth-notice" role="alert">
+            {formError}
+          </p>
+        )}
+        <Link
+          className="auth-primary"
+          href={doctor ? "/doctor/login" : "/login"}
+        >
+          Go to sign in
+        </Link>
+        <button
+          type="button"
+          className="auth-resend"
+          disabled={resendCooldown > 0 || isResending}
+          onClick={handleResendActivation}
+        >
+          {isResending
+            ? "Sending…"
+            : resendCooldown > 0
+              ? "Resend activation email (" + resendCooldown + "s)"
+              : "Resend activation email"}
+        </button>
       </div>
     );
   }
 
-  const inputBase =
-    "h-10 w-full rounded-lg border bg-white px-3 text-sm text-slate-900 placeholder-slate-400 transition focus:outline-none focus:ring-2";
-
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-4">
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className="auth-form auth-register"
+    >
+      <AuthHeading doctor={doctor} register />
       {formError && (
-        <div
-          role="alert"
-          aria-live="assertive"
-          className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
-          <span>{formError}</span>
-        </div>
+        <p className="auth-notice" role="alert">
+          <AlertCircle size={18} />
+          {formError}
+        </p>
       )}
-
-      <div>
-        <label
-          htmlFor="register-name"
-          className="mb-1 block text-xs font-medium text-slate-700"
-        >
-          Full name
-        </label>
-        <input
-          id="register-name"
+      <div className="auth-row">
+        <AuthField
+          id={prefix + "register-name"}
           name="fullName"
-          type="text"
+          label="Full name"
+          icon={UserRound}
           autoComplete="name"
+          maxLength={80}
           placeholder="Your full name"
           value={fullName}
+          error={fieldErrors.fullName}
           onChange={(e) => {
             setFullName(e.target.value);
             clearFieldError("fullName");
           }}
-          aria-invalid={Boolean(fieldErrors.fullName)}
-          className={`${inputBase} ${
-            fieldErrors.fullName
-              ? "border-red-400 focus:border-red-500 focus:ring-red-100"
-              : "border-slate-300 hover:border-slate-400 focus:border-[#1246c8] focus:ring-[#1246c8]/15"
-          }`}
         />
-        {fieldErrors.fullName && (
-          <p className="mt-1 text-xs text-red-700">{fieldErrors.fullName}</p>
+        {doctor && (
+          <AuthField
+            id={prefix + "register-specialty"}
+            name="specialty"
+            label="Specialty"
+            icon={Stethoscope}
+            maxLength={80}
+            placeholder="Cardiology"
+            value={specialty}
+            error={fieldErrors.specialty}
+            onChange={(e) => {
+              setSpecialty(e.target.value);
+              clearFieldError("specialty");
+            }}
+          />
         )}
       </div>
-
+      <AuthField
+        id={prefix + "register-email"}
+        name="email"
+        label="Email address"
+        icon={Mail}
+        type="email"
+        autoComplete="email"
+        inputMode="email"
+        placeholder="you@example.com"
+        value={email}
+        error={fieldErrors.email}
+        onChange={(e) => {
+          setEmail(e.target.value);
+          clearFieldError("email");
+        }}
+      />
       <div>
-        <label
-          htmlFor="register-email"
-          className="mb-1 block text-xs font-medium text-slate-700"
-        >
-          Email address
-        </label>
-        <input
-          id="register-email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          inputMode="email"
-          placeholder="you@example.com"
-          value={email}
-          onChange={(e) => {
-            setEmail(e.target.value);
-            clearFieldError("email");
-          }}
-          aria-invalid={Boolean(fieldErrors.email)}
-          className={`${inputBase} ${
-            fieldErrors.email
-              ? "border-red-400 focus:border-red-500 focus:ring-red-100"
-              : "border-slate-300 hover:border-slate-400 focus:border-[#1246c8] focus:ring-[#1246c8]/15"
-          }`}
-        />
-        {fieldErrors.email && (
-          <p className="mt-1 text-xs text-red-700">{fieldErrors.email}</p>
-        )}
-      </div>
-
-      <div>
-        <label
-          htmlFor="register-password"
-          className="mb-1 block text-xs font-medium text-slate-700"
-        >
-          Password
-        </label>
-        <div className="relative">
-          <input
-            id="register-password"
+        <div className="auth-row">
+          <AuthField
+            id={prefix + "register-password"}
             name="password"
-            type={showPassword ? "text" : "password"}
+            label="Password"
+            icon={LockKeyhole}
+            type="password"
             autoComplete="new-password"
-            placeholder="At least 8 characters"
+            placeholder="Create password"
             value={password}
+            error={fieldErrors.password}
+            aria-describedby={prefix + "password-rules"}
             onChange={(e) => {
               setPassword(e.target.value);
               clearFieldError("password");
+              clearFieldError("confirmPassword");
             }}
-            aria-invalid={Boolean(fieldErrors.password)}
-            className={`${inputBase} pr-10 ${
-              fieldErrors.password
-                ? "border-red-400 focus:border-red-500 focus:ring-red-100"
-                : "border-slate-300 hover:border-slate-400 focus:border-[#1246c8] focus:ring-[#1246c8]/15"
-            }`}
           />
-          <button
-            type="button"
-            onClick={() => setShowPassword((v) => !v)}
-            aria-label={showPassword ? "Hide password" : "Show password"}
-            className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
-          >
-            {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-          </button>
-        </div>
-        {password.length > 0 && (
-          <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-slate-500">
-            {[
-              [strength.checks.length, "8+ characters"],
-              [strength.checks.uppercase, "Uppercase letter"],
-              [strength.checks.number, "Number"],
-              [strength.checks.symbol, "Symbol"],
-            ].map(([ok, label]) => (
-              <span
-                key={String(label)}
-                className={`inline-flex items-center gap-1 ${
-                  ok ? "text-emerald-700" : "text-slate-500"
-                }`}
-              >
-                <Check size={12} className={ok ? "opacity-100" : "opacity-30"} />
-                {label}
-              </span>
-            ))}
-          </div>
-        )}
-        {fieldErrors.password && (
-          <p className="mt-1 text-xs text-red-700">{fieldErrors.password}</p>
-        )}
-      </div>
-
-      <div>
-        <label
-          htmlFor="register-confirm"
-          className="mb-1 block text-xs font-medium text-slate-700"
-        >
-          Confirm password
-        </label>
-        <div className="relative">
-          <input
-            id="register-confirm"
+          <AuthField
+            id={prefix + "register-confirm"}
             name="confirmPassword"
-            type={showConfirmPassword ? "text" : "password"}
+            label="Confirm password"
+            icon={LockKeyhole}
+            type="password"
             autoComplete="new-password"
-            placeholder="Re-enter your password"
+            placeholder="Repeat password"
             value={confirmPassword}
+            error={fieldErrors.confirmPassword}
             onChange={(e) => {
               setConfirmPassword(e.target.value);
               clearFieldError("confirmPassword");
             }}
-            aria-invalid={Boolean(fieldErrors.confirmPassword)}
-            className={`${inputBase} pr-10 ${
-              fieldErrors.confirmPassword
-                ? "border-red-400 focus:border-red-500 focus:ring-red-100"
-                : passwordsMatch
-                  ? "border-emerald-400 focus:border-emerald-500 focus:ring-emerald-100"
-                  : "border-slate-300 hover:border-slate-400 focus:border-[#1246c8] focus:ring-[#1246c8]/15"
-            }`}
           />
-          <button
-            type="button"
-            onClick={() => setShowConfirmPassword((v) => !v)}
-            aria-label={
-              showConfirmPassword ? "Hide confirm password" : "Show confirm password"
-            }
-            className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
-          >
-            {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-          </button>
         </div>
-        {fieldErrors.confirmPassword && (
-          <p className="mt-1 text-xs text-red-700">
-            {fieldErrors.confirmPassword}
-          </p>
-        )}
+        <ul className="auth-rules" id={prefix + "password-rules"}>
+          {(
+            [
+              ["length", "8+ characters"],
+              ["uppercase", "Uppercase"],
+              ["number", "Number"],
+              ["symbol", "Symbol"],
+            ] as const
+          ).map(([key, label]) => (
+            <li key={key} data-met={strength.checks[key]}>
+              {strength.checks[key] && (
+                <>
+                  <Check size={14} />
+                  <span className="sr-only">Met </span>
+                </>
+              )}
+              {label}
+            </li>
+          ))}
+        </ul>
       </div>
-
       <div>
-        <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-slate-600">
+        <label className="auth-consent">
           <input
             type="checkbox"
+            required
             checked={acceptedConsent}
+            aria-invalid={!!fieldErrors.acceptedConsent}
+            aria-describedby={
+              fieldErrors.acceptedConsent ? prefix + "consent-error" : undefined
+            }
             onChange={(e) => {
               setAcceptedConsent(e.target.checked);
               clearFieldError("acceptedConsent");
             }}
-            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#1246c8] focus:ring-[#1246c8]"
           />
           <span>
-            I understand Med-Predict is an academic demo for informational use
-            only and is not medical advice.
+            I understand that Med-Predict is an academic demo for information
+            only and does not provide medical advice.
           </span>
         </label>
         {fieldErrors.acceptedConsent && (
-          <p className="mt-1 text-xs text-red-700">
+          <p className="auth-error" role="alert" id={prefix + "consent-error"}>
             {fieldErrors.acceptedConsent}
           </p>
         )}
       </div>
-
-      <button
-        type="submit"
-        disabled={isSubmitting}
-        className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#1246c8] text-sm font-medium text-white transition hover:bg-[#0e38a4] disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {isSubmitting ? (
-          <>
-            <Loader2 className="h-4 w-4 animate-spin" />
-            <span>Creating account…</span>
-          </>
-        ) : (
-          <span>Create account</span>
-        )}
-      </button>
-
-      <p className="pt-1 text-center text-xs text-slate-600">
-        Already have an account?{" "}
-        <Link href="/login" className="font-medium text-[#1246c8] hover:underline">
-          Sign in
-        </Link>
-      </p>
+      <AuthSubmit
+        busy={isSubmitting}
+        label="Create account"
+        pending="Creating account…"
+      />
+      <AuthSwitch doctor={doctor} register />
     </form>
   );
 }

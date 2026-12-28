@@ -6,6 +6,17 @@ These screenshots show a local production build with synthetic records. The acco
 
 ![Homepage preview](homepage.webp)
 
+## Account access
+
+The [design prompt](auth-prompt.md) covers the four entry screens. Switch between **Patient** and **Doctor** to stay on the same task. The theme switch follows the dashboard preference. Small screens put the form first.
+
+| Portal | Sign in | Register |
+| --- | --- | --- |
+| Patient | [Desktop](auth-patient-login.webp) · [Mobile](auth-patient-login-mobile.webp) | [Desktop](auth-patient-register.webp) · [Mobile](auth-patient-register-mobile.webp) |
+| Doctor | [Desktop](auth-doctor-login.webp) · [Mobile](auth-doctor-login-mobile.webp) | [Desktop](auth-doctor-register.webp) · [Mobile](auth-doctor-register-mobile.webp) |
+
+Both roles activate by email before signing in with a password and one-time email code. New doctors enter a specialty during registration, then submit their licensing authority, registration number and professional document reference in **Appointments**. An administrator must approve these credentials before the doctor appears in the booking directory or can publish availability.
+
 ## Patient journey
 
 1. Open **AI Chat** to explore a symptom, select **Diet assistant** for quick ideas or enter “7-day food chart” for the guided planner.

@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { AlertCircle, ArrowLeft, Loader2, Mail } from "lucide-react";
 
 export function ForgotPasswordForm() {
+  const login = useSearchParams().get("portal") === "doctor" ? "/doctor/login" : "/login";
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -79,7 +81,7 @@ export function ForgotPasswordForm() {
         )}
 
         <Link
-          href="/login"
+          href={login}
           className="flex h-11 w-full items-center justify-center rounded-lg bg-[#1246c8] text-sm font-medium text-white transition hover:bg-[#0e38a4]"
         >
           Back to sign in
@@ -139,7 +141,7 @@ export function ForgotPasswordForm() {
 
       <div className="pt-1 text-center">
         <Link
-          href="/login"
+          href={login}
           className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-[#1246c8]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />

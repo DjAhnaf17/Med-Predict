@@ -8,15 +8,14 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react";
-import Link from "next/link";
+import { AuthHeading, AuthField, AuthSubmit, AuthSwitch } from "./AuthFields";
 import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
-  Eye,
-  EyeOff,
-  Loader2,
+  LockKeyhole,
+  Mail,
   RefreshCw,
 } from "lucide-react";
 
@@ -33,6 +32,7 @@ interface OtpChallenge {
 }
 
 export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
+  const prefix = doctor ? "doctor-" : "";
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next");
   const safeNext =
@@ -45,7 +45,6 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [needsActivation, setNeedsActivation] = useState(false);
@@ -181,7 +180,7 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
       setNeedsActivation(false);
       setSuccessNotice(
         data.message ??
-          "If an unverified account exists for that email, we’ve sent a new activation link."
+          "If an unverified account exists for that email, we’ve sent a new activation link.",
       );
     } catch {
       setFormError("Could not reach the server. Please try again.");
@@ -201,6 +200,11 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
       });
       return;
     }
+    if (cleaned.length === 6) {
+      setOtpDigits(cleaned.split(""));
+      digitRefs.current[5]?.focus();
+      return;
+    }
     const digit = cleaned[cleaned.length - 1];
     setOtpDigits((prev) => {
       const next = [...prev];
@@ -212,7 +216,7 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
 
   function handleDigitKeyDown(
     index: number,
-    e: KeyboardEvent<HTMLInputElement>
+    e: KeyboardEvent<HTMLInputElement>,
   ) {
     if (e.key === "Backspace" && !otpDigits[index] && index > 0) {
       digitRefs.current[index - 1]?.focus();
@@ -220,7 +224,10 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
   }
 
   function handlePaste(e: ClipboardEvent<HTMLDivElement>) {
-    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    const pasted = e.clipboardData
+      .getData("text")
+      .replace(/\D/g, "")
+      .slice(0, 6);
     if (!pasted) return;
     e.preventDefault();
     const next = ["", "", "", "", "", ""];
@@ -284,7 +291,7 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
               deliveredVia: data.deliveredVia ?? prev.deliveredVia,
               devPreviewOtp: data.devPreviewOtp,
             }
-          : null
+          : null,
       );
       setOtpDigits(["", "", "", "", "", ""]);
       setResendCooldown(30);
@@ -298,16 +305,17 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
 
   if (challenge) {
     return (
-      <form onSubmit={handleOtpSubmit} noValidate className="space-y-5">
-        <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-600">
-          <p className="font-semibold text-[#0f2544]">Enter your sign-in code</p>
-          <p className="mt-0.5">
-            {challenge.deliveredVia === "smtp"
-              ? `We emailed a 6-digit code to ${challenge.maskedEmail}.`
-              : `Local dev mode: code generated for ${challenge.maskedEmail}.`}
+      <form onSubmit={handleOtpSubmit} noValidate className="auth-form">
+        <div className="auth-heading">
+          <p className="auth-step">
+            <Mail size={18} />
+            {doctor ? "Doctor" : "Patient"} sign in
+          </p>
+          <h1>Check your email</h1>
+          <p>
+            Enter the 6-digit code for <strong>{challenge.maskedEmail}</strong>.
           </p>
         </div>
-
         {challenge.devPreviewOtp && (
           <div className="rounded-lg border border-dashed border-amber-400 bg-amber-50 p-3 text-center text-xs text-amber-900">
             <p className="font-medium">Dev preview code:</p>
@@ -318,10 +326,7 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
         )}
 
         {formError && (
-          <div
-            role="alert"
-            className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
-          >
+          <div role="alert" className="auth-notice">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
             <span>{formError}</span>
           </div>
@@ -329,7 +334,7 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
 
         <div
           onPaste={handlePaste}
-          className="grid grid-cols-6 gap-2"
+          className="auth-code"
           role="group"
           aria-label="6-digit sign-in code"
         >
@@ -342,32 +347,20 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
               type="text"
               inputMode="numeric"
               autoComplete={index === 0 ? "one-time-code" : "off"}
-              maxLength={1}
+              maxLength={index === 0 ? 6 : 1}
               value={digit}
               onChange={(e) => handleDigitChange(index, e.target.value)}
               onKeyDown={(e) => handleDigitKeyDown(index, e)}
               aria-label={`Digit ${index + 1}`}
-              className="h-12 w-full rounded-lg border border-slate-300 bg-white text-center font-mono text-lg font-semibold text-[#0f2544] focus:border-[#1246c8] focus:outline-none focus:ring-2 focus:ring-[#1246c8]/15"
             />
           ))}
         </div>
-
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#1246c8] text-sm font-medium text-white transition hover:bg-[#0e38a4] disabled:opacity-60"
-        >
-          {isSubmitting ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Verifying…</span>
-            </>
-          ) : (
-            <span>Verify and sign in</span>
-          )}
-        </button>
-
-        <div className="flex items-center justify-between text-xs text-slate-600">
+        <AuthSubmit
+          busy={isSubmitting}
+          label="Verify and sign in"
+          pending="Verifying…"
+        />
+        <div className="auth-code-actions">
           <button
             type="button"
             onClick={() => {
@@ -398,27 +391,18 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
     );
   }
 
-  const inputBase =
-    "h-10 w-full rounded-lg border bg-white px-3 text-sm text-slate-900 placeholder-slate-400 transition focus:outline-none focus:ring-2";
-
   return (
-    <form onSubmit={handlePasswordSubmit} noValidate className="space-y-4">
+    <form onSubmit={handlePasswordSubmit} noValidate className="auth-form">
+      <AuthHeading doctor={doctor} />
       {successNotice && (
-        <div
-          role="status"
-          className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-900"
-        >
+        <div role="status" className="auth-notice">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
           <span>{successNotice}</span>
         </div>
       )}
 
       {formError && (
-        <div
-          role="alert"
-          aria-live="assertive"
-          className="space-y-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
-        >
+        <div role="alert" aria-live="assertive" className="auth-notice">
           <div className="flex items-start gap-2">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
             <span>{formError}</span>
@@ -438,111 +422,47 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
         </div>
       )}
 
-      <div>
-        <label
-          htmlFor="login-email"
-          className="mb-1 block text-xs font-medium text-slate-700"
-        >
-          Email address
-        </label>
-        <input
-          id="login-email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          inputMode="email"
-          placeholder="you@example.com"
-          value={email}
-          onChange={(e) => {
-            setEmail(e.target.value);
-            setFieldErrors((p) => ({ ...p, email: undefined }));
-          }}
-          aria-invalid={Boolean(fieldErrors.email)}
-          className={`${inputBase} ${
-            fieldErrors.email
-              ? "border-red-400 focus:border-red-500 focus:ring-red-100"
-              : "border-slate-300 hover:border-slate-400 focus:border-[#1246c8] focus:ring-[#1246c8]/15"
-          }`}
-        />
-        {fieldErrors.email && (
-          <p className="mt-1 text-xs text-red-700">{fieldErrors.email}</p>
-        )}
-      </div>
-
-      <div>
-        <div className="mb-1 flex items-center justify-between">
-          <label
-            htmlFor="login-password"
-            className="block text-xs font-medium text-slate-700"
-          >
-            Password
-          </label>
-          <Link
-            href="/forgot-password"
-            className="text-xs font-medium text-[#1246c8] hover:underline"
-          >
-            Forgot password?
-          </Link>
-        </div>
-        <div className="relative">
-          <input
-            id="login-password"
-            name="password"
-            type={showPassword ? "text" : "password"}
-            autoComplete="current-password"
-            placeholder="Your password"
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              setFieldErrors((p) => ({ ...p, password: undefined }));
-            }}
-            aria-invalid={Boolean(fieldErrors.password)}
-            className={`${inputBase} pr-10 ${
-              fieldErrors.password
-                ? "border-red-400 focus:border-red-500 focus:ring-red-100"
-                : "border-slate-300 hover:border-slate-400 focus:border-[#1246c8] focus:ring-[#1246c8]/15"
-            }`}
-          />
-          <button
-            type="button"
-            onClick={() => setShowPassword((v) => !v)}
-            aria-label={showPassword ? "Hide password" : "Show password"}
-            className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
-          >
-            {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-          </button>
-        </div>
-        {fieldErrors.password && (
-          <p className="mt-1 text-xs text-red-700">{fieldErrors.password}</p>
-        )}
-      </div>
-
-      <button
-        type="submit"
-        disabled={isSubmitting}
-        className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#1246c8] text-sm font-medium text-white transition hover:bg-[#0e38a4] disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {isSubmitting ? (
-          <>
-            <Loader2 className="h-4 w-4 animate-spin" />
-            <span>Checking account…</span>
-          </>
-        ) : (
-          <span>Continue</span>
-        )}
-      </button>
-
-      {!doctor && (
-        <p className="pt-1 text-center text-xs text-slate-600">
-          Don&rsquo;t have an account?{" "}
-          <Link
-            href="/register"
-            className="font-medium text-[#1246c8] hover:underline"
-          >
-            Create one
-          </Link>
-        </p>
-      )}
+      <AuthField
+        id={prefix + "login-email"}
+        label="Email address"
+        icon={Mail}
+        name="email"
+        type="email"
+        autoComplete="username"
+        inputMode="email"
+        placeholder="you@example.com"
+        value={email}
+        error={fieldErrors.email}
+        onChange={(e) => {
+          setEmail(e.target.value);
+          setFieldErrors((prev) => ({ ...prev, email: undefined }));
+          setNeedsActivation(false);
+        }}
+      />
+      <AuthField
+        id={prefix + "login-password"}
+        label="Password"
+        icon={LockKeyhole}
+        name="password"
+        type="password"
+        autoComplete="current-password"
+        placeholder="Enter your password"
+        value={password}
+        recovery={
+          doctor ? "/forgot-password?portal=doctor" : "/forgot-password"
+        }
+        error={fieldErrors.password}
+        onChange={(e) => {
+          setPassword(e.target.value);
+          setFieldErrors((prev) => ({ ...prev, password: undefined }));
+        }}
+      />
+      <AuthSubmit
+        busy={isSubmitting}
+        label="Continue"
+        pending="Checking account…"
+      />
+      <AuthSwitch doctor={doctor} />
     </form>
   );
 }

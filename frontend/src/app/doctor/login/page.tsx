@@ -4,10 +4,12 @@ import { LoginForm } from "@/components/LoginForm";
 
 export const metadata = { title: "Doctor sign in" };
 
-export default function DoctorLogin() {
+export default function LoginFormPage() {
   return (
-    <AuthShell mode="doctor" title="Doctor sign in" subtitle="Use your approved account to continue.">
-      <Suspense fallback={<p>Loading…</p>}><LoginForm doctor /></Suspense>
+    <AuthShell doctor>
+      <Suspense fallback={<p role="status">Loading…</p>}>
+        <LoginForm doctor />
+      </Suspense>
     </AuthShell>
   );
 }

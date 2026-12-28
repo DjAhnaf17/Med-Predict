@@ -11,7 +11,6 @@ export const metadata: Metadata = {
 export default function ActivatePage() {
   return (
     <AuthShell
-      mode="login"
       title="Activate your account"
       subtitle="Verify your email address before signing in."
     >
