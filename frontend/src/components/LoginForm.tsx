@@ -51,6 +51,9 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
   const [needsActivation, setNeedsActivation] = useState(false);
   const [resendingActivation, setResendingActivation] = useState(false);
   const [successNotice, setSuccessNotice] = useState<string | null>(() => {
+    if (searchParams.get("reset") === "1") {
+      return "Your password has been updated. Sign in with your new password.";
+    }
     if (searchParams.get("activated") === "1") {
       return "Your account is active. You can sign in now.";
     }
@@ -467,12 +470,20 @@ export function LoginForm({ doctor = false }: { doctor?: boolean } = {}) {
       </div>
 
       <div>
-        <label
-          htmlFor="login-password"
-          className="mb-1 block text-xs font-medium text-slate-700"
-        >
-          Password
-        </label>
+        <div className="mb-1 flex items-center justify-between">
+          <label
+            htmlFor="login-password"
+            className="block text-xs font-medium text-slate-700"
+          >
+            Password
+          </label>
+          <Link
+            href="/forgot-password"
+            className="text-xs font-medium text-[#1246c8] hover:underline"
+          >
+            Forgot password?
+          </Link>
+        </div>
         <div className="relative">
           <input
             id="login-password"

@@ -6,10 +6,11 @@ import nodemailer from "nodemailer";
 export const OTP_TTL_MINUTES = 5;
 export const ACTIVATION_OTP_TTL_MINUTES = 10;
 export const ACTIVATION_LINK_TTL_HOURS = 24;
+export const PASSWORD_RESET_TTL_MINUTES = 30;
 export const OTP_MAX_ATTEMPTS = 5;
 export const OTP_RESEND_COOLDOWN_SECONDS = 30;
 
-export type OtpPurpose = "LOGIN" | "VERIFY_EMAIL";
+export type OtpPurpose = "LOGIN" | "VERIFY_EMAIL" | "PASSWORD_RESET";
 
 export const LOGO_CID = "medpredict-logo";
 
@@ -32,6 +33,13 @@ export function hashActivationToken(email: string, token: string): string {
   return crypto
     .createHash("sha256")
     .update(`activate-v1:${email.toLowerCase().trim()}:${token.trim()}`)
+    .digest("hex");
+}
+
+export function hashPasswordResetToken(email: string, token: string): string {
+  return crypto
+    .createHash("sha256")
+    .update(`reset-v1:${email.toLowerCase().trim()}:${token.trim()}`)
     .digest("hex");
 }
 
@@ -255,6 +263,130 @@ export async function sendAccountActivationEmail(params: {
   return {
     deliveredVia: "dev_console",
     devPreviewUrl: process.env.NODE_ENV !== "production" ? activationUrl : undefined,
+  };
+}
+
+export async function sendPasswordResetEmail(params: {
+  to: string;
+  fullName: string;
+  resetUrl: string;
+}): Promise<{ deliveredVia: "smtp" | "dev_console"; devPreviewUrl?: string }> {
+  const { to, fullName, resetUrl } = params;
+
+  if (isSmtpConfigured()) {
+    const transporter = createTransporter();
+    const logo = getLogoAttachment();
+    const from =
+      process.env.SMTP_FROM || `Med-Predict <${process.env.SMTP_USER}>`;
+    const requestedAt = new Intl.DateTimeFormat("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZoneName: "short",
+    }).format(new Date());
+
+    const safeName = escapeHtml(fullName);
+    const safeEmail = escapeHtml(to);
+    const safeUrl = escapeHtml(resetUrl);
+
+    await transporter.sendMail({
+      from,
+      to,
+      subject: "Reset your Med-Predict password",
+      attachments: logo ? [logo] : undefined,
+      text: [
+        "Med-Predict",
+        "",
+        `Hi ${fullName},`,
+        "",
+        "We received a request to reset your Med-Predict password. Open the link below to choose a new password:",
+        resetUrl,
+        "",
+        `This link expires in ${PASSWORD_RESET_TTL_MINUTES} minutes and can only be used once.`,
+        `Account: ${to}`,
+        `Requested: ${requestedAt}`,
+        "",
+        "If you did not request a password reset, you can safely ignore this email—your current password stays unchanged.",
+      ].join("\n"),
+      html: `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reset your Med-Predict password</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#0f172a;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">
+    Reset your Med-Predict password. Link valid for ${PASSWORD_RESET_TTL_MINUTES} minutes.
+  </div>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8fafc;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
+          ${emailHeaderHtml(Boolean(logo))}
+          <tr>
+            <td style="padding:32px;">
+              <h1 style="margin:0 0 12px;font-size:20px;font-weight:600;color:#0f2544;letter-spacing:-0.01em;">
+                Reset your password
+              </h1>
+              <p style="margin:0 0 22px;font-size:14px;line-height:1.6;color:#475569;">
+                Hi ${safeName}, click the button below to choose a new password for your Med-Predict account.
+              </p>
+              <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 24px;">
+                <tr>
+                  <td style="border-radius:8px;background-color:#1246c8;">
+                    <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:12px 24px;font-size:14px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px;">
+                      Reset password
+                    </a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:0 0 18px;font-size:12.5px;line-height:1.6;color:#64748b;">
+                If the button doesn&rsquo;t work, copy and paste this link into your browser:<br />
+                <a href="${safeUrl}" style="color:#1246c8;word-break:break-all;">${safeUrl}</a>
+              </p>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #f1f5f9;border-bottom:1px solid #f1f5f9;margin-bottom:18px;">
+                <tr>
+                  <td style="padding:10px 0;font-size:12px;color:#64748b;">Account</td>
+                  <td align="right" style="padding:10px 0;font-size:12px;color:#0f172a;font-weight:500;">${safeEmail}</td>
+                </tr>
+                <tr>
+                  <td style="padding:0 0 10px;font-size:12px;color:#64748b;">Expires</td>
+                  <td align="right" style="padding:0 0 10px;font-size:12px;color:#0f172a;font-weight:500;">${PASSWORD_RESET_TTL_MINUTES} minutes &middot; Single use</td>
+                </tr>
+              </table>
+              <p style="margin:0;font-size:12.5px;line-height:1.6;color:#64748b;">
+                If you didn&rsquo;t request this reset, you can safely ignore this email. Your existing password remains unchanged.
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:18px 32px;background-color:#f8fafc;border-top:1px solid #e2e8f0;">
+              <p style="margin:0;font-size:11px;line-height:1.5;color:#94a3b8;text-align:center;">
+                Sent by Med-Predict &middot; Automated security email, do not reply.<br />
+                For informational use only; always consult a licensed doctor for medical advice.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`,
+    });
+
+    return { deliveredVia: "smtp" };
+  }
+
+  console.log(
+    `\n[Med-Predict RESET] Link for ${to}: ${resetUrl} (expires in ${PASSWORD_RESET_TTL_MINUTES}m)\n`
+  );
+  return {
+    deliveredVia: "dev_console",
+    devPreviewUrl: process.env.NODE_ENV !== "production" ? resetUrl : undefined,
   };
 }
 

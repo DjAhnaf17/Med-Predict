@@ -96,3 +96,32 @@ test("auth/otp/verify route does not bypass activation link check", () => {
   );
   assert.ok(src.includes('challenge.purpose !== "LOGIN"'));
 });
+
+test("password reset hash is domain-separated from account activation hash", () => {
+  const token = generateActivationToken();
+  const actHash = hashActivationToken("user@example.com", token);
+  const resetHash = crypto
+    .createHash("sha256")
+    .update(`reset-v1:user@example.com:${token}`)
+    .digest("hex");
+  assert.notEqual(actHash, resetHash);
+});
+
+test("reset-password route enforces PASSWORD_RESET purpose, clears sessions, and audits", () => {
+  const src = fs.readFileSync(
+    path.join(frontendDir, "src/app/api/auth/reset-password/route.ts"),
+    "utf8"
+  );
+  assert.ok(src.includes('record.purpose !== "PASSWORD_RESET"'));
+  assert.ok(src.includes("session.deleteMany"));
+  assert.ok(src.includes("USER_PASSWORD_RESET"));
+});
+
+test("forgot-password route prevents email enumeration and rate limits", () => {
+  const src = fs.readFileSync(
+    path.join(frontendDir, "src/app/api/auth/forgot-password/route.ts"),
+    "utf8"
+  );
+  assert.ok(src.includes("checkRateLimit"));
+  assert.ok(src.includes("If an account exists for that email"));
+});
