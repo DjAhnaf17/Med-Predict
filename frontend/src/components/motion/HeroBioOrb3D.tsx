@@ -3,11 +3,44 @@
 import { useEffect, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
 
+export type BioOrbMood = "calm" | "elevated" | "urgent";
+
 interface HeroBioOrb3DProps {
   scrollProgressRef?: MutableRefObject<number>;
+  accentLevelRef?: MutableRefObject<BioOrbMood>;
 }
 
-export function HeroBioOrb3D({ scrollProgressRef }: HeroBioOrb3DProps) {
+const MOOD_PALETTES: Record<
+  BioOrbMood,
+  { wire: number; node: number; core: number; ring1: number; pulseSpeed: number }
+> = {
+  calm: {
+    wire: 0x22d3ee,
+    node: 0x5eead4,
+    core: 0x1d4ed8,
+    ring1: 0x22d3ee,
+    pulseSpeed: 1.15,
+  },
+  elevated: {
+    wire: 0x14b8a6,
+    node: 0x6ee7b7,
+    core: 0x0f766e,
+    ring1: 0x2dd4bf,
+    pulseSpeed: 1.55,
+  },
+  urgent: {
+    wire: 0xf59e0b,
+    node: 0xfda4af,
+    core: 0xbe123c,
+    ring1: 0xfb923c,
+    pulseSpeed: 2.35,
+  },
+};
+
+export function HeroBioOrb3D({
+  scrollProgressRef,
+  accentLevelRef,
+}: HeroBioOrb3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -171,6 +204,13 @@ export function HeroBioOrb3D({ scrollProgressRef }: HeroBioOrb3DProps) {
     let isHidden = document.hidden;
     let isInView = true;
     const clock = new THREE.Clock();
+    const targetWire = new THREE.Color(MOOD_PALETTES.calm.wire);
+    const targetNode = new THREE.Color(MOOD_PALETTES.calm.node);
+    const targetCore = new THREE.Color(MOOD_PALETTES.calm.core);
+    const targetRing = new THREE.Color(MOOD_PALETTES.calm.ring1);
+    let currentSpeed = MOOD_PALETTES.calm.pulseSpeed;
+    let phase = 0;
+    let prevT = 0;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -190,21 +230,37 @@ export function HeroBioOrb3D({ scrollProgressRef }: HeroBioOrb3DProps) {
       if (isHidden || !isInView) return;
 
       const t = clock.getElapsedTime();
+      const dt = Math.min(0.05, Math.max(0, t - prevT));
+      prevT = t;
       const scrollP = scrollProgressRef ? scrollProgressRef.current : 0;
+      const mood = accentLevelRef ? accentLevelRef.current : "calm";
+      const pal = MOOD_PALETTES[mood];
+
+      // Zero-re-render smooth color + speed lerp driven by symptom preview ref
+      targetWire.setHex(pal.wire);
+      targetNode.setHex(pal.node);
+      targetCore.setHex(pal.core);
+      targetRing.setHex(pal.ring1);
+      wireMat.color.lerp(targetWire, 0.05);
+      nodeMat.color.lerp(targetNode, 0.05);
+      coreMat.color.lerp(targetCore, 0.05);
+      ring1Mat.color.lerp(targetRing, 0.05);
+      currentSpeed += (pal.pulseSpeed - currentSpeed) * 0.05;
+      phase += dt * currentSpeed;
 
       // Smooth damped pointer parallax
       pointer.x += (pointer.tx - pointer.x) * 0.045;
       pointer.y += (pointer.ty - pointer.y) * 0.045;
 
-      // Gentle breathing pulse
-      const breathe = 1 + Math.sin(t * 1.15) * 0.025;
+      // Gentle breathing pulse reacting to severity mood
+      const breathe = 1 + Math.sin(phase) * (mood === "urgent" ? 0.042 : 0.025);
       const scrollScale = Math.max(0.72, 1 - scrollP * 0.24);
       root.scale.setScalar(breathe * scrollScale);
 
       root.rotation.y = t * 0.12 + pointer.x * 0.28 + scrollP * 0.9;
       root.rotation.x = -pointer.y * 0.2 + scrollP * 0.3;
 
-      core.rotation.y = -t * 0.28;
+      core.rotation.y = -t * (mood === "urgent" ? 0.42 : 0.28);
       core.rotation.x = t * 0.16;
       coreWire.rotation.copy(core.rotation);
 
@@ -253,7 +309,7 @@ export function HeroBioOrb3D({ scrollProgressRef }: HeroBioOrb3DProps) {
         container.removeChild(renderer.domElement);
       }
     };
-  }, [scrollProgressRef]);
+  }, [scrollProgressRef, accentLevelRef]);
 
   return (
     <div

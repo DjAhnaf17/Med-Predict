@@ -19,6 +19,9 @@ import {
   Stethoscope,
 } from "lucide-react";
 import { DoctorAvatar } from "./DoctorsPanel";
+import { RoleShowcaseSection } from "./landing/RoleShowcaseSection";
+import { RxTamperDemoCard } from "./landing/RxTamperDemoCard";
+import type { BioOrbMood } from "./motion/HeroBioOrb3D";
 import { AnimatedNumber } from "./motion/AnimatedNumber";
 import { MagneticButton } from "./motion/MagneticButton";
 import { TiltCard } from "./motion/TiltCard";
@@ -147,12 +150,49 @@ export function LandingPageClient() {
   const pageRef = useRef<HTMLDivElement | null>(null);
   const heroRef = useRef<HTMLElement | null>(null);
   const scrollProgressRef = useRef<number>(0);
+  const accentLevelRef = useRef<BioOrbMood>("calm");
+  const railFillRef = useRef<HTMLDivElement | null>(null);
   const gaugeArcRef = useRef<SVGCircleElement | null>(null);
   const ecgLineRef = useRef<SVGPathElement | null>(null);
   const logoPulseRef = useRef<SVGPathElement | null>(null);
   const stepLineRef = useRef<HTMLDivElement | null>(null);
 
   const [picked, setPicked] = useState<DemoSymptom[]>(["Headache", "Nausea"]);
+  const [apiStatus, setApiStatus] = useState<"warming" | "ready" | "standby">(
+    "warming"
+  );
+
+  // Sync 3D bio-core mood ref when symptom chips change (zero animation re-renders!)
+  useEffect(() => {
+    const hasRespiratoryTriad =
+      picked.includes("Fever") &&
+      picked.includes("Cough") &&
+      picked.includes("Fatigue");
+    if (picked.length >= 4 || hasRespiratoryTriad) {
+      accentLevelRef.current = "urgent";
+    } else if (picked.length >= 3 || picked.includes("Fever")) {
+      accentLevelRef.current = "elevated";
+    } else {
+      accentLevelRef.current = "calm";
+    }
+  }, [picked]);
+
+  // Silent Render backend pre-warm ping while visitor explores landing page
+  useEffect(() => {
+    const base =
+      process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
+      "https://med-predict-asit.onrender.com";
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    fetch(`${base}/health`, { signal: ctrl.signal, cache: "no-store" })
+      .then((res) => setApiStatus(res.ok ? "ready" : "standby"))
+      .catch(() => setApiStatus("standby"))
+      .finally(() => clearTimeout(timer));
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, []);
 
   const preview = useMemo(() => getPreviewMatch(picked), [picked]);
   const matchedDoctor = useMemo(
@@ -275,6 +315,24 @@ export function LandingPageClient() {
             scrollProgressRef.current = self.progress;
           },
         });
+      }
+
+      // Page-wide right-edge scroll telemetry rail (GPU transform: scaleY)
+      if (railFillRef.current) {
+        gsap.fromTo(
+          railFillRef.current,
+          { scaleY: 0 },
+          {
+            scaleY: 1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: pageRef.current,
+              start: "top top",
+              end: "bottom bottom",
+              scrub: 0.25,
+            },
+          }
+        );
       }
 
       // Scrubbed vertical progress beam connecting How It Works steps
@@ -421,9 +479,39 @@ export function LandingPageClient() {
         </div>
       </header>
 
+      {/* Right-edge scroll telemetry rail (desktop only, GPU scaleY) */}
+      <nav
+        aria-label="Page sections"
+        className="fixed right-4 top-1/2 z-40 hidden -translate-y-1/2 flex-col items-center gap-3 xl:flex"
+      >
+        <div className="relative h-28 w-[2px] overflow-hidden rounded-full bg-white/10">
+          <div
+            ref={railFillRef}
+            className="h-full w-full origin-top bg-gradient-to-b from-cyan-400 via-blue-400 to-teal-300 will-change-transform"
+          />
+        </div>
+        {[
+          ["#hero", "Top"],
+          ["#platform", "AI Workspace"],
+          ["#verify-rx", "Verify Rx"],
+          ["#how-it-works", "Workflow"],
+          ["#specialists", "Specialists"],
+          ["#security", "Security"],
+        ].map(([href, label]) => (
+          <a
+            key={href}
+            href={href}
+            title={label}
+            aria-label={`Jump to ${label}`}
+            className="h-1.5 w-1.5 rounded-full bg-white/25 transition hover:scale-150 hover:bg-cyan-300"
+          />
+        ))}
+      </nav>
+
       <main className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* HERO with 3D Holographic Bio-Core */}
         <section
+          id="hero"
           ref={heroRef}
           className="relative grid min-h-[calc(100vh-4rem)] grid-cols-1 items-center gap-10 py-12 lg:grid-cols-[1.06fr_0.94fr] lg:gap-12 lg:py-16"
         >
@@ -432,15 +520,34 @@ export function LandingPageClient() {
             aria-hidden="true"
             className="pointer-events-none absolute -top-6 right-[-14%] z-0 h-[520px] w-[520px] opacity-80 sm:h-[620px] sm:w-[620px] lg:right-[-8%]"
           >
-            <HeroBioOrb3D scrollProgressRef={scrollProgressRef} />
+            <HeroBioOrb3D
+              scrollProgressRef={scrollProgressRef}
+              accentLevelRef={accentLevelRef}
+            />
           </div>
 
           {/* Left Copy Column */}
           <div className="relative z-10">
-            <div className="hero-eyebrow mb-6 flex items-center gap-3">
+            <div className="hero-eyebrow mb-6 flex flex-wrap items-center gap-3">
               <span className="h-px w-8 bg-gradient-to-r from-cyan-400 to-transparent" />
               <span className="font-mono text-[11px] font-medium tracking-[0.16em] text-cyan-300 uppercase">
                 Symptom Check · Chennai Directory
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 font-mono text-[10px] text-slate-300">
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    apiStatus === "ready"
+                      ? "bg-emerald-400"
+                      : apiStatus === "warming"
+                        ? "animate-pulse bg-cyan-400"
+                        : "bg-amber-400"
+                  }`}
+                />
+                {apiStatus === "ready"
+                  ? "ML API Live"
+                  : apiStatus === "warming"
+                    ? "Waking API…"
+                    : "Preview Ready"}
               </span>
             </div>
 
@@ -682,6 +789,12 @@ export function LandingPageClient() {
             </div>
           ))}
         </section>
+
+        {/* Interactive Role Switcher Showcase: Patient / Doctor / Admin */}
+        <RoleShowcaseSection />
+
+        {/* Live Cryptographic Signed Prescription Tamper-Check Demo */}
+        <RxTamperDemoCard />
 
         {/* Scrubbed ScrollTrigger Story: How It Works */}
         <section id="how-it-works" className="py-16 lg:py-24">
