@@ -13,7 +13,7 @@
 [![Gemini](https://img.shields.io/badge/AI-Gemini_2.5_Flash-4285F4?style=flat-square&logo=google&logoColor=white)](https://ai.google.dev/)
 [![Three.js](https://img.shields.io/badge/3D-Three.js_%2B_GSAP_%2B_Anime.js-22d3ee?style=flat-square)](https://threejs.org/)
 
-[Features](#feature-highlights) · [Architecture](#architecture) · [Interactive Landing](#interactive-3d-landing-page) · [Quick Start](#quick-start) · [Deployment](#deployment) · [API Reference](#api-reference) · [Security](#security--privacy)
+[Features](#feature-highlights) · [Architecture](#architecture) · [Interactive Landing](#public-homepage) · [Quick Start](#quick-start) · [Deployment](#deployment) · [API Reference](#api-reference) · [Security](#security--privacy)
 
 </div>
 
@@ -34,7 +34,8 @@ Med-Predict connects a **futuristic 3D public showcase**, an **AI-powered patien
 | **Symptom Check (41 Diseases · 131 Symptoms)** | Ranked XGBoost probability estimates with red-flag safety escalation, plain-language guidance, and saved check history. |
 | **AI Chat (LangGraph + RAG)** | Conversational symptom extraction with clarification turns, term editing, explicit confirmation, and grounded evidence citations (supports local **MedGemma 1.5 4B MLX** on Apple Silicon). |
 | **Lab Report & Prescription Vision Scanner** | Drag-and-drop **Gemini 2.5 Flash** multimodal scanner (JPG/PNG/WebP/PDF, max 4 MB). Highlights out-of-range markers with visual bars, explains medicines, lists questions for your doctor, and **never stores raw files**. |
-| **Meal / Diet Assistant** | Personalized nutrition helper inside the patient dashboard respecting profile conditions and allergies. |
+| **Personal Diet Assistant** | In AI Chat, enter “7-day food chart”, review your details, then ask “Day 3 lunch” for a serving from the menu. Choose South Indian, North Indian or general dishes and a vegetarian, vegan, eggetarian or non-vegetarian pattern. |
+| **Appointment assistant** | Enter “Find a doctor” for verified clinicians and published times. Review the request before sending it. Sharing a report also requires a separate consent checkbox. |
 | **Chennai Specialists Directory & Interactive Map** | Instant cached search across **11 Chennai demo specialists** with AI-generated portraits, `Demo` transparency badges, and an interactive **Leaflet / OpenStreetMap** map. |
 | **Reports: Print PDF & Email PDF** | Save, inspect, print, or email any symptom check report directly as a formatted A4 PDF via **Gmail SMTP** with zero third-party fees. |
 | **Video Consultations & Messaging** | Book published slots with verified doctors, attach a saved symptom report with consent, join **WebRTC video visits**, chat privately, and receive signed prescriptions. |
@@ -59,14 +60,25 @@ Med-Predict connects a **futuristic 3D public showcase**, an **AI-powered patien
 | **Atomic Appointment Reassignment** | Move upcoming visits to another verified doctor with automatic **conflict/overlap checks**, audit logging, and `Notice` alerts sent to both doctors and the patient. |
 | **Reports, Bookings, CSV Export & Audit Log** | Edit/delete reports, manage specialist bookings, export CSVs, and track every privileged action inside `AdminAuditLog`. |
 
-### 4. Interactive 3D Landing Page (`/`)
-Redesigned as a **Precision Bio-Tech** showcase locked at 60fps (`transform`, `opacity`, `clip-path`, and SVG stroke only, honoring `prefers-reduced-motion`):
-- **Reactive 3D Holographic Bio-Core (`HeroBioOrb3D`):** Three.js geodesic lattice, vertex nodes, counter-rotating orbital rings, and dust field reacting to pointer parallax, ScrollTrigger progress, **and selected symptom severity chips** (`calm` cyan → `elevated` teal → `urgent` amber/coral) with zero React re-renders.
-- **Interactive Role Switcher Showcase (`Patient` | `Doctor` | `Admin`):** Sliding pill switcher previewing the Lab Scanner, 10s Pre-Visit Brief / SOAP Note Drafter, and Admin Copilot / Chennai Radar SVG without requiring sign-in.
-- **Live SHA-256 Tamper-Check Demo:** Real browser Web Crypto API (`crypto.subtle.digest`) prescription specimen — edit a single character or click **Simulate Tampering** to flip the seal from **`VERIFIED`** to **`TAMPERED`** instantly.
-- **Cinematics & Pre-Warm:** Masked GSAP hero entrance, magnetic CTAs, 3D perspective tilt cards, Anime.js v5 ECG trace & radial match gauge, right-edge scroll telemetry rail, Lenis smooth scrolling, and a silent Render `/health` **API pre-warm status pill**.
+### Public homepage
 
----
+The homepage introduces the care tools with an original glass heart illustration, an animated ECG trace and separate patient and doctor sign-in links. Visitors can try the labeled symptom example, switch between role previews and explore the prescription verification demo. The page respects reduced-motion preferences.
+
+### Portal design
+
+[Open the desktop and mobile design review](docs/phase4/README.md) for screenshots and verification notes.
+
+The portals share Inter and Manrope typography, light and dark themes, a collapsible desktop sidebar and mobile bottom navigation. The palette, motion settings and print rules live in `frontend/src/app/clinical.css`.
+
+- **Patient** — review upcoming visits, explore symptoms by body area, search reports and plan meals.
+- **Doctor** — find visits by patient, filter requests and review shared information during a consultation.
+- **Admin** — review access requests, urgent flags, patient records and aggregate trends.
+
+### How the patient assistant works
+
+The browser routes short English requests. Symptom questions use the existing streaming analysis service. Meal planning uses local rules and a fixed recipe list. The seven-day form reads saved profile details and keeps additional answers in memory while the form is open. Chat text does not update the form.
+
+The chart offers example servings for adults, with guidance for type 2 diabetes, hypertension, high cholesterol and lactose intolerance. It checks metformin and amlodipine by name. Food allergies, other medicines, prescribed restrictions and unsupported conditions pause the chart for professional review. Measurements and lab results are for discussion with a clinician. The planner does not calculate energy needs, dose medication or interpret lab values.
 
 ## Architecture
 
@@ -231,6 +243,7 @@ python -m backend.ml.medgemma --prepare
 python -m pytest -q tests/test_ml.py tests/test_agents.py
 
 # Frontend quality gates
+node --test frontend/tests/assistant.mjs frontend/tests/weekly-diet.mjs frontend/tests/diet.mjs
 npm --prefix frontend run lint
 ./frontend/node_modules/.bin/tsc -p frontend/tsconfig.json --noEmit
 npm --prefix frontend run build

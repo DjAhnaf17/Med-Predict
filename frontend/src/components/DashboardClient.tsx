@@ -1,4 +1,7 @@
 "use client";
+import {BrandLogo} from "./BrandLogo";
+import {MobileDrawer,ThemeButton} from "./PortalControls";
+import {PanelLeft, ArrowUpRight, ChevronRight, Leaf, History, Pill, MessagesSquare, Sparkles} from "lucide-react";
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -59,7 +62,7 @@ export interface DashboardUser {
 }
 
 type NavKey =
-  | "dashboard"
+  | "dashboard" | "patients" | "diet" | "history" | "messages" | "prescriptions"
   | "doctors"
   | "appointments"
   | "ai-chat"
@@ -71,12 +74,17 @@ type NavKey =
 
 const NAV_ITEMS: { key: NavKey; label: string; icon: typeof LayoutGrid }[] = [
   { key: "dashboard", label: "Dashboard", icon: LayoutGrid },
+  { key:"patients", label:"Patients", icon:Users },
   { key: "ai-chat", label: "AI Chat", icon: MessageSquare },
   { key: "symptom-check", label: "Symptom Check", icon: Stethoscope },
+  { key: "diet", label: "Personal Diet", icon: Leaf },
   { key: "lab-scanner", label: "Lab Scanner", icon: ScanLine },
   { key: "doctors", label: "Doctors", icon: Users },
   { key: "reports", label: "Reports", icon: FileText },
   { key: "appointments", label: "Appointments", icon: CalendarDays },
+  { key: "messages", label: "Messages", icon: MessagesSquare },
+  { key: "prescriptions", label: "Prescriptions", icon: Pill },
+  { key: "history", label: "Health History", icon: History },
   { key: "profile", label: "Profile", icon: User },
   { key: "settings", label: "Settings", icon: Settings },
 ];
@@ -209,7 +217,9 @@ export function DashboardClient({
   const [user, setUser] = useState<DashboardUser>(initialUser);
   const [checks, setChecks] = useState<SavedSymptomCheck[]>(initialChecks);
   const [activeNav, setActiveNav] = useState<NavKey>("dashboard");
+  const [compact,collapse]=useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [level,setLevel]=useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
   const [approvedIds, setApprovedIds] = useState<string[]>([]);
@@ -217,17 +227,18 @@ export function DashboardClient({
   const [counts,setCounts]=useState<Record<string,number>>({});
   const [target,jump]=useState<{id:string|null}>({id:null});
   const doctor = user.role === "DOCTOR";
+  const items=NAV_ITEMS.filter(({key})=>key==="patients"?doctor:user.role==="PATIENT" || !["diet","history"].includes(key));
   const [visits, setVisits] = useState<Visit[]>([]);
   const [visitError, setVisitError] = useState(false);
   useEffect(() => {
-    if (!doctor || activeNav === "appointments") return;
+    if ((!doctor && (user.role!=="PATIENT" || activeNav!=="dashboard")) || ["appointments","messages","prescriptions"].includes(activeNav)) return;
     let request: AbortController | undefined;
     async function refresh() {
       request?.abort();
       const controller = new AbortController();
       request = controller;
       try {
-        const response = await fetch("/api/appointments", {cache: "no-store", signal: controller.signal});
+        const response = await fetch("/api/appointments?summary=1", {cache: "no-store", signal: controller.signal});
         if (!response.ok) throw Error();
         const data = await response.json();
         if (!controller.signal.aborted) {
@@ -247,7 +258,7 @@ export function DashboardClient({
       request?.abort();
       window.removeEventListener("focus", refresh);
     };
-  }, [doctor, activeNav]);
+  }, [doctor, activeNav,user.role]);
 
   // Silently warm up Render prediction server when a patient opens Dashboard
   useEffect(() => {
@@ -255,6 +266,7 @@ export function DashboardClient({
     fetch("/api/symptoms", { cache: "force-cache" }).catch(() => {});
   }, [doctor]);
 
+  const nextVisits=visits.filter(v=>v.status==="ACCEPTED"||v.status==="PENDING").filter(v=>new Date(v.startsAt).getTime()+v.duration*60000 > new Date().getTime()).slice(0,3);
   const pending = visits.filter(v => v.status === "PENDING").length;
   const accepted = visits.filter(v => v.status === "ACCEPTED").length;
   const completed = visits.filter(v => v.status === "COMPLETED").length;
@@ -328,15 +340,16 @@ export function DashboardClient({
   const displayed: (SavedSymptomCheck & {patientName?: string})[] = sharedView ? shared : checks;
   const filteredChecks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return displayed;
-    return displayed.filter(
+    const visible = activeNav==="reports"&&level?displayed.filter(c=>(c.isEmergency?"urgent":c.severity)===level):displayed;
+    if (!q) return visible;
+    return visible.filter(
       (item) =>
         item.patientName?.toLowerCase().includes(q) ||
         item.topCondition.toLowerCase().includes(q) ||
         item.symptoms.some((s) => s.toLowerCase().includes(q)) ||
         item.notes.toLowerCase().includes(q)
     );
-  }, [displayed, searchQuery]);
+  }, [displayed,searchQuery,level,activeNav]);
 
   // Live severity counts for bars & donut chart
   const severityCounts = useMemo(() => {
@@ -405,13 +418,13 @@ export function DashboardClient({
                 ? "bg-[#cfe0fb] text-[#1246c8]"
                 : "bg-[#fbe2dc] text-[#b4432d]",
         }))
-      : [{ label: "No conditions", tone: "bg-[#e5ecf9] text-[#5a6b84]" }]),
+      : [{ label: "No conditions recorded", tone: "bg-[#e5ecf9] text-[#5a6b84]" }]),
     ...(allergies.length > 0
       ? allergies.map((label) => ({
           label: `Allergy: ${label}`,
           tone: "bg-[#fbe2dc] text-[#b4432d]",
         }))
-      : [{ label: "No allergies", tone: "bg-[#dce7fb] text-[#1246c8]" }]),
+      : [{ label: "No allergies recorded", tone: "bg-[#dce7fb] text-[#1246c8]" }]),
   ];
 
   const todayShort = formatDateShort(new Date().toISOString());
@@ -431,32 +444,28 @@ export function DashboardClient({
     }));
   }
 
+  function navigate(key:NavKey){
+    setActiveNav(key);
+    setMobileMenuOpen(false);
+    if(key!=="reports")setSearchQuery("");
+    jump({id:null});
+    window.scrollTo(0,0);
+  }
   const sidebarContent = (
-    <div className="flex h-full flex-col">
-      <div className="flex flex-col items-center px-4 pt-8 pb-6 text-center">
-        <div className="flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-[#2b63e8] to-[#1246c8] text-2xl font-bold text-white shadow-lg shadow-[#1246c8]/25 ring-4 ring-white">
-          {user.illustrated?<Image src="/doctors/illustrated-physician.jpg" className="rounded-full" width={96} height={96} alt="AI illustration"/>:initials}
-        </div>
-        {user.illustrated&&<small className="mt-2 text-slate-600">AI illustration</small>}
-        <h2 className="mt-4 max-w-[180px] truncate text-[15px] font-bold text-[#1246c8]">
-          {user.fullName}
-        </h2>
-        <p className="mt-0.5 max-w-[185px] truncate text-[11px] font-medium text-[#6c7d96]">
-          {user.email}
-        </p>
-        <div className="mt-3 h-px w-full bg-[#e3eaf7]" />
-      </div>
-
+    <div className="portal-nav flex h-full flex-col">
+      <BrandLogo href="" />
+      <p className="rail-label mb-3 px-6 text-xs font-semibold uppercase tracking-widest text-slate-500">{doctor?"Clinical workspace":"Patient workspace"}</p>
       <nav aria-label="Main navigation" className="flex-1 space-y-1 px-3">
-        {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
+        {items.map(({ key, label, icon: Icon }) => {
           const isActive = activeNav === key;
           return (
             <button
               key={key}
+              aria-current={isActive?"page":undefined}
+              title={label} aria-label={label}
               type="button"
               onClick={() => {
-                setActiveNav(key);
-                setMobileMenuOpen(false);
+                navigate(key);
               }}
               className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1246c8]/60 ${
                 isActive
@@ -495,58 +504,25 @@ export function DashboardClient({
   );
 
   return (
-    <div className="med-page-bg relative min-h-screen w-full overflow-x-hidden p-3 sm:p-5 lg:p-8">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 overflow-hidden"
-      >
-        <div className="absolute -top-36 left-1/2 h-[32rem] w-[32rem] -translate-x-1/2 rounded-full border-2 border-dashed border-[#1246c8]/15" />
-        <div className="absolute -bottom-24 -left-16 h-72 w-72 rounded-full bg-[#1246c8]/[0.06]" />
-      </div>
-
+    <div className={"portal care-portal "+(compact?"compact":"")}>
       <div className="med-shell animate-fade-up relative z-10 mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-[1360px] overflow-hidden rounded-[24px] sm:rounded-[28px]">
         <aside className="hidden w-[228px] shrink-0 border-r border-[#edf1f9] bg-[#f6f8fc] lg:flex lg:flex-col">
           {sidebarContent}
         </aside>
 
-        {mobileMenuOpen && (
-          <div className="fixed inset-0 z-50 flex lg:hidden">
-            <button
-              type="button"
-              aria-label="Close navigation menu"
-              onClick={() => setMobileMenuOpen(false)}
-              className="fixed inset-0 bg-[#0f2544]/35 backdrop-blur-[2px]"
-            />
-            <aside className="relative z-10 flex h-full w-64 flex-col bg-[#f6f8fc] shadow-2xl">
-              <button
-                type="button"
-                aria-label="Close menu"
-                onClick={() => setMobileMenuOpen(false)}
-                className="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-lg text-[#5a6b84] hover:bg-[#e5ecfa]"
-              >
-                <X className="h-5 w-5" />
-              </button>
-              {sidebarContent}
-            </aside>
-          </div>
-        )}
+        {mobileMenuOpen && <MobileDrawer close={()=>setMobileMenuOpen(false)}>{sidebarContent}</MobileDrawer>}
 
         <main className="flex min-w-0 flex-1 flex-col gap-5 bg-white p-4 sm:p-6">
           {/* Header Bar */}
           <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#f5f7fc] px-4 py-3 sm:px-6">
+            <div className="flex min-w-0 items-center gap-2">
+              <button aria-expanded={!compact} className="icon-action hidden lg:grid" aria-label="Toggle sidebar" onClick={()=>collapse(!compact)}><PanelLeft size={19}/></button>
             <h1 className="text-xl font-bold tracking-tight text-[#0f2544] sm:text-[22px]">
               {NAV_ITEMS.find((n) => n.key === activeNav)?.label ?? "Dashboard"}
             </h1>
-
-            <div className="flex items-center gap-2.5 sm:gap-3.5">
-              <button
-                type="button"
-                onClick={() => setActiveNav(doctor ? "appointments" : "symptom-check")}
-                aria-label={doctor ? "Open appointments" : "Start symptom check"}
-                className="hidden h-9 w-9 items-center justify-center rounded-lg text-[#3d4f69] transition hover:bg-white hover:text-[#1246c8] sm:flex"
-              >
-                <Mail className="h-[18px] w-[18px]" aria-hidden="true" />
-              </button>
+            </div>
+            <div className="flex items-center gap-2">
+              <ThemeButton/>
               {user.role!=="ADMIN"&&<Alerts counts={setCounts} go={id=>{jump({id});setActiveNav("appointments");window.dispatchEvent(new Event("focus"))}}/>}
 
               <div className="relative hidden w-44 sm:block md:w-56">
@@ -558,12 +534,24 @@ export function DashboardClient({
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search checks"
+                  onKeyDown={e=>{if(e.key==="Enter" && activeNav!=="patients")setActiveNav("reports")}} placeholder={activeNav==="patients"?"Search patients":"Search reports ↵"}
                   aria-label="Search checks"
                   className="h-9 w-full rounded-lg border border-transparent bg-[#e8edf7] pr-3 pl-9 text-xs text-[#0f2544] placeholder-[#7386a3] transition focus:border-[#1246c8]/40 focus:bg-white focus:outline-none"
                 />
               </div>
 
+              <button type="button" aria-label={initials+" · Account menu for "+user.fullName} popoverTarget="account-actions" className="avatar">
+                {user.illustrated?<Image src="/doctors/illustrated-physician.jpg" className="rounded-full" width={42} height={42} alt="AI illustration"/>:initials}
+              </button>
+              <div popover="auto" id="account-actions" className="surface p-4">
+                <strong>{user.fullName}</strong><p className="text-sm">{user.email}</p>
+                {user.illustrated&&<small>AI illustration</small>}
+                <div className="mt-3 flex flex-col gap-1">
+                  <button onClick={()=>{document.getElementById("account-actions")?.hidePopover();navigate("profile")}}>View profile</button>
+                  <button onClick={()=>{document.getElementById("account-actions")?.hidePopover();navigate("settings")}}>Settings</button>
+                  <LogoutButton variant="button"/>
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
@@ -575,13 +563,40 @@ export function DashboardClient({
             </div>
           </header>
 
-          {visitError && activeNav !== "appointments" && <p role="alert">Unable to refresh patient requests. Open Appointments to retry.</p>}
+          {visitError && activeNav !== "appointments" && <p role="alert">Unable to refresh appointments. Open Appointments to retry.</p>}
           {/* Active Tab Content */}
-          {activeNav === "ai-chat" ? (
-            <ConversationPanel onCheckCreated={handleCheckCreated}
-              patient={user.role === "PATIENT" ? {profile:user.patientProfile, checks, openAppointments:()=>setActiveNav("appointments")} : undefined}/>
+          {activeNav==="diet" || activeNav==="ai-chat" ? (
+            <ConversationPanel key={activeNav} startDiet={activeNav==="diet"} onCheckCreated={handleCheckCreated}
+              patient={user.role === "PATIENT" ? {openReports:()=>navigate("lab-scanner"),openHistory:()=>navigate("history"),profile:user.patientProfile, checks, openAppointments:()=>setActiveNav("appointments")} : undefined}/>
+          ) : doctor && activeNav==="patients" ? (
+            <section className="space-y-4">
+              <div className="surface p-5"><h2 className="text-xl font-bold">Patient directory</h2><p className="text-sm my-2">Only visits and reports shared with your account appear here.</p>
+                <input className="w-full p-3 border border-slate-200" type="search" placeholder="Search by patient name" aria-label="Search by patient name" value={searchQuery} onChange={e=>setSearchQuery(e.target.value)}/>
+              </div>
+              {!visits.length&&<p>No patient visits available.</p>}
+              {Array.from(Map.groupBy(visits.filter(v=>v.patient.fullName.toLowerCase().includes(searchQuery.toLowerCase().trim())),v=>v.patientGroup??v.id),([key,history])=>
+                <details key={key} className="surface p-5">
+                  <summary className="font-semibold">{history[0].patient.fullName} · {history.length} visits</summary>
+                  {history.map(v=><section key={v.id} className="mt-4 border-l-2 pl-4 border-blue-300 space-y-2 text-sm">
+                    <h3 className="font-bold">{formatDateShort(v.startsAt)} · {formatTimeBadge(v.startsAt)} · {v.status.toLowerCase()}</h3>
+                    {v.report&&<p>Shared symptoms — {v.report.symptoms.join(", ")} · {v.report.severity}</p>}
+                    {v.recommendation&&<p>Recommendation — {v.recommendation}</p>}
+                    <button className="sub-action" onClick={()=>{jump({id:v.id});setActiveNav("appointments")}}>View visit <ArrowUpRight size={15}/></button>
+                  </section>)}
+                </details>)}
+            </section>
+          ) : activeNav==="history" ? (
+            <><HealthMemoryPanel/><section className="surface p-5"><h2 className="text-lg font-bold mb-4">Symptom timeline</h2>
+              {checks.length===0 && <p>Your saved symptom checks will appear here.</p>}
+              {checks.map(c=><div key={c.id} className="border-l-2 border-blue-200 pl-4 py-3">
+                <p className="text-sm text-slate-600">{formatDateShort(c.createdAt)} · {c.isEmergency?"Urgent":c.severity}</p>
+                <p className="font-semibold">{c.symptoms.join(", ")}</p>
+                <Link className="text-blue-700 underline" href={"/reports/"+c.id+"/print"}>View report</Link>
+              </div>)}</section></>
+          ) : activeNav==="messages" || activeNav==="prescriptions" ? (
+            <Appointments key={activeNav} counts={counts} doctor={doctor} view={activeNav}/>
           ) : activeNav === "symptom-check" ? (
-            <SymptomCheckPanel onCheckCreated={handleCheckCreated} />
+            <SymptomCheckPanel book={doctor?undefined:()=>navigate("appointments")} onCheckCreated={handleCheckCreated} />
           ) : activeNav === "lab-scanner" ? (
             <ReportScannerPanel />
           ) : activeNav === "doctors" ? (
@@ -603,7 +618,13 @@ export function DashboardClient({
                   aria-pressed={showOwn === Boolean(i)} onClick={()=>setShowOwn(Boolean(i))}
                   className="rounded-lg px-4 py-2 aria-pressed:bg-[#1246c8] aria-pressed:text-white">{label}</button>)}
               </div>}
-              {!sharedView && <HealthMemoryPanel />}
+              {!sharedView && <details className="surface p-4"><summary className="font-semibold">Ask about my health history</summary><HealthMemoryPanel/></details>}
+              <div className="surface grid grid-cols-1 sm:grid-cols-2 p-4 gap-4">
+               <input aria-label="Search report library" className="border border-slate-200 p-3" value={searchQuery} type="search" onChange={e=>setSearchQuery(e.target.value)} placeholder="Search symptoms or notes"/>
+               <select aria-label="Filter report severity" value={level} onChange={e=>setLevel(e.target.value)} className="border border-slate-200 p-3">
+                <option value="">All severities</option>{["Routine","Mild","Moderate","Urgent"].map(t=><option key={t} value={t.toLowerCase()}>{t}</option>)}
+               </select>
+              </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs text-[#5a6b84]">
                   {filteredChecks.length} {sharedView ? "shared report" : "saved check"}
@@ -725,6 +746,38 @@ export function DashboardClient({
             </section>
           ) : (
             <>
+              <section className="welcome">
+                <Image alt="" width={420} height={420} src="/images/heart.webp" priority/>
+                <div>
+                  <p className="eyebrow">{doctor?user.specialty||"Clinical overview":"Your health overview"} · {todayShort}</p>
+                  <h2>Welcome back, {user.fullName.replace(/^Dr\.?\s+/i,"").split(" ")[0]}.</h2>
+                  <p>{doctor?pending+" requests awaiting review · "+accepted+" accepted visits":"Check symptoms, review your results or plan your next visit."}</p>
+                  <button className="action" onClick={()=>navigate(doctor?"appointments":"ai-chat")}>{doctor?<CalendarDays size={18}/>:<Sparkles size={18}/>}{doctor?"Review appointments":"Ask Med-Predict"}<ArrowUpRight size={17}/></button>
+                </div>
+              </section>
+              <section className="quick-links" aria-label="Quick actions">
+                {items.filter(n=>(doctor?["reports","appointments","messages","prescriptions"]:["symptom-check","lab-scanner","diet","appointments"]).includes(n.key)).map(({key,label,icon:Icon})=>
+                <button className="surface" key={key} onClick={()=>navigate(key)}><Icon size={22}/><span>{label}</span><ChevronRight size={16}/></button>)}
+              </section>
+              <section className="grid gap-5 lg:grid-cols-2">
+                <article className="surface overview-list">
+                  <div><h2>Upcoming visits</h2><button onClick={()=>navigate("appointments")}>View all</button></div>
+                  {nextVisits.map(v=><button className="record-row" key={v.id} onClick={()=>{jump({id:v.id});setActiveNav("appointments")}}>
+                    <CalendarDays size={20}/><span><strong>{doctor?v.patient.fullName:v.doctor.fullName}</strong><small>{formatDateShort(v.startsAt)} · {formatTimeBadge(v.startsAt)}</small></span>
+                    <small className="capitalize">{v.status.toLowerCase()}</small></button>)}
+                  {!nextVisits.length&&<p>{visitError?"Visits unavailable. Open Appointments to retry.":"No upcoming visits."}</p>}
+                  {!doctor&&<button className="sub-action" onClick={()=>navigate("appointments")}>Request a visit <ArrowUpRight size={16}/></button>}
+                </article>
+                <article className="surface overview-list">
+                  <div><h2>{doctor?"Shared reports":"Recent checks"}</h2><button onClick={()=>navigate("reports")}>All reports</button></div>
+                  {filteredChecks.slice(0,3).map(c=><button className="record-row" key={c.id} onClick={()=>navigate("reports")}><FileText size={20}/><span><strong>{c.patientName||c.symptoms.join(", ")}</strong><small>{formatDateShort(c.createdAt)}</small></span><small className="capitalize">{c.isEmergency?"Urgent":c.severity}</small></button>)}
+                  {!filteredChecks.length&&<p>{doctor?"No shared reports to display.":"Your saved symptom checks will appear here."}</p>}
+                  {!doctor&&<button className="sub-action" onClick={()=>navigate("symptom-check")}>Start a check <ArrowUpRight size={16}/></button>}
+                </article>
+              </section>
+              {!doctor && user.role==="PATIENT" && <button className="surface diet-promo" onClick={()=>navigate("diet")}><Image src="/images/meal-3.webp" width={88} height={88} alt=""/><span><small className="eyebrow">Personal diet</small><strong>Plan your meals for the week</strong></span><ChevronRight size={20}/></button>}
+              {visits.filter(v=>v.recommendation).slice(-2).map(v=><article className="surface p-5" key={v.id}><h2 className="font-bold">{doctor?"Recommendation for "+v.patient.fullName:"Recommendation from "+v.doctor.fullName}</h2><p className="mt-2 whitespace-pre-wrap">{v.recommendation}</p></article>)}
+              <details className="space-y-5"><summary className="font-semibold py-3">Statistics, profile and reminders</summary>
               {/* Row 1: 3 KPI Cards with GSAP stagger & Anime.js count-up */}
               <MotionReveal
                 staggerSelector=".dash-kpi"
@@ -1268,9 +1321,15 @@ export function DashboardClient({
                   </div>
                 </article>
               </section>
+              </details>
             </>
           )}
         </main>
+        <nav className="bottom-bar" aria-label="Quick navigation">
+          {items.filter(n=>["dashboard","ai-chat",doctor?"reports":"diet","appointments"].includes(n.key)).map(({icon:Icon,key,label})=>
+            <button key={key} onClick={()=>navigate(key)} aria-current={activeNav===key?"page":undefined}><Icon size={20}/>{key==="dashboard"?"Home":key==="appointments"?"Visits":key==="diet"?"Diet":key==="ai-chat"?"Assistant":label}</button>)}
+          <button onClick={()=>setMobileMenuOpen(true)}><Menu size={20}/>More</button>
+        </nav>
       </div>
     </div>
   );

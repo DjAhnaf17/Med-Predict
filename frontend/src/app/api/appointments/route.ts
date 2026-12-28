@@ -7,7 +7,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 
 const id = z.string().min(1).max(80);
 const booking = z.object({
-  doctorId: id, startsAt: z.iso.datetime(), reportId: id.nullable().default(null),
+  doctorId: id, slotId:id.optional(), startsAt: z.iso.datetime(), reportId: id.nullable().default(null),
   consent: z.boolean().default(false),
 }).strict();
 const change = z.discriminatedUnion("action", [
@@ -26,11 +26,21 @@ function failed(e: unknown) {
   return error("Unable to update appointments. Please try again.", 503);
 }
 
-export async function GET() {
+async function directory() {
+  const doctors = await prisma.user.findMany({
+    where: verified, orderBy: {fullName: "asc"},
+    select: {id: true, fullName: true, specialty: true},
+  });
+  return doctors.map(d=>({...d,illustrated:d.id===process.env.DOCTOR_AVATAR_ID}));
+}
+
+export async function GET(request:Request) {
   const user = await getCareActor();
   if (!user) return error("Please sign in.", 401);
   const doctor = user.role === "DOCTOR";
   if (!doctor && user.role !== "PATIENT") return error("Patient or doctor account required.", 403);
+  if (!doctor && new URL(request.url).searchParams.get("directory") === "1")
+    return Response.json({doctors:await directory()}, {headers:{"Cache-Control":"private, no-store"}});
   const approved = !doctor || await canPractice(user.id);
   const visits = !approved ? [] : await prisma.appointment.findMany({
     where: doctor ? {doctorId: user.id} : {patientId: user.id},
@@ -42,19 +52,19 @@ export async function GET() {
                         topCondition: true, predictions: true, isEmergency: true}},
     },
   });
+  // Group only visits already returned to this clinician. Never join on names.
+  const visitKeys=new Map<string,string>();
+  if(doctor)for(const v of visits)visitKeys.set(v.patientId,v.id);
   const appointments = visits.map(({patientId, report, ...visit}) => ({
     ...visit,
+    ...(doctor?{patientGroup:visitKeys.get(patientId)}:{}),
     report: report && report.userId === patientId && !["CANCELLED", "DECLINED"].includes(visit.status)
       ? {symptoms: JSON.parse(report.symptoms), notes: report.notes, severity: report.severity,
          createdAt: report.createdAt, topCondition: report.topCondition,
          predictions: JSON.parse(report.predictions), isEmergency: report.isEmergency}
       : null,
   }));
-  const doctors = doctor ? [] : await prisma.user.findMany({
-    where: verified, orderBy: {fullName: "asc"},
-    select: {id: true, fullName: true, specialty: true},
-  });
-  return Response.json({appointments, doctors:doctors.map(d=>({...d,illustrated:d.id===process.env.DOCTOR_AVATAR_ID})),approved}, {headers: {"Cache-Control": "private, no-store"}});
+  return Response.json({appointments, doctors:doctor || new URL(request.url).searchParams.get("summary")==="1" ? [] : await directory(),approved}, {headers: {"Cache-Control": "private, no-store"}});
 }
 
 export async function POST(request: Request) {
@@ -74,7 +84,7 @@ export async function POST(request: Request) {
       if (!await canPractice(doctorId,tx))
         return error("Choose an available doctor.");
       const slot=await tx.doctorSlot.findUnique({where:{doctorId_startsAt:{doctorId,startsAt}}});
-      if(!slot)return unavailable();
+      if(!slot || (parsed.data.slotId && parsed.data.slotId !== slot.id))return unavailable();
       if (reportId && !await tx.symptomCheck.count({where: {id: reportId, userId: user.id}}))
         return error("Report unavailable.", 404);
       if (await tx.appointment.count({where: {doctorId, startsAt, status: {in: ["ACCEPTED", "COMPLETED"]}}}))

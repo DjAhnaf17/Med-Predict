@@ -29,7 +29,7 @@ export function LogoutButton({ variant = "sidebar" }: LogoutButtonProps) {
   if (variant === "sidebar") {
     return (
       <button
-        type="button"
+        type="button" aria-label="Logout" title="Logout"
         onClick={handleLogout}
         disabled={isLoading}
         className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#3d4f69] transition hover:bg-[#fef1ee] hover:text-[#c23f28] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1246c8]/60 disabled:opacity-60"
@@ -46,7 +46,7 @@ export function LogoutButton({ variant = "sidebar" }: LogoutButtonProps) {
 
   return (
     <button
-      type="button"
+      type="button" aria-label="Logout" title="Logout"
       onClick={handleLogout}
       disabled={isLoading}
       className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-[#dce5f7] bg-white px-3.5 text-xs font-semibold text-[#3d4f69] transition hover:border-[#f2b5a8] hover:bg-[#fef1ee] hover:text-[#c23f28] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1246c8]/60 disabled:opacity-60"

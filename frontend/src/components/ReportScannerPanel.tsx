@@ -178,7 +178,7 @@ export function ReportScannerPanel() {
               setDragging(true);
             }}
             onDragLeave={() => setDragging(false)}
-            onDrop={onDrop}
+            onDrop={onDrop} aria-busy={busy} data-scanning={busy}
             className={`flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition ${
               dragging
                 ? "border-[#1246c8] bg-[#eff4ff]"
@@ -186,7 +186,7 @@ export function ReportScannerPanel() {
             }`}
           >
             <input
-              type="file"
+              type="file" disabled={busy} aria-label="Upload a report or prescription"
               accept="image/jpeg,image/png,image/webp,application/pdf"
               onChange={onFileChange}
               className="sr-only"

@@ -1,0 +1,105 @@
+// Uses only disposable test sessions created by care.mjs.
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright-core");
+export default async function responsive({ base, patient, doc, admin }) {
+  assert.equal(base, "http://127.0.0.1:35981");
+  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  const failures = [];
+  try {
+    for (const [actor, name, path] of [
+      [null, "home", "/"],
+      [patient, "patient", "/dashboard"],
+      [doc, "doctor", "/doctor"],
+      [admin, "admin", "/admin"],
+    ]) {
+      const page = await browser.newPage({ reducedMotion: "reduce" });
+      page.on("pageerror", (e) =>
+        failures.push([name, e.message.slice(0, 80)]),
+      );
+      await page.route("**/*", (route) =>
+        route.request().url().startsWith(base) ||
+        !route.request().url().startsWith("http")
+          ? route.continue()
+          : route.abort(),
+      );
+      if (actor) {
+        const [key, value] = actor.cookie.split("=");
+        await page.context().addCookies([{ name: key, value, url: base }]);
+      }
+      await page.goto(base + path);
+      await page.locator("main h1").first().waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      for (const width of [360, 390, 430, 768, 1024, 1440, 1920]) {
+        await page.setViewportSize({ width, height: width < 640 ? 850 : 960 });
+        await page.waitForTimeout(180);
+        const overflow = await page.evaluate(() =>
+          Array.from(
+            document.querySelectorAll(
+              "main,header,nav,section,button,a,input,select",
+            ),
+          )
+            .filter((el) => {
+              const box = el.getBoundingClientRect();
+              if (
+                !box.width ||
+                el.closest(".overflow-x-auto,.overflow-auto,[hidden]")
+              )
+                return false;
+              return box.right > innerWidth + 2 || box.left < -2;
+            })
+            .map(
+              (el) => el.tagName + "." + el.className.toString().slice(0, 30),
+            )
+            .slice(0, 4),
+        );
+        if (overflow.length) failures.push([name, width, overflow]);
+        if (process.env.CARE_SCREENSHOTS)
+          await page.screenshot({
+            path:
+              process.env.CARE_SCREENSHOTS + "/" + name + "-" + width + ".png",
+          });
+      }
+      if (actor) {
+        const toggle = page.getByRole("button", { name: "Toggle sidebar" });
+        await toggle.click();
+        assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+        await toggle.click();
+      }
+      if (process.env.CARE_AXE)
+        await page.addScriptTag({
+          path: require.resolve("axe-core/axe.min.js"),
+        });
+      for (const mode of actor ? ["light", "dark"] : ["light"]) {
+        if (mode === "dark") {
+          await page.getByRole("button", { name: "Use dark theme" }).click();
+          await page.getByRole("button", { name: "Use light theme" }).waitFor();
+          if (process.env.CARE_SCREENSHOTS)
+            await page.screenshot({
+              path: process.env.CARE_SCREENSHOTS + "/" + name + "-dark.png",
+            });
+        }
+        if (!process.env.CARE_AXE) continue;
+        const issues = await page.evaluate(async () =>
+          (
+            await window.axe.run(document, {
+              runOnly: {
+                type: "tag",
+                values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+              },
+            })
+          ).violations.map((v) => [v.id, v.nodes.length, v.nodes[0].target]),
+        );
+        if (issues.length) failures.push([name, mode, issues]);
+      }
+      await page.close();
+    }
+    assert.deepEqual(failures, []);
+    console.log(
+      "PASS — seven viewport sizes across public, patient, doctor and admin pages",
+    );
+  } finally {
+    await browser.close();
+  }
+}

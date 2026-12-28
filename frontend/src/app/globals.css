@@ -1,13 +1,13 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --color-med-blue: #1246c8;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
+  --color-med-blue: #155eef;
   --color-med-blue-hover: #0e38a4;
-  --color-med-navy: #0f2544;
+  --color-med-navy: #102a43;
   --color-med-tint: #eef3fd;
-  --color-med-canvas: #dce6fa;
+  --color-med-canvas: #f6f9fc;
 }
 
 :root {
@@ -18,8 +18,8 @@ html,
 body {
   min-height: 100%;
   overflow-x: clip;
-  background-color: #dce6fa;
-  color: #0f2544;
+  background-color: #f6f9fc;
+  color: #102a43;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
@@ -43,7 +43,7 @@ html.lenis body {
 
 /* Soft periwinkle clinical backdrop inspired by clean medical dashboard systems */
 .med-page-bg {
-  background-color: #dce6fa;
+  background-color: #f6f9fc;
   background-image:
     radial-gradient(circle at 12% 10%, rgba(255, 255, 255, 0.45), transparent 34%),
     radial-gradient(circle at 88% 85%, rgba(18, 70, 200, 0.1), transparent 40%),
@@ -73,9 +73,9 @@ html.lenis body {
 
 /* Circular royal blue icon badge ring matching the reference cards */
 .med-icon-ring {
-  border: 3.5px solid #1246c8;
+  border: 3.5px solid #155eef;
   background-color: #eef3ff;
-  color: #1246c8;
+  color: #155eef;
 }
 
 /* Subtle entrance */
@@ -104,8 +104,8 @@ html.lenis body {
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus {
-  -webkit-text-fill-color: #0f2544;
+  -webkit-text-fill-color: #102a43;
   -webkit-box-shadow: 0 0 0 1000px #f3f6fd inset;
   transition: background-color 9999s ease-in-out 0s;
-  caret-color: #1246c8;
+  caret-color: #155eef;
 }

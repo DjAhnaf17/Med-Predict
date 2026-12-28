@@ -50,6 +50,116 @@ export default async function check({ base, doc, patient, admin }) {
           await page.screenshot({
             path: process.env.CARE_SCREENSHOTS + "/diet.png",
           });
+        const ask = async (text) => {
+          const box = page.getByLabel("Message the assistant");
+          await box.fill(text);
+          await box.press("Enter");
+        };
+        await ask("Make a weekly meal plan");
+        await page.getByLabel("Age in years").fill("45");
+        const advance = () =>
+          page.getByRole("button", { name: "Continue", exact: true }).click();
+        await advance();
+        await page
+          .getByLabel("All health conditions")
+          .fill("Type 2 diabetes, hypertension");
+        const allergy = page.getByLabel("Food allergies or intolerances");
+        await allergy.fill("peanut allergy");
+        await page
+          .getByLabel("Medicines (optional)")
+          .fill("Metformin, amlodipine");
+        await page.locator('select[name="restrictions"]').selectOption("no");
+        await advance();
+        await page.getByLabel("Eating pattern").selectOption("Vegan");
+        await page.getByLabel("Cuisine").selectOption("South Indian");
+        await page
+          .locator('select[name="activity"]')
+          .selectOption("Lightly active");
+
+        await page.getByLabel(/checked my profile/).check();
+        await page.getByText("Create my food chart").click();
+        await page.getByText(/set safe portions/).waitFor();
+        assert.equal(await page.locator("tbody tr").count(), 0);
+        await allergy.fill("None");
+        await advance();
+        await page.getByLabel(/checked my profile/).check();
+        await page.getByText("Create my food chart").click();
+        await page.getByText("Day 7", { exact: true }).waitFor();
+        assert.equal(await page.locator("tbody tr").count(), 7);
+        await page.getByText(/avoid grapefruit/).waitFor();
+        assert.ok(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        );
+        await ask("What should I eat for lunch on day 3?");
+        await page
+          .getByRole("log")
+          .getByText(/Day 3 lunch · Example serving/)
+          .waitFor();
+        console.log(
+          "PASS — mobile weekly menu, allergy pause and chat portion lookup",
+        );
+        await ask("I have a peanut allergy");
+        await page.getByLabel("Age in years").waitFor();
+        assert.equal(await page.locator("tbody tr").count(), 0);
+        let writes = 0;
+        page.on("request", (req) => {
+          if (req.url().endsWith("/api/appointments") && req.method() !== "GET")
+            writes++;
+        });
+        await ask("Book a doctor for chest pain");
+        await page.getByText("Urgent warning").waitFor();
+        assert.equal(await page.getByText("Review request").count(), 0);
+        await page.getByText("Start a new example").click();
+        await ask("Plan my day");
+        assert.equal(
+          await page.getByText("Banana oats", { exact: true }).count(),
+          0,
+        );
+        await page.getByRole("checkbox", { name: /adult without/ }).check();
+        await page.getByText("Banana oats", { exact: true }).waitFor();
+        if (process.env.CARE_FASTAPI) {
+          await ask("I have a cough and headache");
+          await page
+            .getByRole("log")
+            .locator(".rounded-tl-sm")
+            .last()
+            .waitFor();
+          await page.getByText(/Edit symptoms \([1-9]/).waitFor();
+        }
+        await ask("I want to see a doctor");
+        const card = page.getByRole("region", { name: "Appointment request" });
+        await card.locator("select").first().selectOption(doc.id);
+        await card.locator('label:has(input[name="startsAt"])').first().click();
+        await card
+          .locator('select[name="reportId"]')
+          .selectOption({ index: 1 });
+        const consent = card.locator('input[name="consent"]');
+        await card.getByText("Review request").click();
+        assert.ok(await consent.evaluate((el) => !el.validity.valid));
+        await consent.check();
+        await card.getByText("Review request").click();
+        await ask("yes");
+        const confirm = card.getByRole("button", {
+          name: "Confirm request and share report",
+        });
+        await confirm.waitFor();
+        assert.equal(writes, 0);
+        assert.ok(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        );
+        await confirm.click();
+        await card.getByText(/Your visit is pending/).waitFor();
+        assert.equal(writes, 1);
+        assert.ok(
+          (await patient.api("appointments")).appointments.some(
+            (v) =>
+              v.status === "PENDING" && v.report?.topCondition === "Synthetic",
+          ),
+        );
       }
       if (name === "admin") {
         await page
@@ -65,6 +175,7 @@ export default async function check({ base, doc, patient, admin }) {
           .first()
           .click();
         await page
+          .locator("main")
           .getByRole("button", { name: /Messages/ })
           .first()
           .waitFor();
@@ -84,6 +195,7 @@ export default async function check({ base, doc, patient, admin }) {
             path: process.env.CARE_SCREENSHOTS + "/" + name + ".png",
           });
         await page
+          .locator("main")
           .getByRole("button", { name: /Messages/ })
           .first()
           .click();

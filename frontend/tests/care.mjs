@@ -32,6 +32,7 @@ async function actor(role) {
   const { id } = await db.user.create({
     data: {
       email,
+      emailVerifiedAt: new Date(),
       role,
       fullName: role + " Test",
       specialty: role === "DOCTOR" ? "General Medicine" : null,
@@ -100,6 +101,10 @@ async function test() {
   const [available] = await patient.api("slots?doctorId=" + doc.id);
   assert.equal(available.duration, 45);
   const booking = { doctorId: doc.id, startsAt };
+  const directory = await patient.api("appointments?directory=1");
+  assert.deepEqual(Object.keys(directory), ["doctors"]);
+  assert.ok(directory.doctors.some(d => d.id === doc.id));
+  await patient.api("appointments", {...booking,slotId:"replaced"},409);
   const report = await db.symptomCheck.create({
     data: {
       userId: patient.id,
@@ -161,6 +166,7 @@ async function test() {
   assert.equal(room.typing, true);
   assert.equal((await patient.api(path, read)).messages[0].read, true);
   assert.equal((await doc.api("notices")).threads[id], undefined);
+  if(process.env.CARE_RESPONSIVE) await (await import("./responsive.mjs")).default({base,patient,doc,admin});
   await (await import("./consult.mjs")).default({base,doc,patient,admin,outside,db,id});
   if (process.env.CARE_BROWSER)
     await (

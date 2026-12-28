@@ -89,11 +89,25 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Consume OTP (single-use)
-    await prisma.emailOtp.update({
-      where: { id: challenge.id },
-      data: { usedAt: new Date() },
+    // Only one concurrent verifier may claim an unexpired login code.
+    const now = new Date();
+    const claimed = await prisma.emailOtp.updateMany({
+      where: {
+        id: challenge.id,
+        purpose: "LOGIN",
+        codeHash: challenge.codeHash,
+        usedAt: null,
+        expiresAt: { gt: now },
+        attempts: { lt: OTP_MAX_ATTEMPTS },
+      },
+      data: { usedAt: now },
     });
+    if (claimed.count !== 1) {
+      return NextResponse.json(
+        { error: "This code is no longer valid. Please sign in again." },
+        { status: 400 }
+      );
+    }
 
     // Normal LOGIN OTP flow: verify user is activated, then issue session cookie
     const user = await prisma.user.findUnique({

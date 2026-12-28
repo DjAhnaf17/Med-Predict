@@ -710,10 +710,11 @@ function Workspace({
       ref={dialog}
       onClose={close}
       aria-label="Consultation"
-      className="m-auto bg-slate-50 rounded-xl w-[96vw] max-w-6xl max-h-[94dvh] text-slate-900 text-sm backdrop:bg-slate-950/50"
+      className="consult-room m-auto bg-slate-50 rounded-xl w-[96vw] max-w-6xl max-h-[94dvh] text-slate-900 text-sm backdrop:bg-slate-950/50"
     >
       <header className="sticky top-0 z-10 bg-white border-b border-slate-200 p-4 flex items-center justify-between">
         <div>
+          <p className="eyebrow">{live?"Video consultation":"Visit record"}</p>
           <h2 className="font-bold text-lg">
             {doctor ? visit.patient.fullName : visit.doctor.fullName}
           </h2>
@@ -756,6 +757,11 @@ function Workspace({
               </button>
             </div>
           )}
+          {doctor&&visit.report&&<details className="p-3 rounded-xl bg-blue-50 mb-4">
+            <summary className="font-semibold">Shared symptom report</summary>
+            <p className="mt-2">{visit.report.symptoms.join(", ")} · {visit.report.severity}</p>
+            <p>{visit.report.notes}</p>
+          </details>}
           {record ? (
             <>
               {doctor && (

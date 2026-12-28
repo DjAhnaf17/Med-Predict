@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, MapPin } from "lucide-react";
+import { BrandLogo } from "./BrandLogo";
+import { ArrowRight, ArrowDown, MapPin, Activity, ShieldCheck, Video, Stethoscope, Salad, ScanLine, CalendarDays, FolderHeart, Sparkles } from "lucide-react";
 import { DoctorAvatar } from "./DoctorsPanel";
 import { RoleShowcaseSection } from "./landing/RoleShowcaseSection";
 import { RxTamperDemoCard } from "./landing/RxTamperDemoCard";
@@ -153,29 +154,16 @@ export function LandingPageClient() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900">
+    <div className="landing min-h-screen text-slate-900">
       {/* Clean Top Navigation */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2.5 text-base font-bold tracking-tight text-[#0f2544]"
-          >
-            <Image
-              src="/med-predict-logo.jpg"
-              alt="Med-Predict"
-              width={32}
-              height={32}
-              className="h-8 w-8 rounded-lg object-cover"
-            />
-            <span>Med-Predict</span>
-          </Link>
-
+          <BrandLogo size="lg"/>
           <nav
             aria-label="Primary"
-            className="hidden items-center gap-7 text-sm text-slate-600 md:flex"
+            className="hidden items-center gap-7 text-sm font-medium text-slate-600 lg:flex"
           >
-            <a href="#platform" className="transition hover:text-[#0f2544]">
+            <a href="#features" className="transition hover:text-[#0f2544]">
               Features
             </a>
             <a href="#verify-rx" className="transition hover:text-[#0f2544]">
@@ -189,85 +177,60 @@ export function LandingPageClient() {
             </a>
           </nav>
 
-          <div className="flex items-center gap-2.5">
-            <Link
-              href="/login"
-              className="px-3 py-2 text-sm font-medium text-slate-700 transition hover:text-[#0f2544]"
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/register"
-              className="inline-flex h-9 items-center rounded-lg bg-[#1246c8] px-4 text-sm font-medium text-white transition hover:bg-[#0e38a4]"
-            >
-              Create account
-            </Link>
+          <div className="entry-links">
+            <Link href="/doctor/login">Doctor sign in</Link>
+            <Link className="action" href="/login">Patient sign in <ArrowRight size={16}/></Link>
           </div>
         </div>
       </header>
-
       <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        {/* Hero Section */}
-        <section className="grid grid-cols-1 items-center gap-12 py-14 lg:grid-cols-[1.08fr_0.92fr] lg:py-20">
-          <div className="space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-600">
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  apiStatus === "ready"
-                    ? "bg-emerald-500"
-                    : apiStatus === "checking"
-                      ? "bg-slate-400"
-                      : "bg-amber-500"
-                }`}
-              />
-              <span>
-                {apiStatus === "ready"
-                  ? "Prediction API ready"
-                  : apiStatus === "checking"
-                    ? "Connecting to prediction API…"
-                    : "Interactive demo preview"}
-              </span>
+        <section className="hero">
+          <div className="hero-copy">
+            <p className="eyebrow"><Activity size={19}/>Personal health assistant</p>
+            <h1>Your health.<br/><span>Understood<br/>better.</span></h1>
+            <p>Explore symptoms, understand your reports and plan meals. When you’re ready, request a visit with a doctor.</p>
+            <div className="flex flex-wrap gap-3">
+              <Link href="/register" className="action">Get started <ArrowRight size={18}/></Link>
+              <a href="#features" className="outline-action">Explore features <ArrowDown size={16}/></a>
             </div>
-
-            <h1 className="max-w-xl text-4xl leading-[1.12] font-semibold tracking-tight text-[#0f2544] sm:text-5xl">
-              Check symptoms clearly before your doctor visit.
-            </h1>
-
-            <p className="max-w-lg text-base leading-relaxed text-slate-600">
-              Review ranked possible conditions across 41 diseases, save or
-              email clean PDF reports, verify prescriptions with QR codes, and
-              find Chennai demo specialists on a map.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <Link
-                href="/register"
-                className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#1246c8] px-5 text-sm font-medium text-white transition hover:bg-[#0e38a4]"
-              >
-                <span>Create free account</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-              <Link
-                href="/doctor/login"
-                className="inline-flex h-11 items-center rounded-lg border border-slate-300 bg-white px-5 text-sm font-medium text-slate-800 transition hover:bg-slate-50"
-              >
-                Doctor sign in
-              </Link>
-            </div>
-
-            <p className="text-xs text-slate-500">
-              Email verification required · Password + one-time code sign-in ·
-              Academic demo only
-            </p>
+            <small><ShieldCheck size={16}/>Email verification · Research demo</small>
           </div>
-
+          <div className="heart-art" aria-hidden="true">
+            <div className="orbit"/>
+            <svg viewBox="0 0 620 120" fill="none"><path d="M0 67H60L69 59L79 74L93 17L105 97L118 55L130 67H479L488 58L502 74L518 17L531 99L544 54L557 67H620"/></svg>
+            <Image alt="" src="/images/heart.webp" width={1050} height={1050} priority sizes="(max-width:800px) 76vw, 510px"/>
+            <span><Activity size={22}/>Symptom check</span>
+            <span><Video size={22}/>Video visits</span>
+          </div>
+        </section>
+        <section id="features" className="home-features">
+          <p className="eyebrow">Care tools</p>
+          <h2>What would you like to do?</h2>
+          <div>
+            {([
+              [Stethoscope,"Explore symptoms","Describe what’s happening and review possible matches.","#preview"],
+              [Salad,"Plan your meals","Build a seven-day menu with portions and shopping ideas.","#nutrition"],
+              [ScanLine,"Read a lab report","Upload a report to explore terms and questions for your doctor.","#platform"],
+              [CalendarDays,"Request a visit","Choose a published time and decide which report to share.","#how-it-works"],
+              [Video,"Meet your doctor","Join a video consultation after your doctor accepts.","#how-it-works"],
+              [FolderHeart,"Review your records","Find saved checks, prescriptions and health insights.","#privacy"]
+            ] as const).map(([Icon,title,description,href])=><a key={title} href={href}><Icon size={25}/><h3>{title}</h3><p>{description}</p><ArrowRight size={16}/></a>)}
+          </div>
+        </section>
+        <section id="preview" className="home-duo">
+          <div>
+            <p className="eyebrow"><Sparkles size={17}/>Interactive preview</p>
+            <h2>Start with how you feel.</h2>
+            <p>Pick a few example symptoms to try the interface. This demonstration uses preset examples. It does not assess your health.</p>
+            <small role="status">{apiStatus==="ready"?"Analysis service available":apiStatus==="checking"?"Checking service availability…":"Offline preview"}</small>
+          </div>
           {/* Interactive Symptom Preview Card */}
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
               <h2 className="text-sm font-semibold text-[#0f2544]">
                 Try a symptom preview
               </h2>
-              <span className="text-[11px] text-slate-500">Sample logic</span>
+              <span className="text-xs text-slate-500">Example only</span>
             </div>
 
             <div className="mt-4 flex flex-wrap gap-2">
@@ -296,15 +259,6 @@ export function LandingPageClient() {
                 <p className="text-base font-semibold text-[#0f2544]">
                   {preview.condition}
                 </p>
-                <span className="font-mono text-sm font-semibold text-[#1246c8]">
-                  {preview.pct}%
-                </span>
-              </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
-                <div
-                  className="h-full rounded-full bg-[#1246c8] transition-all duration-300"
-                  style={{ width: `${preview.pct}%` }}
-                />
               </div>
               <p className="text-xs leading-relaxed text-slate-600">
                 {preview.note}
@@ -334,21 +288,11 @@ export function LandingPageClient() {
           </div>
         </section>
 
-        {/* Quiet Facts Row */}
-        <section className="grid grid-cols-2 gap-6 border-t border-slate-200 py-10 lg:grid-cols-4">
-          {[
-            { value: "41", label: "Conditions covered" },
-            { value: "131", label: "Symptom terms" },
-            { value: "11", label: "Chennai demo specialists" },
-            { value: "SHA-256", label: "Signed Rx verification" },
-          ].map((item) => (
-            <div key={item.label}>
-              <p className="font-mono text-2xl font-semibold text-[#0f2544]">
-                {item.value}
-              </p>
-              <p className="mt-1 text-xs text-slate-600">{item.label}</p>
-            </div>
-          ))}
+        <section className="home-duo nutrition" id="nutrition">
+          <Image src="/images/meal-3.webp" width={416} height={416} alt="Illustrative plate of rice, vegetables and dal"/>
+          <div><p className="eyebrow">Personal diet</p><h2>A week of meals, one day at a time.</h2>
+          <p>Choose your cuisine and eating pattern. Review example portions, swap dishes and print your plan. Some diets require professional review.</p>
+          <Link href="/login" className="action">Sign in to plan meals <ArrowRight size={16}/></Link></div>
         </section>
 
         {/* Interactive Role Showcase */}
@@ -454,6 +398,19 @@ export function LandingPageClient() {
           </div>
         </section>
 
+        <section className="home-duo" id="privacy">
+          <div><p className="eyebrow"><ShieldCheck size={18}/>Privacy and security</p>
+          <h2>Choose what you share.</h2>
+          <p>Sign in with a password and an email code. You can request a visit without attaching a report. Check the doctor’s name and the contents before sharing.</p></div>
+          <div className="faq"><h2>Common questions</h2>
+            {[
+              ["Can the assistant diagnose a condition?","No. Model matches and explanations are for education. A licensed clinician can assess your symptoms."],
+              ["When is an appointment confirmed?","After a verified doctor accepts your request. Example profiles in the demo directory do not receive requests."],
+              ["How can I find my prescriptions?","Open Prescriptions in your dashboard and choose a consultation. Use the QR code on an issued PDF to verify it."],
+              ["Can I use this for an emergency?","No. Contact local emergency services immediately. Do not wait for a chat reply or appointment."]
+            ].map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}
+          </div>
+        </section>
         {/* Bottom CTA */}
         <section className="border-t border-slate-200 py-14 lg:py-16">
           <div className="flex flex-col items-start justify-between gap-6 rounded-2xl border border-slate-200 bg-white p-8 sm:flex-row sm:items-center">
@@ -487,7 +444,7 @@ export function LandingPageClient() {
       <footer className="border-t border-slate-200 bg-white py-8">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <p>
-            Med-Predict · For informational use only; always consult a licensed
+            Med-Predict · For informational use only. Consult a licensed
             doctor for medical advice.
           </p>
           <div className="flex items-center gap-4">

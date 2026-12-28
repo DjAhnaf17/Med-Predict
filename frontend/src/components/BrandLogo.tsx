@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { HeartPulse } from "lucide-react";
 import Link from "next/link";
 
 interface BrandLogoProps {
@@ -16,14 +16,10 @@ export function BrandLogo({ href = "/", size = "md" }: BrandLogoProps) {
     size === "sm" ? "text-base" : size === "lg" ? "text-xl" : "text-lg";
 
   const content = (
-    <span className="inline-flex items-center gap-2.5 select-none">
-      <Image
-        src="/med-predict-logo.jpg"
-        alt="Med-Predict"
-        width={px}
-        height={px}
-        className={`${radius} shrink-0 object-cover`}
-      />
+    <span className="brand-word inline-flex items-center gap-2.5 select-none">
+      <span className={radius+" brand-mark"} style={{width:px,height:px}}>
+        <HeartPulse size={px*.72} strokeWidth={2.2} aria-hidden="true"/>
+      </span>
       <span className={`${wordSize} font-bold tracking-tight text-[#0f2544]`}>
         Med-Predict
       </span>

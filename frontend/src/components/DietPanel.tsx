@@ -1,7 +1,6 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import {
-  ArrowRight,
   ArrowRightLeft,
   Clock3,
   Leaf,
@@ -54,14 +53,10 @@ function Sources() {
     </footer>
   );
 }
-export default function DietPanel({
-  profile,
-}: {
-  profile: DashboardUser["patientProfile"];
-}) {
+export function useDietSession(profile: DashboardUser["patientProfile"]) {
   const [prefs, setPrefs] = useState<Preferences>(initial);
   const [ready, confirm] = useState(false);
-  const [text, edit] = useState("");
+  const [queued, queue] = useState("");
   const [result, set] = useState<ReturnType<typeof planMeals>>();
   const [prompt, asked] = useState("");
   const [show, options] = useState(false);
@@ -73,22 +68,70 @@ export default function DietPanel({
     mark([]);
   }
   function ask(question: string) {
-    if (!question.trim() || !ready) return;
+    if (!question.trim() || requiresReview(profile)) return;
+    if (!ready) {
+      queue(question);
+      return;
+    }
     asked(question);
     set(planMeals(question, prefs, result?.plan, result?.last));
-    edit("");
+    queue("");
     mark([]);
   }
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    ask(text);
+  function approve(value: boolean) {
+    confirm(value);
+    set(value && queued ? planMeals(queued, prefs) : undefined);
+    asked(value ? queued : "");
+    queue("");
+    mark([]);
   }
-  if (requiresReview(profile))
+  function reset() {
+    update(initial);
+    approve(false);
+    options(false);
+  }
+  return {
+    prefs,
+    ready,
+    result,
+    prompt,
+    show,
+    options,
+    checked,
+    mark,
+    update,
+    ask,
+    approve,
+    reset,
+    blocked: requiresReview(profile),
+  };
+}
+export default function DietPanel({
+  session,
+}: {
+  session: ReturnType<typeof useDietSession>;
+}) {
+  const {
+    prefs,
+    ready,
+    result,
+    prompt,
+    show,
+    options,
+    checked,
+    mark,
+    update,
+    ask,
+    approve,
+    reset,
+    blocked,
+  } = session;
+  if (blocked)
     return (
       <section className={card + " space-y-4"}>
         <h2 className="font-semibold text-lg">Diet assistant</h2>
         <p>
-          Meal suggestions are paused because your profile indicates a medical
+          Quick meal ideas are paused because your profile indicates a medical
           condition, an allergy, an age under 18 or details that need review.
           Please ask a registered dietitian or your clinician for an individual
           plan.
@@ -161,11 +204,7 @@ export default function DietPanel({
       </p>
       <button
         className="font-medium text-blue-700 min-h-11 text-sm"
-        onClick={() => {
-          update(initial);
-          confirm(false);
-          edit("");
-        }}
+        onClick={reset}
       >
         Reset session
       </button>
@@ -188,8 +227,7 @@ export default function DietPanel({
           </div>
           <p className="text-sm text-slate-600">
             Choose a meal, swap a dish or build a shopping list. I match short
-            English requests locally. This session ends when you leave the
-            planner.
+            English requests locally. This session ends when you leave AI Chat.
           </p>
           <button
             className={chip + " lg:hidden"}
@@ -206,9 +244,7 @@ export default function DietPanel({
               type="checkbox"
               checked={ready}
               onChange={(e) => {
-                confirm(e.target.checked);
-                set(undefined);
-                asked("");
+                approve(e.target.checked);
               }}
             />
             I’m an adult without food allergies or a medical diet requirement.
@@ -294,28 +330,6 @@ export default function DietPanel({
               )
             )}
           </div>
-        )}
-        {ready && (
-          <form
-            onSubmit={submit}
-            className="sticky bottom-2 p-2 bg-white shadow-md rounded-2xl flex gap-2 border border-slate-200"
-          >
-            <input
-              aria-label="Ask about meals"
-              placeholder="Try “Swap lunch”"
-              maxLength={250}
-              className="min-w-0 flex-1 px-2 text-sm"
-              value={text}
-              onChange={(e) => edit(e.target.value)}
-            />
-            <button
-              disabled={!text.trim()}
-              aria-label="Send food request"
-              className="rounded-xl size-11 grid place-items-center bg-[#1246c8] disabled:opacity-50 text-white"
-            >
-              <ArrowRight size={18} />
-            </button>
-          </form>
         )}
         <Sources />
       </div>

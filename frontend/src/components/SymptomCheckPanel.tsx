@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import {urgent} from "@/lib/assistant";
+import {BodyRegions,regions} from "./BodyRegions";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -61,6 +63,7 @@ interface GuidelineChunk {
 }
 
 interface SymptomCheckPanelProps {
+  book?:()=>void;
   onCheckCreated: (check: SavedSymptomCheck) => void;
 }
 
@@ -71,12 +74,15 @@ const SEVERITY_OPTIONS = [
   { value: "urgent", label: "Urgent" },
 ] as const;
 
-export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
+export function SymptomCheckPanel({ onCheckCreated,book }: SymptomCheckPanelProps) {
   const [availableSymptoms, setAvailableSymptoms] = useState<string[]>([]);
   const [loadingVocab, setLoadingVocab] = useState(true);
   const [wakingServer, setWakingServer] = useState(false);
   const [vocabError, setVocabError] = useState<string | null>(null);
 
+  const [area,selectArea]=useState(-1);
+  const [duration,setDuration]=useState("");
+  const [review,setReview]=useState(false);
   const [symptomSearch, setSymptomSearch] = useState("");
   const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>([]);
   const [severity, setSeverity] = useState<
@@ -163,10 +169,11 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
     const list = q
       ? availableSymptoms.filter((s) => s.toLowerCase().includes(q))
       : availableSymptoms;
-    return list.slice(0, 60);
-  }, [availableSymptoms, symptomSearch]);
+    return area<0 ? list : list.filter(s=>regions[area].filter.test(s.toLowerCase()));
+  }, [availableSymptoms, symptomSearch, area]);
 
   function toggleSymptom(symptom: string) {
+    setReview(false);
     setSelectedSymptoms((prev) =>
       prev.includes(symptom)
         ? prev.filter((item) => item !== symptom)
@@ -184,6 +191,8 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
       return;
     }
 
+    if(!review){setReview(true);return}
+    if(isSubmitting)return;
     setIsSubmitting(true);
     try {
       const res = await fetch("/api/checks", {
@@ -192,7 +201,7 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
         body: JSON.stringify({
           symptoms: selectedSymptoms,
           severity,
-          notes,
+          notes:[duration&&"Duration — "+duration,notes].filter(Boolean).join("\n"),
           top_k: 5,
         }),
       });
@@ -221,6 +230,7 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
         syntheticModel: Boolean(data.syntheticModel),
       });
       onCheckCreated(savedCheck);
+      setReview(false);
     } catch {
       setSubmitError("Unable to reach server. Please try again.");
     } finally {
@@ -296,11 +306,13 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.12fr_0.88fr]">
       {/* Form */}
       <form
-        onSubmit={handleSubmit}
+        onSubmit={handleSubmit} onChange={()=>setReview(false)} aria-busy={isSubmitting}
         className="med-card-soft flex flex-col gap-5 rounded-2xl p-5 sm:p-6"
       >
+        <fieldset disabled={isSubmitting} className="flex min-w-0 flex-col gap-5">
         <div>
-          <h2 className="text-base font-bold text-[#0f2544]">
+          <p className="eyebrow mb-2">{review?"Step 3 · Review":selectedSymptoms.length?"Step 2 · Add details":"Step 1 · Choose symptoms"}</p>
+          <h2 className="text-xl font-bold text-[#0f2544]">
             Select your symptoms
           </h2>
           <p className="mt-1 text-xs text-[#5a6b84]">
@@ -309,13 +321,14 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
           </p>
         </div>
 
+        <BodyRegions selected={area} choose={i=>{selectArea(area===i?-1:i);setSymptomSearch("")}}/>
         <div className="relative">
           <Search
             className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#7386a3]"
             aria-hidden="true"
           />
           <input
-            type="search"
+            type="search" aria-label="Search symptoms"
             value={symptomSearch}
             onChange={(e) => setSymptomSearch(e.target.value)}
             placeholder="Search symptoms (e.g. fever, cough, headache)"
@@ -382,7 +395,7 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
                   <button
                     key={symptom}
                     type="button"
-                    onClick={() => toggleSymptom(symptom)}
+                    aria-pressed={isSelected} onClick={() => toggleSymptom(symptom)}
                     className={`rounded-lg px-2.5 py-1.5 text-xs font-medium capitalize transition ${
                       isSelected
                         ? "bg-[#1246c8] text-white"
@@ -404,7 +417,7 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
               <button
                 key={opt.value}
                 type="button"
-                onClick={() => setSeverity(opt.value)}
+                aria-pressed={severity===opt.value} onClick={() => {setReview(false);setSeverity(opt.value)}}
                 className={`h-9 rounded-lg border text-xs font-semibold transition ${
                   severity === opt.value
                     ? "border-[#1246c8] bg-[#1246c8] text-white"
@@ -417,6 +430,13 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
           </div>
         </div>
 
+        {(severity==="urgent"||urgent([...selectedSymptoms,notes].join(" ")))&&<p role="alert" className="rounded-xl bg-red-50 text-red-800 p-4 font-bold">Possible emergency. Call local emergency services now. Do not wait for a result.</p>}
+        <label className="text-sm font-semibold">How long have you had these symptoms?
+          <select value={duration} onChange={e=>setDuration(e.target.value)} className="block w-full mt-2 p-3 border border-slate-300">
+            <option value="">Choose duration (optional)</option>
+            {["Under 24 hours","1–3 days","4–7 days","Over a week","Over a month"].map(d=><option key={d}>{d}</option>)}
+          </select>
+        </label>
         <div className="space-y-1.5">
           <label
             htmlFor="symptom-notes"
@@ -425,15 +445,19 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
             Notes (optional)
           </label>
           <textarea
-            id="symptom-notes"
+            id="symptom-notes" maxLength={950}
             rows={3}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="How long have you had these symptoms?"
+            placeholder="Anything else you’d like to record?"
             className="w-full rounded-xl border border-[#dce5f7] bg-white p-3 text-sm text-[#0f2544] placeholder-[#8b9bb4] focus:border-[#1246c8] focus:outline-none focus:ring-4 focus:ring-[#1246c8]/10"
           />
         </div>
 
+        {review&&<div className="p-4 rounded-xl bg-blue-50 text-sm space-y-2" role="status">
+          <strong>Confirm what will be saved</strong><p>{selectedSymptoms.join(", ")} · {severity} {duration}</p><p>{notes}</p>
+          <button type="button" className="text-blue-700 underline" onClick={()=>setReview(false)}>Edit selection</button>
+        </div>}
         {submitError && (
           <div
             role="alert"
@@ -457,15 +481,16 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
           ) : (
             <>
               <Stethoscope className="h-4 w-4" />
-              <span>Run Check</span>
+              <span>{review?"Confirm, run check and save":"Review symptoms"}</span>
             </>
           )}
         </button>
+        </fieldset>
       </form>
 
       {/* Results Column */}
       <div className="med-card-tint flex flex-col gap-4 rounded-2xl p-5 sm:p-6">
-        <h2 className="text-base font-bold text-[#1246c8]">Results</h2>
+        <h2 aria-live="polite" className="text-base font-bold text-[#1246c8]">{latestResult?"Saved results":"Results"}</h2>
 
         {!latestResult ? (
           <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#c9d9f7] bg-white/60 px-6 py-12 text-center">
@@ -476,7 +501,7 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
               Ready for a check
             </p>
             <p className="mt-1 max-w-xs text-xs text-[#5a6b84]">
-              Choose your symptoms on the left and click Run Check to see ranked
+              Review your symptoms and confirm to see ranked
               matches and recommended Chennai specialists.
             </p>
           </div>
@@ -545,6 +570,8 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
           </div>
         ) : (
           <div className="space-y-4">
+            <p className="text-sm">Scores rank model matches and cannot confirm a diagnosis.</p>
+            {book&&<button className="action" onClick={book}>Find an appointment</button>}
             <div className="flex items-center justify-between gap-2 rounded-lg bg-[#e2f5ea] px-3 py-2 text-xs font-medium text-[#167e46]">
               <span className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />

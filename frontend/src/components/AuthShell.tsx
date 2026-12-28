@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandLogo } from "./BrandLogo";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -25,7 +26,7 @@ const AUTH_MEDIA: Record<
     src: "/images/auth-patient-register.jpg",
     alt: "Doctor listening attentively to a smiling patient inside a sunlit clinic",
     label: "Get started",
-    caption: "Start tracking symptoms and visit notes in under a minute.",
+    caption: "Keep your symptom history and visit notes together.",
     position: "object-center",
   },
   doctor: {
@@ -45,19 +46,7 @@ export function AuthShell({ mode, title, subtitle, children }: AuthShellProps) {
       {/* Simple top bar */}
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2.5 text-base font-bold tracking-tight text-[#0f2544]"
-          >
-            <Image
-              src="/med-predict-logo.jpg"
-              alt="Med-Predict"
-              width={32}
-              height={32}
-              className="h-8 w-8 rounded-lg object-cover"
-            />
-            <span>Med-Predict</span>
-          </Link>
+          <BrandLogo />
           <div className="flex items-center gap-4 text-xs font-medium text-slate-600">
             {mode !== "doctor" ? (
               <Link

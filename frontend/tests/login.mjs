@@ -21,7 +21,11 @@ const smtp = new SMTPServer({
     let body = "";
     stream.on("data", (chunk) => (body += chunk));
     stream.on("end", () => {
-      mailbox.push(body.match(/^Subject: (\d{6}) /im)?.[1]);
+      const decoded = body.replace(/=\r?\n/g, "").replace(/=3D/gi, "=");
+      mailbox.push(
+        decoded.match(/\/activate\?id=[\w-]+&token=[\w-]+/)?.[0] ??
+          decoded.match(/sign-in code: (\d{6})/i)?.[1],
+      );
       cb();
     });
   },
@@ -52,6 +56,11 @@ try {
       (await context.request.get(base + "/api/auth/me")).status(),
       401,
     );
+    const activation = mailbox.shift();
+    assert.ok(activation?.startsWith("/activate?"));
+    await page.goto(base + activation);
+    await page.getByRole("button", { name: "Activate my account" }).click();
+    await page.getByText(/Your account is active/).waitFor();
     if (doctor)
       await db.user.update({ where: { email }, data: { role: "DOCTOR" } });
     async function login(tab) {
@@ -79,6 +88,8 @@ try {
       );
     }
     await page.goto(base + (doctor ? "/doctor/login" : "/"));
+    if (!doctor)
+      await page.getByRole("link", { name: "Patient sign in" }).click();
     await login(page);
     const session = (await context.cookies()).find(
       (c) => c.name === "med_predict_session",
@@ -92,6 +103,8 @@ try {
       "/login?next=/dashboard",
     ]) {
       await extra.goto(base + link);
+      if (link === "/")
+        await extra.getByRole("link", { name: "Patient sign in" }).click();
       await extra.locator("#login-password").waitFor();
       assert.equal(
         (await context.request.get(base + "/api/auth/me")).status(),

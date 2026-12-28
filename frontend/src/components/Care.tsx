@@ -340,6 +340,7 @@ export function SlotPicker({
 }: {
   clinician: { illustrated?:boolean; id: string; fullName: string; specialty: string | null };
 }) {
+  const [pickedDay,chooseDay]=useState("");
   const doctorId = clinician.id;
   const initials = clinician.fullName
     .replace(/^Dr\.?\s+/i, "")
@@ -384,8 +385,11 @@ export function SlotPicker({
       {data?.length === 0 && (
         <p>No open times. Choose another doctor or check back later.</p>
       )}
+      {days.size>1&&<div className="date-strip" role="group" aria-label="Available dates">
+        {Array.from(days.keys(),day=><button key={day} type="button" aria-pressed={day===(days.has(pickedDay)?pickedDay:days.keys().next().value)} onClick={()=>chooseDay(day)}>{day}</button>)}
+      </div>}
       <div className="max-h-72 overflow-auto space-y-4">
-        {Array.from(days, ([day, slots]) => (
+        {Array.from(days, ([day, slots]) => day===(days.has(pickedDay)?pickedDay:days.keys().next().value)&&(
           <fieldset className="p-1" key={day}>
             <legend className="text-sm font-semibold">{day}</legend>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
@@ -395,6 +399,8 @@ export function SlotPicker({
                     className="sr-only peer"
                     type="radio"
                     name="startsAt"
+                    data-slot={s.id}
+                    data-minutes={s.duration}
                     value={s.startsAt}
                     required
                   />

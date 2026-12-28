@@ -1,4 +1,7 @@
 "use client";
+import {BrandLogo} from "./BrandLogo";
+import {MobileDrawer,ThemeButton} from "./PortalControls";
+import {PanelLeft} from "lucide-react";
 import {CredentialQueue} from "./Care";
 
 import { useMemo, useState, type FormEvent } from "react";
@@ -19,7 +22,6 @@ import {
   Printer,
   Save,
   Search,
-  ShieldCheck,
   Sparkles,
   Stethoscope,
   Trash2,
@@ -149,6 +151,7 @@ export function AdminClient({
   const [bookings, setBookings] = useState<AdminBooking[]>(initialBookings);
   const [auditLogs] = useState<AdminAuditItem[]>(initialAuditLogs);
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+  const [compact,collapse]=useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [toast, setToast] = useState<{ type: "ok" | "err"; text: string } | null>(
@@ -436,24 +439,11 @@ export function AdminClient({
     }
   }
 
+  const titles:Record<AdminTab,string>={overview:"Clinical overview",patients:"Patient records",doctors:"Doctor management",reports:"Report library",appointments:"Appointments",audit:"Audit log",copilot:"AI Copilot"};
   const sidebarContent = (
-    <div className="flex h-full flex-col">
-      <div className="flex flex-col items-center px-4 pt-8 pb-6 text-center">
-        <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-[#2b63e8] to-[#1246c8] text-white shadow-lg shadow-[#1246c8]/25 ring-4 ring-white">
-          <ShieldCheck className="h-9 w-9" aria-hidden="true" />
-        </div>
-        <h2 className="mt-4 max-w-[180px] truncate text-[15px] font-bold text-[#1246c8]">
-          {adminName}
-        </h2>
-        <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#1e9e5a]">
-          Administrator
-        </p>
-        <p className="mt-0.5 max-w-[185px] truncate text-[10.5px] text-[#6c7d96]">
-          {adminEmail}
-        </p>
-        <div className="mt-3 h-px w-full bg-[#e3eaf7]" />
-      </div>
-
+    <div className="portal-nav flex h-full flex-col">
+      <BrandLogo href="" />
+      <p className="rail-label mb-3 px-6 text-xs font-semibold uppercase tracking-widest text-slate-500">Administration</p>
       <nav aria-label="Admin navigation" className="flex-1 space-y-1 px-3">
         {[
           { key: "overview" as const, label: "Overview", icon: LayoutGrid },
@@ -472,9 +462,12 @@ export function AdminClient({
           return (
             <button
               key={key}
+              aria-current={active?"page":undefined}
+              title={label} aria-label={label}
               type="button"
               onClick={() => {
                 setActiveTab(key);
+                window.scrollTo(0,0);
                 setMobileMenuOpen(false);
               }}
               className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition ${
@@ -507,46 +500,29 @@ export function AdminClient({
   );
 
   return (
-    <div className="med-page-bg relative min-h-screen w-full overflow-x-hidden p-3 sm:p-5 lg:p-8">
+    <div className={"portal admin-portal "+(compact?"compact":"")}>
       <div className="med-shell animate-fade-up relative z-10 mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-[1360px] overflow-hidden rounded-[24px] sm:rounded-[28px]">
         <aside className="hidden w-[228px] shrink-0 border-r border-[#edf1f9] bg-[#f6f8fc] lg:flex lg:flex-col">
           {sidebarContent}
         </aside>
 
-        {mobileMenuOpen && (
-          <div className="fixed inset-0 z-50 flex lg:hidden">
-            <button
-              type="button"
-              aria-label="Close navigation menu"
-              onClick={() => setMobileMenuOpen(false)}
-              className="fixed inset-0 bg-[#0f2544]/35"
-            />
-            <aside className="relative z-10 flex h-full w-64 flex-col bg-[#f6f8fc] shadow-2xl">
-              <button
-                type="button"
-                aria-label="Close menu"
-                onClick={() => setMobileMenuOpen(false)}
-                className="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-lg text-[#5a6b84]"
-              >
-                <X className="h-5 w-5" />
-              </button>
-              {sidebarContent}
-            </aside>
-          </div>
-        )}
+        {mobileMenuOpen && <MobileDrawer close={()=>setMobileMenuOpen(false)}>{sidebarContent}</MobileDrawer>}
 
         <main className="flex min-w-0 flex-1 flex-col gap-5 bg-white p-4 sm:p-6">
           <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#f5f7fc] px-4 py-3 sm:px-6">
+            <div className="flex min-w-0 items-center gap-2">
+              <button aria-expanded={!compact} className="icon-action hidden lg:grid" aria-label="Toggle sidebar" onClick={()=>collapse(!compact)}><PanelLeft size={19}/></button>
             <div>
               <h1 className="text-xl font-bold tracking-tight text-[#0f2544]">
-                Admin Panel
+                {titles[activeTab]}
               </h1>
               <p className="text-[11px] text-[#5a6b84]">
-                Manage patients, reports, appointments, CSV exports, and audit
-                logs.
+                {adminName} <span className="hidden sm:inline">· {adminEmail}</span>
               </p>
             </div>
+            </div>
             <div className="flex flex-wrap items-center gap-2">
+              <ThemeButton/>
               <a
                 href="/api/admin/export?type=patients"
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#dce5f7] bg-white px-3 text-[11px] font-semibold text-[#1246c8] hover:bg-[#eff4ff]"
@@ -561,16 +537,16 @@ export function AdminClient({
                 <Download className="h-3.5 w-3.5" />
                 <span>Reports CSV</span>
               </a>
-              <div className="relative w-40 sm:w-52">
+              {["overview","patients","reports","appointments"].includes(activeTab)&&<div className="relative w-40 sm:w-52">
                 <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#7386a3]" />
                 <input
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search…"
+                  aria-label="Search admin records" placeholder="Search records"
                   className="h-9 w-full rounded-lg bg-[#e8edf7] pr-3 pl-9 text-xs text-[#0f2544] placeholder-[#7386a3] focus:border-[#1246c8]/40 focus:bg-white focus:outline-none"
                 />
-              </div>
+              </div>}
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
@@ -609,7 +585,13 @@ export function AdminClient({
             </div>
           )}
 
-          <CredentialQueue/>
+          {activeTab==="overview" && <>
+          <section className="admin-title">
+            <div><span className="eyebrow">Administration</span>
+            <h2>Care operations</h2>
+            <p>Review flagged reports and manage clinician access.</p></div>
+            <button className="action" onClick={()=>setActiveTab("copilot")}><Sparkles size={17}/>Ask about trends</button>
+          </section>
           {/* KPI Strip */}
           <MotionReveal
             staggerSelector=".admin-kpi"
@@ -618,10 +600,10 @@ export function AdminClient({
             className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
           >
             {[
-              { label: "Total Patients", value: patients.length, icon: Users },
-              { label: "Total Reports", value: reports.length, icon: FileText },
+              { label: "Patients", value: patients.length, icon: Users },
+              { label: "Reports", value: reports.length, icon: FileText },
               {
-                label: "Emergency Flags",
+                label: "Urgent flags",
                 value: emergencyCount,
                 icon: AlertTriangle,
               },
@@ -650,11 +632,13 @@ export function AdminClient({
             ))}
           </MotionReveal>
 
+          <CredentialQueue/>
+          </>}
           {/* Analytics Bar Chart */}
           {activeTab === "overview" && topConditionsChart.length > 0 && (
             <section className="med-card-soft rounded-2xl p-5">
               <h2 className="text-sm font-bold text-[#1246c8]">
-                Most Common Conditions
+                Most frequent model matches
               </h2>
               <div className="mt-4 space-y-3">
                 {topConditionsChart.map((row) => (
@@ -667,7 +651,7 @@ export function AdminClient({
                     </span>
                     <div className="h-2.5 overflow-hidden rounded-full bg-[#e3eaf8]">
                       <div
-                        className="h-full rounded-full bg-[#1246c8]"
+                        className="chart-bar h-full rounded-full bg-[#1246c8]"
                         style={{ width: `${row.pct}%` }}
                       />
                     </div>
@@ -700,7 +684,7 @@ export function AdminClient({
                     <button
                       key={key}
                       type="button"
-                      onClick={() => setPatientFilter(key)}
+                      aria-pressed={patientFilter===key} onClick={() => setPatientFilter(key)}
                       className={`rounded-full px-2.5 py-1 text-[10.5px] font-semibold transition ${
                         patientFilter === key
                           ? "bg-[#1246c8] text-white"
@@ -712,7 +696,7 @@ export function AdminClient({
                   ))}
                 </div>
               </div>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" role="region" aria-label="Scrollable records" tabIndex={0}>
                 <table className="w-full min-w-[640px] text-left text-xs">
                   <thead>
                     <tr className="border-b border-[#e3eaf7] text-[11px] font-semibold text-[#4a5d79]">
@@ -808,7 +792,7 @@ export function AdminClient({
               <h2 className="mb-3 text-sm font-bold text-[#1246c8]">
                 Symptom Check Reports ({filteredReports.length})
               </h2>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" role="region" aria-label="Scrollable records" tabIndex={0}>
                 <table className="w-full min-w-[700px] text-left text-xs">
                   <thead>
                     <tr className="border-b border-[#e3eaf7] text-[11px] font-semibold text-[#4a5d79]">
@@ -915,7 +899,7 @@ export function AdminClient({
                   No appointments booked yet.
                 </p>
               ) : (
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto" role="region" aria-label="Scrollable records" tabIndex={0}>
                   <table className="w-full min-w-[680px] text-left text-xs">
                     <thead>
                       <tr className="border-b border-[#e3eaf7] text-[11px] font-semibold text-[#4a5d79]">
@@ -1058,6 +1042,11 @@ export function AdminClient({
             </section>
           )}
         </main>
+        <nav className="bottom-bar" aria-label="Admin shortcuts">
+          {([["overview",LayoutGrid],["patients",Users],["doctors",Stethoscope],["reports",FileText]] as const).map(([key,Icon])=>
+          <button key={key} className="capitalize" aria-current={activeTab===key?"page":undefined} onClick={()=>{setActiveTab(key);window.scrollTo(0,0)}}><Icon size={19}/>{key}</button>)}
+          <button onClick={()=>setMobileMenuOpen(true)}><Menu size={19}/>More</button>
+        </nav>
       </div>
 
       {/* 360° Patient Drawer */}

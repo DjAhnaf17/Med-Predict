@@ -58,10 +58,18 @@ export default async function check({
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ code: prescription.code }),
   });
-  assert.deepEqual(Object.keys(await check.json()).sort(), [
-    "approvedAt",
-    "reference",
+  const publicRecord = await check.json();
+  assert.deepEqual(Object.keys(publicRecord).sort(), [
+    "algorithm", "approvedAt", "contentHash", "doctor", "expectedHashMatch",
+    "expiresAt", "issuedAt", "medicationCount", "patientMasked", "reason",
+    "reference", "revokedAt", "serial", "signatureMatch", "status",
   ]);
+  assert.equal(publicRecord.status, "VERIFIED");
+  assert.equal(publicRecord.medicationCount, 1);
+  assert.ok(publicRecord.patientMasked);
+  for (const privateText of ["PATIENT Test", rx.diagnosis, rx.instructions, rx.medications[0].name, note.text]) {
+    assert.ok(!JSON.stringify(publicRecord).includes(privateText));
+  }
   for (const endpoint of [path, video + "&connected=1", "notices"]) {
     const timing = [];
     for (let i = 0; i < 41; i++) {
@@ -153,7 +161,7 @@ export default async function check({
       });
     const [download] = await Promise.all([
       pages[0].waitForEvent("download"),
-      pages[0].getByText("Download PDF with QR").click(),
+      pages[0].getByText("PDF with QR").click(),
     ]);
     const bytes = await (await download.createReadStream()).toArray();
     const pdf = await PDFDocument.load(Buffer.concat(bytes));
@@ -178,7 +186,7 @@ export default async function check({
     );
     const lookup = await browser.newPage();
     await lookup.goto(qr.data);
-    await lookup.getByText(/Approval recorded/).waitFor();
+    await lookup.getByText(/Signature Verified/).waitFor();
     await lookup.close();
     console.log("PASS — PDF QR scan and anonymous verification");
     pages[1].once("dialog", (dialog) => dialog.accept());
