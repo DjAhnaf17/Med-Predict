@@ -92,18 +92,24 @@ const FEATURED_DOCTORS = DEMO_DOCTORS.filter((d) =>
 const STEPS = [
   {
     step: "1",
-    title: "Select symptoms",
-    desc: "Choose what you are experiencing from 131 symptom terms or describe them in chat.",
+    title: "Select symptoms or consult online",
+    desc: "Choose what you are experiencing from 131 symptom terms, chat naturally, or prepare for a video visit from home.",
+    image: "/images/landing-telehealth.jpg",
+    alt: "Patient on a calm telehealth video consultation with a doctor at home",
   },
   {
     step: "2",
-    title: "Review likely matches",
-    desc: "Read ranked estimates, red-flag warnings, and practical questions to bring to a visit.",
+    title: "Review likely matches & reports",
+    desc: "Read ranked estimates, red-flag warnings, plain-English lab summaries, and printable PDF reports.",
+    image: "/images/landing-report.jpg",
+    alt: "Medical summary folder, stethoscope, and pen on a sunlit oak desk",
   },
   {
     step: "3",
-    title: "Share or book a specialist",
-    desc: "Download or email a clean PDF report, verify prescriptions by QR, or browse Chennai doctors.",
+    title: "Visit a matched specialist",
+    desc: "Find demo specialists across Chennai on an interactive map, book slots, or verify prescriptions by QR code.",
+    image: "/images/landing-clinic.jpg",
+    alt: "Bright modern outpatient clinic reception and waiting lounge",
   },
 ];
 
@@ -361,20 +367,31 @@ export function LandingPageClient() {
           </h2>
           <div className="mt-8 grid gap-6 md:grid-cols-3">
             {STEPS.map((item) => (
-              <div
+              <article
                 key={item.step}
-                className="rounded-xl border border-slate-200 bg-white p-6"
+                className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition hover:border-slate-300"
               >
-                <p className="font-mono text-xs font-semibold text-[#1246c8]">
-                  Step {item.step}
-                </p>
-                <h3 className="mt-2 text-base font-semibold text-[#0f2544]">
-                  {item.title}
-                </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-                  {item.desc}
-                </p>
-              </div>
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
+                  <Image
+                    src={item.image}
+                    alt={item.alt}
+                    fill
+                    sizes="(min-width: 768px) 33vw, 100vw"
+                    className="object-cover transition-transform duration-500 hover:scale-[1.03]"
+                  />
+                </div>
+                <div className="p-5">
+                  <p className="font-mono text-xs font-semibold text-[#1246c8]">
+                    Step {item.step}
+                  </p>
+                  <h3 className="mt-1.5 text-base font-semibold text-[#0f2544]">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                    {item.desc}
+                  </p>
+                </div>
+              </article>
             ))}
           </div>
         </section>
