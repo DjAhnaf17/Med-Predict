@@ -84,6 +84,7 @@ def _load_file_chunks(path: Path) -> list[dict[str, Any]]:
                     "content": f"{meta['disease_name']} — {section}\n{content}",
                     "metadata": {
                         "disease_name": meta["disease_name"],
+                        "aliases": meta.get("aliases", ""),
                         "specialty": meta["specialty"],
                         "source": meta["source"],
                         "last_updated": meta["last_updated"],

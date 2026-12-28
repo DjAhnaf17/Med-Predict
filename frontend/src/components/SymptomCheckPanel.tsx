@@ -46,9 +46,12 @@ export interface SavedSymptomCheck {
 
 interface GuidelineChunk {
   id: string;
+  citation_id?: number;
   content: string;
   source: string;
   score: number;
+  confidence?: number;
+  evidence_level?: "strong" | "moderate" | "limited";
   metadata?: {
     disease_name?: string;
     section?: string;
@@ -629,20 +632,48 @@ export function SymptomCheckPanel({ onCheckCreated }: SymptomCheckPanelProps) {
               renderDoctorCards(latestResult.recommendedDoctors)}
 
             {latestResult.guidelineChunks.length > 0 && (
-              <div className="space-y-2">
-                <p className="flex items-center gap-1.5 text-xs font-bold text-[#0f2544]">
-                  <BookOpen className="h-3.5 w-3.5 text-[#1246c8]" />
-                  <span>Care Guidance (RAG Sources)</span>
-                </p>
-                {latestResult.guidelineChunks.slice(0, 2).map((chunk) => (
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-[#0f2544]">
+                    <BookOpen className="h-3.5 w-3.5 text-[#1246c8]" />
+                    <span>Care Guidance (Cited RAG Sources)</span>
+                  </p>
+                  {latestResult.guidelineChunks[0]?.evidence_level && (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${
+                        latestResult.guidelineChunks[0].evidence_level === "strong"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : latestResult.guidelineChunks[0].evidence_level === "moderate"
+                            ? "bg-blue-50 text-blue-700"
+                            : "bg-amber-50 text-amber-800"
+                      }`}
+                    >
+                      {latestResult.guidelineChunks[0].evidence_level} evidence
+                      {typeof latestResult.guidelineChunks[0].confidence === "number"
+                        ? ` · ${latestResult.guidelineChunks[0].confidence}%`
+                        : ""}
+                    </span>
+                  )}
+                </div>
+                {latestResult.guidelineChunks.slice(0, 3).map((chunk, idx) => (
                   <div
                     key={chunk.id}
                     className="rounded-xl bg-white p-3 text-[11px] leading-relaxed text-[#3d4f69] shadow-sm ring-1 ring-[#e2ebfc]"
                   >
-                    <p className="mb-1 text-[10px] font-semibold text-[#1246c8]">
-                      {chunk.metadata?.disease_name ?? "Guideline"} ·{" "}
-                      {chunk.metadata?.section ?? "Info"} ({chunk.source})
-                    </p>
+                    <div className="mb-1 flex flex-wrap items-center justify-between gap-1">
+                      <p className="text-[10px] font-semibold text-[#1246c8]">
+                        <span className="mr-1 rounded bg-[#eff4ff] px-1.5 py-0.5 font-mono">
+                          [{chunk.citation_id ?? idx + 1}]
+                        </span>
+                        {chunk.metadata?.disease_name ?? "Guideline"} ·{" "}
+                        {chunk.metadata?.section ?? "Info"} ({chunk.source})
+                      </p>
+                      {typeof chunk.confidence === "number" && (
+                        <span className="font-mono text-[10px] text-[#6c7d96]">
+                          {chunk.confidence}% match
+                        </span>
+                      )}
+                    </div>
                     <p className="line-clamp-4 whitespace-pre-line">
                       {chunk.content}
                     </p>

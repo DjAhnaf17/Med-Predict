@@ -3,8 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import dynamic from "next/dynamic";
-const DietPanel=dynamic(()=>import("./DietPanel"),{loading:()=> <p role="status">Loading meal planner…</p>});
 import {
   AlertTriangle,
   CalendarDays,
@@ -31,6 +29,7 @@ import { BookingsPanel } from "./BookingsPanel";
 import {Alerts} from "./Care";
 import { Appointments, type Visit } from "./Appointments";
 import { DoctorsPanel } from "./DoctorsPanel";
+import { HealthMemoryPanel } from "./HealthMemoryPanel";
 import { ReportScannerPanel } from "./ReportScannerPanel";
 import { LogoutButton } from "./LogoutButton";
 import { AnimatedNumber } from "./motion/AnimatedNumber";
@@ -217,7 +216,6 @@ export function DashboardClient({
 
   const [counts,setCounts]=useState<Record<string,number>>({});
   const [target,jump]=useState<{id:string|null}>({id:null});
-  const [diet,openDiet]=useState(false);
   const doctor = user.role === "DOCTOR";
   const [visits, setVisits] = useState<Visit[]>([]);
   const [visitError, setVisitError] = useState(false);
@@ -580,13 +578,8 @@ export function DashboardClient({
           {visitError && activeNav !== "appointments" && <p role="alert">Unable to refresh patient requests. Open Appointments to retry.</p>}
           {/* Active Tab Content */}
           {activeNav === "ai-chat" ? (
-            <>
-              {user.role==="PATIENT"&&<div className="flex w-fit rounded-2xl bg-slate-100 p-1 gap-1" role="group" aria-label="Choose assistant">
-              {["Symptom chat","Diet assistant"].map((name,i)=><button key={name} type="button" className={"px-4 min-h-11 rounded-xl text-sm font-semibold "+(diet===!!i?"bg-white shadow-sm text-[#1246c8]":"text-slate-600")} aria-pressed={diet===!!i} onClick={()=>openDiet(!!i)}>{name}</button>)}
-              </div>}
-              <div hidden={diet}><ConversationPanel onCheckCreated={handleCheckCreated} /></div>
-              {diet&&user.role==="PATIENT"&&<DietPanel profile={user.patientProfile}/>}
-            </>
+            <ConversationPanel onCheckCreated={handleCheckCreated}
+              patient={user.role === "PATIENT" ? {profile:user.patientProfile, checks, openAppointments:()=>setActiveNav("appointments")} : undefined}/>
           ) : activeNav === "symptom-check" ? (
             <SymptomCheckPanel onCheckCreated={handleCheckCreated} />
           ) : activeNav === "lab-scanner" ? (
@@ -610,6 +603,7 @@ export function DashboardClient({
                   aria-pressed={showOwn === Boolean(i)} onClick={()=>setShowOwn(Boolean(i))}
                   className="rounded-lg px-4 py-2 aria-pressed:bg-[#1246c8] aria-pressed:text-white">{label}</button>)}
               </div>}
+              {!sharedView && <HealthMemoryPanel />}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs text-[#5a6b84]">
                   {filteredChecks.length} {sharedView ? "shared report" : "saved check"}

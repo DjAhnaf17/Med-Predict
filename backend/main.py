@@ -14,7 +14,11 @@ from pydantic import BaseModel, Field
 from backend.graph.api import router as agent_router
 from backend.ml.features import MODEL_PATH, normalize
 from backend.ml.ml_tool import predict_disease_ml
-from backend.rag.retriever import retrieve_guidelines
+from backend.rag.retriever import (
+    get_rag_coverage,
+    retrieve_guidelines,
+    retrieve_guidelines_with_meta,
+)
 from backend.tools.clinical_explainer import generate_clinical_summary
 from backend.tools.red_flag_checker import check_red_flags
 from backend.tools.specialist_directory import (
@@ -133,8 +137,15 @@ def list_doctors(disease: Optional[str] = Query(default=None)):
 
 @app.get("/rag/search")
 def rag_search(q: str = Query(..., min_length=2), top_k: int = Query(default=5, ge=1, le=10)):
-    """Direct hybrid RAG search over ingested medical guidelines."""
-    return {"query": q, "results": retrieve_guidelines(q, top_k=top_k)}
+    """Direct synonym-expanded hybrid RAG search over ingested medical guidelines."""
+    payload = retrieve_guidelines_with_meta(q, top_k=top_k)
+    return {"query": q, **payload}
+
+
+@app.get("/rag/coverage")
+def rag_coverage():
+    """Report guideline coverage across all trained dataset diseases."""
+    return get_rag_coverage()
 
 
 @app.post("/predict", response_model=PredictResponse)

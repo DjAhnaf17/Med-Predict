@@ -1,9 +1,322 @@
 [
   {
+    "id": "acne::0",
+    "content": "Acne \u2014 Overview\nAcne occurs when hair follicles become clogged with oil and dead skin cells, leading to whiteheads, blackheads, or inflamed pimples\u2014most commonly on the face, chest, or back.",
+    "metadata": {
+      "disease_name": "Acne",
+      "aliases": "pimples, blackheads, whiteheads, breakouts, skin bumps, acne vulgaris",
+      "specialty": "Dermatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "acne.md"
+    }
+  },
+  {
+    "id": "acne::1",
+    "content": "Acne \u2014 Safe Home Care\n- Wash affected skin gently twice daily with a mild, fragrance-free cleanser and lukewarm water.\n- Avoid picking, squeezing, or scrubbing blemishes, which increases scarring risk.\n- Choose non-comedogenic moisturizers and broad-spectrum sunscreen.\n- Change pillowcases regularly and cleanse after heavy sweating.",
+    "metadata": {
+      "disease_name": "Acne",
+      "aliases": "pimples, blackheads, whiteheads, breakouts, skin bumps, acne vulgaris",
+      "specialty": "Dermatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "acne.md"
+    }
+  },
+  {
+    "id": "acne::2",
+    "content": "Acne \u2014 When to See a Doctor\nConsult a dermatologist for persistent, painful, cystic, or scarring acne. Seek prompt care if deep swollen nodules, fever, or sudden worsening follow a new medication.",
+    "metadata": {
+      "disease_name": "Acne",
+      "aliases": "pimples, blackheads, whiteheads, breakouts, skin bumps, acne vulgaris",
+      "specialty": "Dermatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "acne.md"
+    }
+  },
+  {
+    "id": "acne::3",
+    "content": "Acne \u2014 Questions for Your Doctor\n- Which gentle daily cleanser and treatment routine suits my skin type?\n- Could hormones, skincare products, or medications be triggering flare-ups?\n- How long should I try a treatment before expecting improvement?",
+    "metadata": {
+      "disease_name": "Acne",
+      "aliases": "pimples, blackheads, whiteheads, breakouts, skin bumps, acne vulgaris",
+      "specialty": "Dermatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "acne.md"
+    }
+  },
+  {
+    "id": "aids_hiv::0",
+    "content": "AIDS \u2014 Overview\nAIDS is the advanced stage of HIV infection in which the immune system is significantly weakened. With timely antiretroviral therapy (ART), people living with HIV can prevent progression and maintain long-term health.",
+    "metadata": {
+      "disease_name": "AIDS",
+      "aliases": "HIV, human immunodeficiency virus, immunodeficiency, opportunistic infection",
+      "specialty": "Infectious Disease Specialist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "aids_hiv.md"
+    }
+  },
+  {
+    "id": "aids_hiv::1",
+    "content": "AIDS \u2014 Safe Home Care\n- Confirm status only through confidential clinical laboratory testing\u2014symptoms alone cannot diagnose HIV.\n- Maintain balanced nutrition, clean drinking water, rest, and regular follow-up care.\n- Avoid stopping prescribed medications without speaking to an infectious disease clinician.",
+    "metadata": {
+      "disease_name": "AIDS",
+      "aliases": "HIV, human immunodeficiency virus, immunodeficiency, opportunistic infection",
+      "specialty": "Infectious Disease Specialist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "aids_hiv.md"
+    }
+  },
+  {
+    "id": "aids_hiv::2",
+    "content": "AIDS \u2014 When to See a Doctor\nConsult an infectious disease specialist promptly for confidential testing, viral load monitoring, and ART initiation. Seek urgent care for high fever, shortness of breath, confusion, severe diarrhea, or rapid unexplained weight loss.",
+    "metadata": {
+      "disease_name": "AIDS",
+      "aliases": "HIV, human immunodeficiency virus, immunodeficiency, opportunistic infection",
+      "specialty": "Infectious Disease Specialist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "aids_hiv.md"
+    }
+  },
+  {
+    "id": "aids_hiv::3",
+    "content": "AIDS \u2014 Questions for Your Doctor\n- Which confirmatory blood tests should I schedule?\n- How soon can antiretroviral care begin if a test is positive?\n- What routine vaccines or preventive screenings are recommended?",
+    "metadata": {
+      "disease_name": "AIDS",
+      "aliases": "HIV, human immunodeficiency virus, immunodeficiency, opportunistic infection",
+      "specialty": "Infectious Disease Specialist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "aids_hiv.md"
+    }
+  },
+  {
+    "id": "alcoholic_hepatitis::0",
+    "content": "Alcoholic hepatitis \u2014 Overview\nAlcoholic hepatitis is liver inflammation caused by prolonged heavy alcohol use. It can cause jaundice, abdominal discomfort, nausea, fatigue, and loss of appetite.",
+    "metadata": {
+      "disease_name": "Alcoholic hepatitis",
+      "aliases": "liver inflammation, alcohol liver disease, jaundice from alcohol",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "alcoholic_hepatitis.md"
+    }
+  },
+  {
+    "id": "alcoholic_hepatitis::1",
+    "content": "Alcoholic hepatitis \u2014 Safe Home Care\n- Stop all alcohol consumption completely\u2014continued drinking worsens liver injury.\n- Avoid over-the-counter pain relievers or herbal supplements unless cleared by a doctor.\n- Prioritize small, nutritious meals and hydration while awaiting evaluation.",
+    "metadata": {
+      "disease_name": "Alcoholic hepatitis",
+      "aliases": "liver inflammation, alcohol liver disease, jaundice from alcohol",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "alcoholic_hepatitis.md"
+    }
+  },
+  {
+    "id": "alcoholic_hepatitis::2",
+    "content": "Alcoholic hepatitis \u2014 When to See a Doctor\nSee a gastroenterologist or hepatologist promptly for liver function testing and recovery support. Seek emergency care for vomiting blood, black stools, confusion, drowsiness, severe abdominal swelling, or high fever.",
+    "metadata": {
+      "disease_name": "Alcoholic hepatitis",
+      "aliases": "liver inflammation, alcohol liver disease, jaundice from alcohol",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "alcoholic_hepatitis.md"
+    }
+  },
+  {
+    "id": "alcoholic_hepatitis::3",
+    "content": "Alcoholic hepatitis \u2014 Questions for Your Doctor\n- What liver function tests and imaging do I need right now?\n- Is supervised support available to help me stop alcohol safely?\n- Which medicines or supplements must I strictly avoid?",
+    "metadata": {
+      "disease_name": "Alcoholic hepatitis",
+      "aliases": "liver inflammation, alcohol liver disease, jaundice from alcohol",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "alcoholic_hepatitis.md"
+    }
+  },
+  {
+    "id": "allergy::0",
+    "content": "Allergy \u2014 Overview\nAn allergy happens when the immune system reacts to normally harmless substances such as pollen, dust mites, pet dander, foods, or insect stings, causing sneezing, itchy eyes, congestion, or skin rashes.",
+    "metadata": {
+      "disease_name": "Allergy",
+      "aliases": "allergic reaction, hay fever, sneezing, hives, itching, rhinitis, pollen",
+      "specialty": "General Physician / Allergist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "allergy.md"
+    }
+  },
+  {
+    "id": "allergy::1",
+    "content": "Allergy \u2014 Safe Home Care\n- Identify and limit exposure to likely triggers (dust, pollen, fragrances, or suspect foods).\n- Rinse nasal passages with sterile saline spray and shower after outdoor pollen exposure.\n- Use cool compresses to soothe mild itchy skin patches.\n- Keep a brief log of foods, exposures, and timing before each flare-up.",
+    "metadata": {
+      "disease_name": "Allergy",
+      "aliases": "allergic reaction, hay fever, sneezing, hives, itching, rhinitis, pollen",
+      "specialty": "General Physician / Allergist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "allergy.md"
+    }
+  },
+  {
+    "id": "allergy::2",
+    "content": "Allergy \u2014 When to See a Doctor\nConsult a physician or allergist for recurring or disruptive symptoms. Seek emergency care immediately for swelling of the lips, tongue, or throat, trouble breathing, wheezing, dizziness, or fainting (possible anaphylaxis).",
+    "metadata": {
+      "disease_name": "Allergy",
+      "aliases": "allergic reaction, hay fever, sneezing, hives, itching, rhinitis, pollen",
+      "specialty": "General Physician / Allergist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "allergy.md"
+    }
+  },
+  {
+    "id": "allergy::3",
+    "content": "Allergy \u2014 Questions for Your Doctor\n- Would allergy testing help pinpoint my specific triggers?\n- Which non-drowsy relief options are safe with my current profile?\n- Do I need an emergency action plan for severe reactions?",
+    "metadata": {
+      "disease_name": "Allergy",
+      "aliases": "allergic reaction, hay fever, sneezing, hives, itching, rhinitis, pollen",
+      "specialty": "General Physician / Allergist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "allergy.md"
+    }
+  },
+  {
+    "id": "arthritis::0",
+    "content": "Arthritis \u2014 Overview\nArthritis describes joint inflammation causing pain, stiffness, swelling, and reduced range of motion. It may be wear-and-tear related (osteoarthritis) or autoimmune/inflammatory (such as rheumatoid arthritis).",
+    "metadata": {
+      "disease_name": "Arthritis",
+      "aliases": "joint pain, joint stiffness, swollen joints, rheumatoid arthritis",
+      "specialty": "Orthopedist / Rheumatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "arthritis.md"
+    }
+  },
+  {
+    "id": "arthritis::1",
+    "content": "Arthritis \u2014 Safe Home Care\n- Alternate gentle warm compresses for stiffness and cool packs for acute swelling.\n- Stay active with low-impact movement like walking, stretching, or swimming as tolerated.\n- Maintain a healthy weight and use ergonomic support during repetitive tasks.",
+    "metadata": {
+      "disease_name": "Arthritis",
+      "aliases": "joint pain, joint stiffness, swollen joints, rheumatoid arthritis",
+      "specialty": "Orthopedist / Rheumatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "arthritis.md"
+    }
+  },
+  {
+    "id": "arthritis::2",
+    "content": "Arthritis \u2014 When to See a Doctor\nSee a rheumatologist or orthopedist if joint stiffness lasts over 30 minutes in the morning or swelling persists. Seek urgent care for a hot, severely red, swollen joint accompanied by fever.",
+    "metadata": {
+      "disease_name": "Arthritis",
+      "aliases": "joint pain, joint stiffness, swollen joints, rheumatoid arthritis",
+      "specialty": "Orthopedist / Rheumatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "arthritis.md"
+    }
+  },
+  {
+    "id": "arthritis::3",
+    "content": "Arthritis \u2014 Questions for Your Doctor\n- Do my symptoms suggest inflammatory arthritis or mechanical wear?\n- Would blood markers or an X-ray help clarify the cause?\n- Which joint-friendly exercises or physical therapy steps fit best?",
+    "metadata": {
+      "disease_name": "Arthritis",
+      "aliases": "joint pain, joint stiffness, swollen joints, rheumatoid arthritis",
+      "specialty": "Orthopedist / Rheumatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "arthritis.md"
+    }
+  },
+  {
+    "id": "bppv_vertigo::0",
+    "content": "(vertigo) Paroymsal Positional Vertigo \u2014 Overview\nBenign paroxysmal positional vertigo (BPPV) causes brief episodes of a spinning sensation triggered by specific head movements such as rolling over in bed or looking up.",
+    "metadata": {
+      "disease_name": "(vertigo) Paroymsal Positional Vertigo",
+      "aliases": "vertigo, BPPV, benign paroxysmal positional vertigo, spinning head, dizziness",
+      "specialty": "Neurologist / ENT Specialist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "bppv_vertigo.md"
+    }
+  },
+  {
+    "id": "bppv_vertigo::1",
+    "content": "(vertigo) Paroymsal Positional Vertigo \u2014 Safe Home Care\n- Sit or lie down promptly when spinning starts to avoid falls.\n- Rise slowly from bed and turn your whole body rather than snapping your head.\n- Avoid driving, climbing ladders, or operating machinery during active episodes.\n- Stay hydrated and note which head positions trigger the spinning.",
+    "metadata": {
+      "disease_name": "(vertigo) Paroymsal Positional Vertigo",
+      "aliases": "vertigo, BPPV, benign paroxysmal positional vertigo, spinning head, dizziness",
+      "specialty": "Neurologist / ENT Specialist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "bppv_vertigo.md"
+    }
+  },
+  {
+    "id": "bppv_vertigo::2",
+    "content": "(vertigo) Paroymsal Positional Vertigo \u2014 When to See a Doctor\nSee a neurologist or ENT specialist for guided repositioning maneuvers (such as the Epley maneuver). Seek emergency care for sudden vertigo with double vision, slurred speech, facial droop, limb weakness, or severe headache.",
+    "metadata": {
+      "disease_name": "(vertigo) Paroymsal Positional Vertigo",
+      "aliases": "vertigo, BPPV, benign paroxysmal positional vertigo, spinning head, dizziness",
+      "specialty": "Neurologist / ENT Specialist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "bppv_vertigo.md"
+    }
+  },
+  {
+    "id": "bppv_vertigo::3",
+    "content": "(vertigo) Paroymsal Positional Vertigo \u2014 Questions for Your Doctor\n- Would a guided canalith repositioning maneuver help my symptoms?\n- Could any of my medications contribute to dizziness?\n- Which symptoms signal a stroke rather than inner-ear vertigo?",
+    "metadata": {
+      "disease_name": "(vertigo) Paroymsal Positional Vertigo",
+      "aliases": "vertigo, BPPV, benign paroxysmal positional vertigo, spinning head, dizziness",
+      "specialty": "Neurologist / ENT Specialist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "bppv_vertigo.md"
+    }
+  },
+  {
     "id": "bronchial_asthma::0",
     "content": "Bronchial Asthma \u2014 Overview\nBronchial asthma is a chronic condition where the airways become inflamed and narrowed, leading to wheezing, shortness of breath, chest tightness, or coughing.",
     "metadata": {
       "disease_name": "Bronchial Asthma",
+      "aliases": "",
       "specialty": "Pulmonologist",
       "source": "WHO / NHS Educational Summary",
       "last_updated": "2026-12-25",
@@ -16,6 +329,7 @@
     "content": "Bronchial Asthma \u2014 Safe Home Care\n- Avoid known triggers such as smoke, strong chemical fumes, dust mites, and heavy pollen.\n- Keep your living space well ventilated and free of indoor smoke.\n- Track symptom frequency and share changes during routine medical visits.\n- Follow the written asthma action plan provided by your licensed physician.",
     "metadata": {
       "disease_name": "Bronchial Asthma",
+      "aliases": "",
       "specialty": "Pulmonologist",
       "source": "WHO / NHS Educational Summary",
       "last_updated": "2026-12-25",
@@ -28,6 +342,7 @@
     "content": "Bronchial Asthma \u2014 When to See a Doctor\nSee a pulmonologist if coughing or wheezing interrupts sleep or daily activity. Seek emergency care immediately if you cannot speak in full sentences, your lips look bluish, or breathing rapidly worsens.",
     "metadata": {
       "disease_name": "Bronchial Asthma",
+      "aliases": "",
       "specialty": "Pulmonologist",
       "source": "WHO / NHS Educational Summary",
       "last_updated": "2026-12-25",
@@ -40,6 +355,7 @@
     "content": "Bronchial Asthma \u2014 Questions for Your Doctor\n- What indoor or seasonal triggers should I watch for?\n- How should I monitor my breathing at home?\n- What exact warning signs require emergency care?",
     "metadata": {
       "disease_name": "Bronchial Asthma",
+      "aliases": "",
       "specialty": "Pulmonologist",
       "source": "WHO / NHS Educational Summary",
       "last_updated": "2026-12-25",
@@ -48,10 +364,167 @@
     }
   },
   {
+    "id": "cervical_spondylosis::0",
+    "content": "Cervical spondylosis \u2014 Overview\nCervical spondylosis is age- or posture-related wear and tear of the spinal discs and joints in the neck, commonly causing neck stiffness, dull ache, or headaches radiating from the back of the head.",
+    "metadata": {
+      "disease_name": "Cervical spondylosis",
+      "aliases": "neck pain, stiff neck, pinched nerve neck, cervical spine arthritis",
+      "specialty": "Orthopedist / Neurologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "cervical_spondylosis.md"
+    }
+  },
+  {
+    "id": "cervical_spondylosis::1",
+    "content": "Cervical spondylosis \u2014 Safe Home Care\n- Adjust monitors to eye level and take short posture breaks every 30\u201345 minutes.\n- Use a supportive pillow that keeps your neck neutral while sleeping.\n- Apply a warm pack to tense neck muscles and practice gentle clinician-approved stretches.",
+    "metadata": {
+      "disease_name": "Cervical spondylosis",
+      "aliases": "neck pain, stiff neck, pinched nerve neck, cervical spine arthritis",
+      "specialty": "Orthopedist / Neurologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "cervical_spondylosis.md"
+    }
+  },
+  {
+    "id": "cervical_spondylosis::2",
+    "content": "Cervical spondylosis \u2014 When to See a Doctor\nConsult an orthopedist if pain persists beyond a few weeks or radiates into the shoulders or arms. Seek urgent care for arm/leg weakness, numbness, loss of hand coordination, unsteady walking, or bladder/bowel changes.",
+    "metadata": {
+      "disease_name": "Cervical spondylosis",
+      "aliases": "neck pain, stiff neck, pinched nerve neck, cervical spine arthritis",
+      "specialty": "Orthopedist / Neurologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "cervical_spondylosis.md"
+    }
+  },
+  {
+    "id": "cervical_spondylosis::3",
+    "content": "Cervical spondylosis \u2014 Questions for Your Doctor\n- Could ergonomic adjustments and physical therapy relieve this safely?\n- Are any nerve-compression signs present that warrant imaging?\n- Which neck stretches should I avoid right now?",
+    "metadata": {
+      "disease_name": "Cervical spondylosis",
+      "aliases": "neck pain, stiff neck, pinched nerve neck, cervical spine arthritis",
+      "specialty": "Orthopedist / Neurologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "cervical_spondylosis.md"
+    }
+  },
+  {
+    "id": "chicken_pox::0",
+    "content": "Chicken pox \u2014 Overview\nChicken pox (varicella) is a contagious viral infection causing fever, fatigue, and an itchy rash that develops into fluid-filled blisters and crusts over about 7\u201310 days.",
+    "metadata": {
+      "disease_name": "Chicken pox",
+      "aliases": "varicella, itchy blisters, pox rash, chickenpox",
+      "specialty": "General Physician / Dermatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "chicken_pox.md"
+    }
+  },
+  {
+    "id": "chicken_pox::1",
+    "content": "Chicken pox \u2014 Safe Home Care\n- Stay home and isolate from pregnant people, newborns, and immunocompromised contacts until all blisters have crusted.\n- Avoid scratching blisters to prevent bacterial skin infection and scarring; keep nails trimmed.\n- Use cool oatmeal baths or soothing calamine lotion, wear loose cotton clothing, and stay hydrated.\n- Avoid aspirin in children and teenagers due to Reye syndrome risk.",
+    "metadata": {
+      "disease_name": "Chicken pox",
+      "aliases": "varicella, itchy blisters, pox rash, chickenpox",
+      "specialty": "General Physician / Dermatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "chicken_pox.md"
+    }
+  },
+  {
+    "id": "chicken_pox::2",
+    "content": "Chicken pox \u2014 When to See a Doctor\nContact a doctor early\u2014especially for adults, infants, pregnant individuals, or people with weak immunity, who may benefit from antiviral treatment. Seek urgent care for trouble breathing, confusion, stiff neck, severe skin redness/pus, or persistent vomiting.",
+    "metadata": {
+      "disease_name": "Chicken pox",
+      "aliases": "varicella, itchy blisters, pox rash, chickenpox",
+      "specialty": "General Physician / Dermatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "chicken_pox.md"
+    }
+  },
+  {
+    "id": "chicken_pox::3",
+    "content": "Chicken pox \u2014 Questions for Your Doctor\n- Do I qualify for antiviral medicine given when the rash started?\n- How long do I need to remain isolated from household members?\n- What signs of secondary skin infection should I watch for?",
+    "metadata": {
+      "disease_name": "Chicken pox",
+      "aliases": "varicella, itchy blisters, pox rash, chickenpox",
+      "specialty": "General Physician / Dermatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "chicken_pox.md"
+    }
+  },
+  {
+    "id": "chronic_cholestasis::0",
+    "content": "Chronic cholestasis \u2014 Overview\nChronic cholestasis occurs when bile flow from the liver is reduced or blocked over time, often causing persistent itching, yellowing of the skin or eyes, dark urine, and pale stools.",
+    "metadata": {
+      "disease_name": "Chronic cholestasis",
+      "aliases": "bile flow blockage, persistent jaundice, pale stools, dark urine, itchy skin liver",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "chronic_cholestasis.md"
+    }
+  },
+  {
+    "id": "chronic_cholestasis::1",
+    "content": "Chronic cholestasis \u2014 Safe Home Care\n- Avoid alcohol and unnecessary over-the-counter supplements or herbal remedies.\n- Use cool showers and fragrance-free moisturizers to calm mild itching.\n- Stay hydrated and follow dietary advice given by your liver specialist.",
+    "metadata": {
+      "disease_name": "Chronic cholestasis",
+      "aliases": "bile flow blockage, persistent jaundice, pale stools, dark urine, itchy skin liver",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "chronic_cholestasis.md"
+    }
+  },
+  {
+    "id": "chronic_cholestasis::2",
+    "content": "Chronic cholestasis \u2014 When to See a Doctor\nConsult a hepatologist or gastroenterologist promptly for blood tests and abdominal ultrasound. Seek emergency care for fever with chills, severe upper-right abdominal pain, confusion, or sudden deep jaundice.",
+    "metadata": {
+      "disease_name": "Chronic cholestasis",
+      "aliases": "bile flow blockage, persistent jaundice, pale stools, dark urine, itchy skin liver",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "chronic_cholestasis.md"
+    }
+  },
+  {
+    "id": "chronic_cholestasis::3",
+    "content": "Chronic cholestasis \u2014 Questions for Your Doctor\n- Is the bile slowing coming from inside the liver or an external blockage?\n- Which imaging or blood tests should be completed first?\n- How should itching and fat-soluble vitamin levels be managed?",
+    "metadata": {
+      "disease_name": "Chronic cholestasis",
+      "aliases": "bile flow blockage, persistent jaundice, pale stools, dark urine, itchy skin liver",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "chronic_cholestasis.md"
+    }
+  },
+  {
     "id": "common_cold::0",
     "content": "Common Cold \u2014 Overview\nThe common cold is a mild viral infection of the nose and throat. Most adults recover within 7 to 10 days without needing prescription medication.",
     "metadata": {
       "disease_name": "Common Cold",
+      "aliases": "",
       "specialty": "General Physician",
       "source": "NHS / CDC Educational Summary",
       "last_updated": "2026-12-25",
@@ -64,6 +537,7 @@
     "content": "Common Cold \u2014 Safe Home Care\n- Rest well and stay hydrated with warm water, broth, or herbal tea.\n- Use saline nasal sprays or gentle steam inhalation to ease congestion.\n- Gargle with warm salt water to soothe a mild sore throat.\n- Avoid smoking and secondhand smoke while recovering.",
     "metadata": {
       "disease_name": "Common Cold",
+      "aliases": "",
       "specialty": "General Physician",
       "source": "NHS / CDC Educational Summary",
       "last_updated": "2026-12-25",
@@ -76,6 +550,7 @@
     "content": "Common Cold \u2014 When to See a Doctor\nSeek medical evaluation if symptoms last longer than 10 days, you develop a persistent high fever, ear pain, severe sinus pain, or difficulty breathing.",
     "metadata": {
       "disease_name": "Common Cold",
+      "aliases": "",
       "specialty": "General Physician",
       "source": "NHS / CDC Educational Summary",
       "last_updated": "2026-12-25",
@@ -88,6 +563,7 @@
     "content": "Common Cold \u2014 Questions for Your Doctor\n- Could these symptoms be allergies or a sinus infection instead?\n- What warning signs should make me come back sooner?\n- How long should I wait before returning to normal work or exercise?",
     "metadata": {
       "disease_name": "Common Cold",
+      "aliases": "",
       "specialty": "General Physician",
       "source": "NHS / CDC Educational Summary",
       "last_updated": "2026-12-25",
@@ -96,10 +572,63 @@
     }
   },
   {
+    "id": "dengue::0",
+    "content": "Dengue \u2014 Overview\nDengue is a mosquito-borne viral illness common in tropical regions like Chennai, causing sudden high fever, severe headache, pain behind the eyes, muscle/joint aches, nausea, and sometimes a skin rash.",
+    "metadata": {
+      "disease_name": "Dengue",
+      "aliases": "dengue fever, mosquito fever, breakbone fever, low platelets, rash fever",
+      "specialty": "General Physician / Infectious Disease Specialist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "dengue.md"
+    }
+  },
+  {
+    "id": "dengue::1",
+    "content": "Dengue \u2014 Safe Home Care\n- Prioritize steady oral hydration (water, ORS, coconut water, soups) and bed rest.\n- Avoid NSAIDs such as ibuprofen, aspirin, or diclofenac because they increase bleeding risk in dengue.\n- Prevent mosquito bites using nets and repellents while ill to reduce further spread.",
+    "metadata": {
+      "disease_name": "Dengue",
+      "aliases": "dengue fever, mosquito fever, breakbone fever, low platelets, rash fever",
+      "specialty": "General Physician / Infectious Disease Specialist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "dengue.md"
+    }
+  },
+  {
+    "id": "dengue::2",
+    "content": "Dengue \u2014 When to See a Doctor\nGet clinically evaluated for fever lasting over 2 days\u2014doctors monitor blood counts and platelet trends. Seek emergency care immediately for severe abdominal pain, persistent vomiting, bleeding gums/nose, blood in stool/vomit, cold clammy skin, or extreme drowsiness.",
+    "metadata": {
+      "disease_name": "Dengue",
+      "aliases": "dengue fever, mosquito fever, breakbone fever, low platelets, rash fever",
+      "specialty": "General Physician / Infectious Disease Specialist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "dengue.md"
+    }
+  },
+  {
+    "id": "dengue::3",
+    "content": "Dengue \u2014 Questions for Your Doctor\n- Should I get an NS1/IgM dengue test and repeat CBC monitoring?\n- Which warning signs mean I must return immediately during recovery?\n- How much daily fluid intake should I target?",
+    "metadata": {
+      "disease_name": "Dengue",
+      "aliases": "dengue fever, mosquito fever, breakbone fever, low platelets, rash fever",
+      "specialty": "General Physician / Infectious Disease Specialist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "dengue.md"
+    }
+  },
+  {
     "id": "diabetes::0",
     "content": "Diabetes \u2014 Overview\nDiabetes affects how the body turns food into energy, causing elevated blood sugar levels. Common signs include increased thirst, frequent urination, fatigue, and blurred vision.",
     "metadata": {
       "disease_name": "Diabetes",
+      "aliases": "",
       "specialty": "Endocrinologist",
       "source": "WHO / CDC Educational Summary",
       "last_updated": "2026-12-25",
@@ -112,6 +641,7 @@
     "content": "Diabetes \u2014 Safe Home Care\n- Maintain regular meal times rich in fiber and low in refined sugars.\n- Stay hydrated with plain water rather than sweetened beverages.\n- Keep a consistent daily walking or gentle activity routine once cleared by your doctor.\n- Record fasting or routine test readings in a log before appointments.",
     "metadata": {
       "disease_name": "Diabetes",
+      "aliases": "",
       "specialty": "Endocrinologist",
       "source": "WHO / CDC Educational Summary",
       "last_updated": "2026-12-25",
@@ -124,6 +654,7 @@
     "content": "Diabetes \u2014 When to See a Doctor\nConsult an endocrinologist or physician promptly if you experience persistent thirst, fatigue, unexplained weight change, or slow-healing sores. Seek urgent care for confusion, severe vomiting, or rapid breathing.",
     "metadata": {
       "disease_name": "Diabetes",
+      "aliases": "",
       "specialty": "Endocrinologist",
       "source": "WHO / CDC Educational Summary",
       "last_updated": "2026-12-25",
@@ -136,6 +667,7 @@
     "content": "Diabetes \u2014 Questions for Your Doctor\n- Which blood tests should I schedule to check long-term sugar control?\n- What dietary adjustments fit my daily routine best?\n- How often should I have routine eye, kidney, and foot checks?",
     "metadata": {
       "disease_name": "Diabetes",
+      "aliases": "",
       "specialty": "Endocrinologist",
       "source": "WHO / CDC Educational Summary",
       "last_updated": "2026-12-25",
@@ -144,10 +676,167 @@
     }
   },
   {
+    "id": "drug_reaction::0",
+    "content": "Drug Reaction \u2014 Overview\nA drug reaction is an unintended or allergic response to a prescribed or over-the-counter medication, ranging from mild itching or skin rash to severe systemic reactions.",
+    "metadata": {
+      "disease_name": "Drug Reaction",
+      "aliases": "medication allergy, medicine rash, adverse drug reaction, side effect rash",
+      "specialty": "General Physician / Dermatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "drug_reaction.md"
+    }
+  },
+  {
+    "id": "drug_reaction::1",
+    "content": "Drug Reaction \u2014 Safe Home Care\n- Note the exact medicine name, dose, start date, and time symptoms appeared.\n- Do not re-take a suspected triggering medicine until reviewed by a clinician.\n- Use cool compresses for mild skin itching while arranging medical advice.",
+    "metadata": {
+      "disease_name": "Drug Reaction",
+      "aliases": "medication allergy, medicine rash, adverse drug reaction, side effect rash",
+      "specialty": "General Physician / Dermatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "drug_reaction.md"
+    }
+  },
+  {
+    "id": "drug_reaction::2",
+    "content": "Drug Reaction \u2014 When to See a Doctor\nContact your prescribing doctor promptly before stopping essential chronic medications. Seek emergency care immediately for blistering skin, painful mouth sores, facial/lip swelling, wheezing, breathing difficulty, fever, or fainting.",
+    "metadata": {
+      "disease_name": "Drug Reaction",
+      "aliases": "medication allergy, medicine rash, adverse drug reaction, side effect rash",
+      "specialty": "General Physician / Dermatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "drug_reaction.md"
+    }
+  },
+  {
+    "id": "drug_reaction::3",
+    "content": "Drug Reaction \u2014 Questions for Your Doctor\n- Which medication is the most likely trigger and should it be stopped?\n- What safe alternative medication can replace it?\n- Should this allergy be permanently recorded in my profile?",
+    "metadata": {
+      "disease_name": "Drug Reaction",
+      "aliases": "medication allergy, medicine rash, adverse drug reaction, side effect rash",
+      "specialty": "General Physician / Dermatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "drug_reaction.md"
+    }
+  },
+  {
+    "id": "fungal_infection::0",
+    "content": "Fungal infection \u2014 Overview\nSuperficial fungal skin infections (such as ringworm or tinea) commonly affect warm, moist areas of the body and cause itchy, scaly, or ring-shaped red patches.",
+    "metadata": {
+      "disease_name": "Fungal infection",
+      "aliases": "ringworm, tinea, itchy red ring, skin fungus, athlete foot, jock itch",
+      "specialty": "Dermatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "fungal_infection.md"
+    }
+  },
+  {
+    "id": "fungal_infection::1",
+    "content": "Fungal infection \u2014 Safe Home Care\n- Keep affected skin clean and thoroughly dry after bathing or sweating.\n- Wear loose, breathable cotton clothing and avoid sharing towels or bedding.\n- Avoid unprescribed steroid creams on suspected fungal rashes\u2014they can worsen and mask spread.",
+    "metadata": {
+      "disease_name": "Fungal infection",
+      "aliases": "ringworm, tinea, itchy red ring, skin fungus, athlete foot, jock itch",
+      "specialty": "Dermatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "fungal_infection.md"
+    }
+  },
+  {
+    "id": "fungal_infection::2",
+    "content": "Fungal infection \u2014 When to See a Doctor\nSee a dermatologist if the rash spreads, fails to improve after routine care, involves the scalp or nails, or keeps returning. Seek prompt care for spreading warmth, pus, severe swelling, or fever.",
+    "metadata": {
+      "disease_name": "Fungal infection",
+      "aliases": "ringworm, tinea, itchy red ring, skin fungus, athlete foot, jock itch",
+      "specialty": "Dermatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "fungal_infection.md"
+    }
+  },
+  {
+    "id": "fungal_infection::3",
+    "content": "Fungal infection \u2014 Questions for Your Doctor\n- Is this fungal or another inflammatory condition such as eczema?\n- How many weeks should treatment continue after the rash looks clear?\n- How can I prevent reinfection across household contacts?",
+    "metadata": {
+      "disease_name": "Fungal infection",
+      "aliases": "ringworm, tinea, itchy red ring, skin fungus, athlete foot, jock itch",
+      "specialty": "Dermatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "fungal_infection.md"
+    }
+  },
+  {
+    "id": "gastroenteritis::0",
+    "content": "Gastroenteritis \u2014 Overview\nGastroenteritis is inflammation of the stomach and intestines\u2014often from a virus or contaminated food/water\u2014causing watery diarrhea, nausea, vomiting, abdominal cramps, and sometimes mild fever.",
+    "metadata": {
+      "disease_name": "Gastroenteritis",
+      "aliases": "stomach flu, loose motion, diarrhea, vomiting, food poisoning, stomach bug",
+      "specialty": "Gastroenterologist / General Physician",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "gastroenteritis.md"
+    }
+  },
+  {
+    "id": "gastroenteritis::1",
+    "content": "Gastroenteritis \u2014 Safe Home Care\n- Focus on frequent small sips of oral rehydration solution (ORS), water, or clear broth.\n- Ease back into bland foods (rice, bananas, toast, curd) as nausea settles; skip spicy, oily, or caffeinated items.\n- Wash hands thoroughly with soap to prevent spreading infection at home.",
+    "metadata": {
+      "disease_name": "Gastroenteritis",
+      "aliases": "stomach flu, loose motion, diarrhea, vomiting, food poisoning, stomach bug",
+      "specialty": "Gastroenterologist / General Physician",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "gastroenteritis.md"
+    }
+  },
+  {
+    "id": "gastroenteritis::2",
+    "content": "Gastroenteritis \u2014 When to See a Doctor\nConsult a doctor if diarrhea persists beyond 3 days or vomiting prevents keeping liquids down. Seek urgent care for blood in stool or vomit, severe abdominal pain, high fever, faintness, confusion, or minimal urination.",
+    "metadata": {
+      "disease_name": "Gastroenteritis",
+      "aliases": "stomach flu, loose motion, diarrhea, vomiting, food poisoning, stomach bug",
+      "specialty": "Gastroenterologist / General Physician",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "gastroenteritis.md"
+    }
+  },
+  {
+    "id": "gastroenteritis::3",
+    "content": "Gastroenteritis \u2014 Questions for Your Doctor\n- Do I show signs of dehydration that require IV fluids?\n- Are stool tests or antibiotics needed in my case?\n- Which foods and fluids should I avoid over the next 48 hours?",
+    "metadata": {
+      "disease_name": "Gastroenteritis",
+      "aliases": "stomach flu, loose motion, diarrhea, vomiting, food poisoning, stomach bug",
+      "specialty": "Gastroenterologist / General Physician",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "gastroenteritis.md"
+    }
+  },
+  {
     "id": "gerd::0",
     "content": "GERD \u2014 Overview\nGastroesophageal reflux disease (GERD) occurs when stomach acid frequently flows back into the esophagus, causing heartburn, sour taste, or chest discomfort after meals.",
     "metadata": {
       "disease_name": "GERD",
+      "aliases": "",
       "specialty": "Gastroenterologist & Hepatologist",
       "source": "NHS / CDC Educational Summary",
       "last_updated": "2026-12-25",
@@ -160,6 +849,7 @@
     "content": "GERD \u2014 Safe Home Care\n- Eat smaller, more frequent meals instead of large heavy meals.\n- Avoid lying down for at least 2 to 3 hours after eating.\n- Raise the head of your bed slightly if symptoms happen at night.\n- Identify and reduce common triggers such as spicy foods, caffeine, late-night snacks, and smoking.",
     "metadata": {
       "disease_name": "GERD",
+      "aliases": "",
       "specialty": "Gastroenterologist & Hepatologist",
       "source": "NHS / CDC Educational Summary",
       "last_updated": "2026-12-25",
@@ -172,6 +862,7 @@
     "content": "GERD \u2014 When to See a Doctor\nConsult a gastroenterologist if symptoms occur more than twice a week, cause difficulty swallowing, unexplained weight loss, or persistent vomiting. Seek emergency care if chest pain spreads to the arm or jaw or comes with shortness of breath.",
     "metadata": {
       "disease_name": "GERD",
+      "aliases": "",
       "specialty": "Gastroenterologist & Hepatologist",
       "source": "NHS / CDC Educational Summary",
       "last_updated": "2026-12-25",
@@ -184,6 +875,7 @@
     "content": "GERD \u2014 Questions for Your Doctor\n- Do I need any diagnostic tests to confirm acid reflux?\n- Which dietary or lifestyle changes are most helpful for me?\n- What symptoms would indicate a need for urgent follow-up?",
     "metadata": {
       "disease_name": "GERD",
+      "aliases": "",
       "specialty": "Gastroenterologist & Hepatologist",
       "source": "NHS / CDC Educational Summary",
       "last_updated": "2026-12-25",
@@ -192,10 +884,375 @@
     }
   },
   {
+    "id": "heart_attack::0",
+    "content": "Heart attack \u2014 Overview\nA heart attack (myocardial infarction) is a life-threatening medical emergency caused by blocked blood flow to heart muscle. Classic signs include chest pressure or squeezing, pain spreading to the arm, jaw, or back, shortness of breath, sweating, or nausea.",
+    "metadata": {
+      "disease_name": "Heart attack",
+      "aliases": "chest pain, myocardial infarction, cardiac arrest, left arm pain, heart emergency",
+      "specialty": "Cardiologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "heart_attack.md"
+    }
+  },
+  {
+    "id": "heart_attack::1",
+    "content": "Heart attack \u2014 Safe Home Care\n- Do NOT rely on home care or wait to see if chest pain passes.\n- Stop all activity, sit upright calmly, and call local emergency services immediately (108 / 112 in India).\n- Do not drive yourself to the hospital.",
+    "metadata": {
+      "disease_name": "Heart attack",
+      "aliases": "chest pain, myocardial infarction, cardiac arrest, left arm pain, heart emergency",
+      "specialty": "Cardiologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "heart_attack.md"
+    }
+  },
+  {
+    "id": "heart_attack::2",
+    "content": "Heart attack \u2014 When to See a Doctor\nCall emergency services immediately for chest pressure, pain radiating to arm/jaw/back, unexplained sweating, sudden breathlessness, or faintness. Follow up with a cardiologist for ECG, troponin testing, and ongoing prevention after acute care.",
+    "metadata": {
+      "disease_name": "Heart attack",
+      "aliases": "chest pain, myocardial infarction, cardiac arrest, left arm pain, heart emergency",
+      "specialty": "Cardiologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "heart_attack.md"
+    }
+  },
+  {
+    "id": "heart_attack::3",
+    "content": "Heart attack \u2014 Questions for Your Doctor\n- What immediate cardiac tests (ECG, troponin, echo) are needed?\n- What blood pressure, lipid, and lifestyle targets protect my heart long term?\n- Which warning signs mean I must call emergency services right away?",
+    "metadata": {
+      "disease_name": "Heart attack",
+      "aliases": "chest pain, myocardial infarction, cardiac arrest, left arm pain, heart emergency",
+      "specialty": "Cardiologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "heart_attack.md"
+    }
+  },
+  {
+    "id": "hemorrhoids::0",
+    "content": "Dimorphic hemmorhoids(piles) \u2014 Overview\nHemorrhoids (piles) are swollen veins around the lower rectum or anus, often linked to constipation, straining, prolonged sitting, or pregnancy, and can cause painless bleeding, itching, or discomfort.",
+    "metadata": {
+      "disease_name": "Dimorphic hemmorhoids(piles)",
+      "aliases": "piles, hemorrhoids, rectal bleeding, painful bowel movement, anal swelling",
+      "specialty": "Gastroenterologist / General Surgeon",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "hemorrhoids.md"
+    }
+  },
+  {
+    "id": "hemorrhoids::1",
+    "content": "Dimorphic hemmorhoids(piles) \u2014 Safe Home Care\n- Increase fiber intake gradually (vegetables, fruits, oats) and drink plenty of water daily.\n- Avoid straining or sitting on the toilet for prolonged periods.\n- Take warm shallow sitz baths for 10\u201315 minutes to ease soreness and swelling.",
+    "metadata": {
+      "disease_name": "Dimorphic hemmorhoids(piles)",
+      "aliases": "piles, hemorrhoids, rectal bleeding, painful bowel movement, anal swelling",
+      "specialty": "Gastroenterologist / General Surgeon",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "hemorrhoids.md"
+    }
+  },
+  {
+    "id": "hemorrhoids::2",
+    "content": "Dimorphic hemmorhoids(piles) \u2014 When to See a Doctor\nHave any new rectal bleeding evaluated by a doctor to confirm the cause and rule out other bowel conditions. Seek urgent care for heavy bleeding, dizziness, fainting, severe worsening pain, or fever.",
+    "metadata": {
+      "disease_name": "Dimorphic hemmorhoids(piles)",
+      "aliases": "piles, hemorrhoids, rectal bleeding, painful bowel movement, anal swelling",
+      "specialty": "Gastroenterologist / General Surgeon",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "hemorrhoids.md"
+    }
+  },
+  {
+    "id": "hemorrhoids::3",
+    "content": "Dimorphic hemmorhoids(piles) \u2014 Questions for Your Doctor\n- Are my symptoms internal, external, or mixed hemorrhoids?\n- Should other causes of rectal bleeding be ruled out based on my age?\n- Which stool-softening or office-based options work best?",
+    "metadata": {
+      "disease_name": "Dimorphic hemmorhoids(piles)",
+      "aliases": "piles, hemorrhoids, rectal bleeding, painful bowel movement, anal swelling",
+      "specialty": "Gastroenterologist / General Surgeon",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "hemorrhoids.md"
+    }
+  },
+  {
+    "id": "hepatitis_a::0",
+    "content": "hepatitis A \u2014 Overview\nHepatitis A is a short-term viral liver infection spread through contaminated food or water. It can cause fatigue, nausea, fever, dark urine, abdominal discomfort, and jaundice.",
+    "metadata": {
+      "disease_name": "hepatitis A",
+      "aliases": "hep A, jaundice waterborne, acute hepatitis A, foodborne liver infection",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "hepatitis_a.md"
+    }
+  },
+  {
+    "id": "hepatitis_a::1",
+    "content": "hepatitis A \u2014 Safe Home Care\n- Rest well, stay hydrated, and eat small balanced meals as appetite returns.\n- Avoid all alcohol and unprescribed pain relievers or herbal remedies while recovering.\n- Wash hands thoroughly after using the toilet and avoid preparing food for others until cleared.",
+    "metadata": {
+      "disease_name": "hepatitis A",
+      "aliases": "hep A, jaundice waterborne, acute hepatitis A, foodborne liver infection",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "hepatitis_a.md"
+    }
+  },
+  {
+    "id": "hepatitis_a::2",
+    "content": "hepatitis A \u2014 When to See a Doctor\nSee a physician or gastroenterologist for blood confirmation and liver monitoring. Seek emergency care for persistent vomiting, severe abdominal pain, extreme drowsiness, confusion, or bleeding.",
+    "metadata": {
+      "disease_name": "hepatitis A",
+      "aliases": "hep A, jaundice waterborne, acute hepatitis A, foodborne liver infection",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "hepatitis_a.md"
+    }
+  },
+  {
+    "id": "hepatitis_a::3",
+    "content": "hepatitis A \u2014 Questions for Your Doctor\n- Do my household contacts need preventive Hepatitis A vaccination?\n- How often should liver function labs be repeated?\n- When is it safe to return to work and normal meals?",
+    "metadata": {
+      "disease_name": "hepatitis A",
+      "aliases": "hep A, jaundice waterborne, acute hepatitis A, foodborne liver infection",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "hepatitis_a.md"
+    }
+  },
+  {
+    "id": "hepatitis_b::0",
+    "content": "Hepatitis B \u2014 Overview\nHepatitis B is a viral infection affecting the liver, transmitted through blood or certain body fluids. It may be acute or become chronic, requiring long-term specialist monitoring.",
+    "metadata": {
+      "disease_name": "Hepatitis B",
+      "aliases": "hep B, HBV, chronic hepatitis B, liver virus",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "hepatitis_b.md"
+    }
+  },
+  {
+    "id": "hepatitis_b::1",
+    "content": "Hepatitis B \u2014 Safe Home Care\n- Avoid alcohol and review every new medicine or supplement with your doctor first.\n- Do not share razors, toothbrushes, or sharp personal items.\n- Follow regular scheduled liver blood test checkups even when feeling well.",
+    "metadata": {
+      "disease_name": "Hepatitis B",
+      "aliases": "hep B, HBV, chronic hepatitis B, liver virus",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "hepatitis_b.md"
+    }
+  },
+  {
+    "id": "hepatitis_b::2",
+    "content": "Hepatitis B \u2014 When to See a Doctor\nConsult a hepatologist or gastroenterologist for viral load testing, liver health checks, and vaccination guidance for family members. Seek urgent care for jaundice with confusion, severe swelling, vomiting blood, or dark tarry stools.",
+    "metadata": {
+      "disease_name": "Hepatitis B",
+      "aliases": "hep B, HBV, chronic hepatitis B, liver virus",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "hepatitis_b.md"
+    }
+  },
+  {
+    "id": "hepatitis_b::3",
+    "content": "Hepatitis B \u2014 Questions for Your Doctor\n- Is my infection acute or chronic based on serology markers?\n- Do I need antiviral treatment or periodic lab monitoring?\n- Should close contacts be screened and vaccinated?",
+    "metadata": {
+      "disease_name": "Hepatitis B",
+      "aliases": "hep B, HBV, chronic hepatitis B, liver virus",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "hepatitis_b.md"
+    }
+  },
+  {
+    "id": "hepatitis_c::0",
+    "content": "Hepatitis C \u2014 Overview\nHepatitis C is a blood-borne viral infection that often causes no early symptoms but can lead to long-term liver inflammation. Modern oral direct-acting antiviral therapies cure most cases.",
+    "metadata": {
+      "disease_name": "Hepatitis C",
+      "aliases": "hep C, HCV, bloodborne liver infection",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "hepatitis_c.md"
+    }
+  },
+  {
+    "id": "hepatitis_c::1",
+    "content": "Hepatitis C \u2014 Safe Home Care\n- Avoid alcohol completely and confirm all medications/supplements with your specialist.\n- Do not share razors, nail clippers, or sharp personal care tools.\n- Keep follow-up appointments for confirmatory RNA testing and fibrosis assessment.",
+    "metadata": {
+      "disease_name": "Hepatitis C",
+      "aliases": "hep C, HCV, bloodborne liver infection",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "hepatitis_c.md"
+    }
+  },
+  {
+    "id": "hepatitis_c::2",
+    "content": "Hepatitis C \u2014 When to See a Doctor\nSee a hepatologist for confirmatory HCV RNA testing and treatment eligibility. Seek urgent care for yellowing eyes, confusion, severe abdominal swelling, or gastrointestinal bleeding.",
+    "metadata": {
+      "disease_name": "Hepatitis C",
+      "aliases": "hep C, HCV, bloodborne liver infection",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "hepatitis_c.md"
+    }
+  },
+  {
+    "id": "hepatitis_c::3",
+    "content": "Hepatitis C \u2014 Questions for Your Doctor\n- Am I a candidate for short-course curative antiviral therapy?\n- What baseline liver scans or lab tests are needed?\n- Are Hepatitis A and B vaccines recommended for extra protection?",
+    "metadata": {
+      "disease_name": "Hepatitis C",
+      "aliases": "hep C, HCV, bloodborne liver infection",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "hepatitis_c.md"
+    }
+  },
+  {
+    "id": "hepatitis_d::0",
+    "content": "Hepatitis D \u2014 Overview\nHepatitis D (delta hepatitis) is a liver infection that occurs only in people who also carry Hepatitis B. Co-infection can increase the risk of liver inflammation and requires specialist oversight.",
+    "metadata": {
+      "disease_name": "Hepatitis D",
+      "aliases": "hep D, HDV, delta hepatitis",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "hepatitis_d.md"
+    }
+  },
+  {
+    "id": "hepatitis_d::1",
+    "content": "Hepatitis D \u2014 Safe Home Care\n- Strictly avoid alcohol and unprescribed herbal or pain medicines.\n- Follow a balanced diet and keep scheduled liver monitoring appointments.\n- Protect close contacts through Hepatitis B screening and vaccination.",
+    "metadata": {
+      "disease_name": "Hepatitis D",
+      "aliases": "hep D, HDV, delta hepatitis",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "hepatitis_d.md"
+    }
+  },
+  {
+    "id": "hepatitis_d::2",
+    "content": "Hepatitis D \u2014 When to See a Doctor\nConsult a hepatologist promptly for specialized viral monitoring and coordinated Hepatitis B/D care. Seek emergency care for mental confusion, vomiting blood, high fever, or sudden abdominal swelling.",
+    "metadata": {
+      "disease_name": "Hepatitis D",
+      "aliases": "hep D, HDV, delta hepatitis",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "hepatitis_d.md"
+    }
+  },
+  {
+    "id": "hepatitis_d::3",
+    "content": "Hepatitis D \u2014 Questions for Your Doctor\n- How is my Hepatitis B/D co-infection being monitored?\n- What treatment options or referral centers apply in my case?\n- Which lifestyle steps best protect my remaining liver reserve?",
+    "metadata": {
+      "disease_name": "Hepatitis D",
+      "aliases": "hep D, HDV, delta hepatitis",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "hepatitis_d.md"
+    }
+  },
+  {
+    "id": "hepatitis_e::0",
+    "content": "Hepatitis E \u2014 Overview\nHepatitis E is a viral liver infection typically spread through contaminated drinking water. Most healthy adults recover over weeks with supportive care, though pregnancy and chronic liver disease carry higher risk.",
+    "metadata": {
+      "disease_name": "Hepatitis E",
+      "aliases": "hep E, HEV, waterborne jaundice",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "hepatitis_e.md"
+    }
+  },
+  {
+    "id": "hepatitis_e::1",
+    "content": "Hepatitis E \u2014 Safe Home Care\n- Drink only boiled or reliably purified water and rest as needed.\n- Avoid all alcohol and unapproved medications or herbal remedies.\n- Eat light, frequent meals and maintain careful hand hygiene.",
+    "metadata": {
+      "disease_name": "Hepatitis E",
+      "aliases": "hep E, HEV, waterborne jaundice",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "hepatitis_e.md"
+    }
+  },
+  {
+    "id": "hepatitis_e::2",
+    "content": "Hepatitis E \u2014 When to See a Doctor\nSeek medical review promptly\u2014especially during pregnancy, older age, or existing liver disease. Seek emergency care for confusion, severe vomiting, extreme weakness, or bleeding.",
+    "metadata": {
+      "disease_name": "Hepatitis E",
+      "aliases": "hep E, HEV, waterborne jaundice",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "hepatitis_e.md"
+    }
+  },
+  {
+    "id": "hepatitis_e::3",
+    "content": "Hepatitis E \u2014 Questions for Your Doctor\n- Do I need repeat liver panel checks during recovery?\n- Are there extra precautions needed for anyone pregnant in my household?\n- What safe water practices reduce future exposure?",
+    "metadata": {
+      "disease_name": "Hepatitis E",
+      "aliases": "hep E, HEV, waterborne jaundice",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "hepatitis_e.md"
+    }
+  },
+  {
     "id": "hypertension::0",
     "content": "Hypertension \u2014 Overview\nHypertension (high blood pressure) often causes no obvious symptoms, which is why regular blood pressure checks are important for protecting heart, kidney, and brain health.",
     "metadata": {
       "disease_name": "Hypertension",
+      "aliases": "",
       "specialty": "Cardiologist",
       "source": "WHO / CDC Educational Summary",
       "last_updated": "2026-12-25",
@@ -208,6 +1265,7 @@
     "content": "Hypertension \u2014 Safe Home Care\n- Limit excess salt intake and focus on balanced meals with vegetables, fruits, and whole grains.\n- Stay physically active as cleared by your healthcare professional.\n- Manage stress, prioritize regular sleep, and avoid tobacco.\n- Keep a home blood pressure log with times and readings to share with your doctor.",
     "metadata": {
       "disease_name": "Hypertension",
+      "aliases": "",
       "specialty": "Cardiologist",
       "source": "WHO / CDC Educational Summary",
       "last_updated": "2026-12-25",
@@ -220,6 +1278,7 @@
     "content": "Hypertension \u2014 When to See a Doctor\nSchedule a routine visit for repeated elevated readings. Seek immediate emergency care if very high blood pressure comes with chest pain, shortness of breath, vision changes, severe headache, or numbness.",
     "metadata": {
       "disease_name": "Hypertension",
+      "aliases": "",
       "specialty": "Cardiologist",
       "source": "WHO / CDC Educational Summary",
       "last_updated": "2026-12-25",
@@ -232,6 +1291,7 @@
     "content": "Hypertension \u2014 Questions for Your Doctor\n- What blood pressure target range is appropriate for me?\n- How often should I check and log readings at home?\n- What daily habits will have the biggest positive impact?",
     "metadata": {
       "disease_name": "Hypertension",
+      "aliases": "",
       "specialty": "Cardiologist",
       "source": "WHO / CDC Educational Summary",
       "last_updated": "2026-12-25",
@@ -240,10 +1300,323 @@
     }
   },
   {
+    "id": "hyperthyroidism::0",
+    "content": "Hyperthyroidism \u2014 Overview\nHyperthyroidism happens when the thyroid gland produces excess hormone, speeding up metabolism and causing symptoms such as racing heartbeat, weight loss, tremors, anxiety, sweating, or heat intolerance.",
+    "metadata": {
+      "disease_name": "Hyperthyroidism",
+      "aliases": "overactive thyroid, high thyroid, fast heartbeat, heat intolerance, thyroid weight loss",
+      "specialty": "Endocrinologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "hyperthyroidism.md"
+    }
+  },
+  {
+    "id": "hyperthyroidism::1",
+    "content": "Hyperthyroidism \u2014 Safe Home Care\n- Limit excess caffeine and energy drinks that can worsen palpitations and tremors.\n- Note resting pulse, sleep quality, and weight changes to share with your doctor.\n- Never start or adjust iodine supplements or thyroid medicines without medical supervision.",
+    "metadata": {
+      "disease_name": "Hyperthyroidism",
+      "aliases": "overactive thyroid, high thyroid, fast heartbeat, heat intolerance, thyroid weight loss",
+      "specialty": "Endocrinologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "hyperthyroidism.md"
+    }
+  },
+  {
+    "id": "hyperthyroidism::2",
+    "content": "Hyperthyroidism \u2014 When to See a Doctor\nConsult an endocrinologist for TSH, Free T3/T4, and antibody or imaging tests. Seek urgent care for very fast/irregular heartbeat, high fever, agitation, chest pain, or shortness of breath.",
+    "metadata": {
+      "disease_name": "Hyperthyroidism",
+      "aliases": "overactive thyroid, high thyroid, fast heartbeat, heat intolerance, thyroid weight loss",
+      "specialty": "Endocrinologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "hyperthyroidism.md"
+    }
+  },
+  {
+    "id": "hyperthyroidism::3",
+    "content": "Hyperthyroidism \u2014 Questions for Your Doctor\n- What is causing my overactive thyroid (nodule, Graves', or thyroiditis)?\n- Which lab schedule tracks my hormone levels safely?\n- What warning symptoms require urgent emergency care?",
+    "metadata": {
+      "disease_name": "Hyperthyroidism",
+      "aliases": "overactive thyroid, high thyroid, fast heartbeat, heat intolerance, thyroid weight loss",
+      "specialty": "Endocrinologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "hyperthyroidism.md"
+    }
+  },
+  {
+    "id": "hypoglycemia::0",
+    "content": "Hypoglycemia \u2014 Overview\nHypoglycemia occurs when blood glucose drops below normal\u2014most commonly in people taking insulin or certain diabetes medicines\u2014causing shakiness, sweating, dizziness, hunger, or confusion.",
+    "metadata": {
+      "disease_name": "Hypoglycemia",
+      "aliases": "low blood sugar, shakiness, sweating dizzy sugar drop, blood sugar crash",
+      "specialty": "Endocrinologist / General Physician",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "hypoglycemia.md"
+    }
+  },
+  {
+    "id": "hypoglycemia::1",
+    "content": "Hypoglycemia \u2014 Safe Home Care\n- If conscious and able to swallow safely, follow clinician guidance for fast-acting glucose (15g carbs, recheck in 15 min) and follow with a balanced snack.\n- Do not skip meals or delay eating after diabetes medications.\n- Log the timing, meal, exercise, and dose before each low reading.",
+    "metadata": {
+      "disease_name": "Hypoglycemia",
+      "aliases": "low blood sugar, shakiness, sweating dizzy sugar drop, blood sugar crash",
+      "specialty": "Endocrinologist / General Physician",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "hypoglycemia.md"
+    }
+  },
+  {
+    "id": "hypoglycemia::2",
+    "content": "Hypoglycemia \u2014 When to See a Doctor\nSee your endocrinologist promptly if low readings happen repeatedly so medications can be adjusted safely. Call emergency services immediately if someone is confused, unable to swallow, having a seizure, or loses consciousness.",
+    "metadata": {
+      "disease_name": "Hypoglycemia",
+      "aliases": "low blood sugar, shakiness, sweating dizzy sugar drop, blood sugar crash",
+      "specialty": "Endocrinologist / General Physician",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "hypoglycemia.md"
+    }
+  },
+  {
+    "id": "hypoglycemia::3",
+    "content": "Hypoglycemia \u2014 Questions for Your Doctor\n- Do my medication doses or meal timings need adjustment?\n- Should I carry rapid glucose tabs or emergency glucagon?\n- What overnight checks help prevent nocturnal lows?",
+    "metadata": {
+      "disease_name": "Hypoglycemia",
+      "aliases": "low blood sugar, shakiness, sweating dizzy sugar drop, blood sugar crash",
+      "specialty": "Endocrinologist / General Physician",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "hypoglycemia.md"
+    }
+  },
+  {
+    "id": "hypothyroidism::0",
+    "content": "Hypothyroidism \u2014 Overview\nHypothyroidism occurs when the thyroid gland does not produce enough hormone, slowing metabolism and leading to fatigue, weight gain, constipation, dry skin, hair thinning, or feeling unusually cold.",
+    "metadata": {
+      "disease_name": "Hypothyroidism",
+      "aliases": "underactive thyroid, low thyroid, weight gain fatigue, cold intolerance",
+      "specialty": "Endocrinologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "hypothyroidism.md"
+    }
+  },
+  {
+    "id": "hypothyroidism::1",
+    "content": "Hypothyroidism \u2014 Safe Home Care\n- Track persistent symptoms like energy, mood, sleep, and cold sensitivity for your visit.\n- Take any prescribed thyroid replacement consistently as directed\u2014often on an empty stomach, separated from calcium or iron.\n- Maintain regular balanced nutrition and gentle daily activity.",
+    "metadata": {
+      "disease_name": "Hypothyroidism",
+      "aliases": "underactive thyroid, low thyroid, weight gain fatigue, cold intolerance",
+      "specialty": "Endocrinologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "hypothyroidism.md"
+    }
+  },
+  {
+    "id": "hypothyroidism::2",
+    "content": "Hypothyroidism \u2014 When to See a Doctor\nSee an endocrinologist or physician for TSH and Free T4 testing. Seek urgent care for severe drowsiness, confusion, extreme cold intolerance, slow heartbeat, or marked facial/leg swelling.",
+    "metadata": {
+      "disease_name": "Hypothyroidism",
+      "aliases": "underactive thyroid, low thyroid, weight gain fatigue, cold intolerance",
+      "specialty": "Endocrinologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "hypothyroidism.md"
+    }
+  },
+  {
+    "id": "hypothyroidism::3",
+    "content": "Hypothyroidism \u2014 Questions for Your Doctor\n- How often should TSH be rechecked after starting or adjusting treatment?\n- Which foods or supplements interact with thyroid absorption?\n- Could other causes like anemia or vitamin D deficiency add to my fatigue?",
+    "metadata": {
+      "disease_name": "Hypothyroidism",
+      "aliases": "underactive thyroid, low thyroid, weight gain fatigue, cold intolerance",
+      "specialty": "Endocrinologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "hypothyroidism.md"
+    }
+  },
+  {
+    "id": "impetigo::0",
+    "content": "Impetigo \u2014 Overview\nImpetigo is a contagious bacterial skin infection that causes red sores or blisters\u2014often around the nose, mouth, or limbs\u2014that rupture and form yellowish honey-colored crusts.",
+    "metadata": {
+      "disease_name": "Impetigo",
+      "aliases": "honey crusted sores, bacterial skin infection, weeping skin sores",
+      "specialty": "Dermatologist / General Physician",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "impetigo.md"
+    }
+  },
+  {
+    "id": "impetigo::1",
+    "content": "Impetigo \u2014 Safe Home Care\n- Wash hands frequently and avoid touching, scratching, or sharing towels and linens.\n- Gently clean crusted areas with mild soap and lukewarm water as advised by a clinician.\n- Keep affected patches loosely covered to lower spread to others.",
+    "metadata": {
+      "disease_name": "Impetigo",
+      "aliases": "honey crusted sores, bacterial skin infection, weeping skin sores",
+      "specialty": "Dermatologist / General Physician",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "impetigo.md"
+    }
+  },
+  {
+    "id": "impetigo::2",
+    "content": "Impetigo \u2014 When to See a Doctor\nConsult a doctor promptly because impetigo usually requires prescribed topical or oral antibiotics to clear safely and prevent spread. Seek urgent care for fever, spreading warmth/redness, deep pain, or dark urine.",
+    "metadata": {
+      "disease_name": "Impetigo",
+      "aliases": "honey crusted sores, bacterial skin infection, weeping skin sores",
+      "specialty": "Dermatologist / General Physician",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "impetigo.md"
+    }
+  },
+  {
+    "id": "impetigo::3",
+    "content": "Impetigo \u2014 Questions for Your Doctor\n- Do I need topical ointment or a short course of oral antibiotics?\n- When can I stop isolating or resume school/work safely?\n- How should I clean household items to prevent reinfection?",
+    "metadata": {
+      "disease_name": "Impetigo",
+      "aliases": "honey crusted sores, bacterial skin infection, weeping skin sores",
+      "specialty": "Dermatologist / General Physician",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "impetigo.md"
+    }
+  },
+  {
+    "id": "jaundice::0",
+    "content": "Jaundice \u2014 Overview\nJaundice causes yellowing of the skin and whites of the eyes due to elevated bilirubin in the blood. It is a sign of an underlying liver, gallbladder, bile duct, or blood condition\u2014not a disease by itself.",
+    "metadata": {
+      "disease_name": "Jaundice",
+      "aliases": "yellow eyes, yellow skin, bilirubin high, dark urine, liver yellowing",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "jaundice.md"
+    }
+  },
+  {
+    "id": "jaundice::1",
+    "content": "Jaundice \u2014 Safe Home Care\n- Avoid all alcohol and unprescribed herbal remedies or pain relievers until evaluated.\n- Drink clean, safe water and rest while arranging prompt testing.\n- Note urine color, stool color, fever, or any recent new medications.",
+    "metadata": {
+      "disease_name": "Jaundice",
+      "aliases": "yellow eyes, yellow skin, bilirubin high, dark urine, liver yellowing",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "jaundice.md"
+    }
+  },
+  {
+    "id": "jaundice::2",
+    "content": "Jaundice \u2014 When to See a Doctor\nPrompt medical evaluation with liver function tests, bilirubin, and ultrasound is essential to identify the root cause. Seek emergency care for fever with chills, severe abdominal pain, confusion, drowsiness, or bleeding.",
+    "metadata": {
+      "disease_name": "Jaundice",
+      "aliases": "yellow eyes, yellow skin, bilirubin high, dark urine, liver yellowing",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "jaundice.md"
+    }
+  },
+  {
+    "id": "jaundice::3",
+    "content": "Jaundice \u2014 Questions for Your Doctor\n- Is the high bilirubin from liver inflammation, bile blockage, or blood breakdown?\n- Which lab tests and scans should be ordered today?\n- Are there infectious precautions for my family until tests return?",
+    "metadata": {
+      "disease_name": "Jaundice",
+      "aliases": "yellow eyes, yellow skin, bilirubin high, dark urine, liver yellowing",
+      "specialty": "Gastroenterologist / Hepatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "jaundice.md"
+    }
+  },
+  {
+    "id": "malaria::0",
+    "content": "Malaria \u2014 Overview\nMalaria is a mosquito-borne parasitic illness causing cyclical fever, intense shivering/chills, sweating, headache, body aches, nausea, and fatigue.",
+    "metadata": {
+      "disease_name": "Malaria",
+      "aliases": "chills fever, shivering fever, mosquito parasite fever",
+      "specialty": "General Physician / Infectious Disease Specialist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "malaria.md"
+    }
+  },
+  {
+    "id": "malaria::1",
+    "content": "Malaria \u2014 Safe Home Care\n- Use mosquito nets/repellents to protect yourself and prevent transmitting infection to others.\n- Stay hydrated with water or ORS and rest while waiting for rapid blood testing.\n- Do not self-start leftover antibiotics or antimalarials\u2014species-specific dosing matters.",
+    "metadata": {
+      "disease_name": "Malaria",
+      "aliases": "chills fever, shivering fever, mosquito parasite fever",
+      "specialty": "General Physician / Infectious Disease Specialist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "malaria.md"
+    }
+  },
+  {
+    "id": "malaria::2",
+    "content": "Malaria \u2014 When to See a Doctor\nGet prompt clinical testing (blood smear / rapid antigen test) for any unexplained fever with chills, especially after mosquito exposure or travel. Seek emergency care for confusion, seizures, severe anemia, yellowing eyes, dark urine, or trouble breathing.",
+    "metadata": {
+      "disease_name": "Malaria",
+      "aliases": "chills fever, shivering fever, mosquito parasite fever",
+      "specialty": "General Physician / Infectious Disease Specialist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "malaria.md"
+    }
+  },
+  {
+    "id": "malaria::3",
+    "content": "Malaria \u2014 Questions for Your Doctor\n- Which malaria species test should be done and when should fever be rechecked?\n- Do I need to complete the full prescribed course even if fever drops early?\n- What warning signs mean severe malaria requiring hospital care?",
+    "metadata": {
+      "disease_name": "Malaria",
+      "aliases": "chills fever, shivering fever, mosquito parasite fever",
+      "specialty": "General Physician / Infectious Disease Specialist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "malaria.md"
+    }
+  },
+  {
     "id": "migraine::0",
     "content": "Migraine \u2014 Overview\nA migraine is a recurring headache disorder that typically causes moderate to severe throbbing pain, often on one side of the head, and may come with nausea or sensitivity to light and sound.",
     "metadata": {
       "disease_name": "Migraine",
+      "aliases": "",
       "specialty": "Neurologist",
       "source": "NHS / WHO Educational Summary",
       "last_updated": "2026-12-25",
@@ -256,6 +1629,7 @@
     "content": "Migraine \u2014 Safe Home Care\n- Rest in a quiet, darkened room during an attack.\n- Place a cool or warm cloth across your forehead or neck.\n- Sip water regularly and keep a consistent sleep and meal schedule.\n- Track potential triggers such as stress, skipped meals, bright screens, or dehydration in a headache diary.",
     "metadata": {
       "disease_name": "Migraine",
+      "aliases": "",
       "specialty": "Neurologist",
       "source": "NHS / WHO Educational Summary",
       "last_updated": "2026-12-25",
@@ -268,6 +1642,7 @@
     "content": "Migraine \u2014 When to See a Doctor\nSee a neurologist promptly if headaches become more frequent, disrupt daily life, or change in pattern. Seek emergency care for a sudden \"thunderclap\" headache, fever with stiff neck, weakness, confusion, or slurred speech.",
     "metadata": {
       "disease_name": "Migraine",
+      "aliases": "",
       "specialty": "Neurologist",
       "source": "NHS / WHO Educational Summary",
       "last_updated": "2026-12-25",
@@ -280,11 +1655,480 @@
     "content": "Migraine \u2014 Questions for Your Doctor\n- What triggers might be contributing to my headaches?\n- Would keeping a headache log help guide my care plan?\n- When should I seek urgent evaluation instead of resting at home?",
     "metadata": {
       "disease_name": "Migraine",
+      "aliases": "",
       "specialty": "Neurologist",
       "source": "NHS / WHO Educational Summary",
       "last_updated": "2026-12-25",
       "section": "Questions for Your Doctor",
       "file": "migraine.md"
+    }
+  },
+  {
+    "id": "osteoarthritis::0",
+    "content": "Osteoarthristis \u2014 Overview\nOsteoarthritis is a common joint condition in which protective cartilage gradually wears down over time\u2014most often affecting knees, hips, hands, or spine\u2014causing stiffness, aching, and reduced flexibility.",
+    "metadata": {
+      "disease_name": "Osteoarthristis",
+      "aliases": "osteoarthritis, knee pain, cartilage wear, degenerative joint pain",
+      "specialty": "Orthopedist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "osteoarthritis.md"
+    }
+  },
+  {
+    "id": "osteoarthritis::1",
+    "content": "Osteoarthristis \u2014 Safe Home Care\n- Strengthen supporting muscles with low-impact exercise such as walking, cycling, or water therapy.\n- Apply warmth before activity for stiffness or a cool pack afterward for mild soreness.\n- Maintain a comfortable healthy weight to reduce pressure on knees and hips.",
+    "metadata": {
+      "disease_name": "Osteoarthristis",
+      "aliases": "osteoarthritis, knee pain, cartilage wear, degenerative joint pain",
+      "specialty": "Orthopedist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "osteoarthritis.md"
+    }
+  },
+  {
+    "id": "osteoarthritis::2",
+    "content": "Osteoarthristis \u2014 When to See a Doctor\nConsult an orthopedist or physiotherapist for a tailored strengthening plan and pain management options. Seek urgent evaluation for sudden joint locking, severe swelling, redness, fever, or inability to bear weight.",
+    "metadata": {
+      "disease_name": "Osteoarthristis",
+      "aliases": "osteoarthritis, knee pain, cartilage wear, degenerative joint pain",
+      "specialty": "Orthopedist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "osteoarthritis.md"
+    }
+  },
+  {
+    "id": "osteoarthritis::3",
+    "content": "Osteoarthristis \u2014 Questions for Your Doctor\n- Which targeted physiotherapy exercises best protect my affected joint?\n- Would a knee/joint X-ray change my care plan right now?\n- What safe daily pain-relief strategies fit my health history?",
+    "metadata": {
+      "disease_name": "Osteoarthristis",
+      "aliases": "osteoarthritis, knee pain, cartilage wear, degenerative joint pain",
+      "specialty": "Orthopedist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "osteoarthritis.md"
+    }
+  },
+  {
+    "id": "paralysis_brain_hemorrhage::0",
+    "content": "Paralysis (brain hemorrhage) \u2014 Overview\nSudden weakness, numbness, or paralysis on one side of the body\u2014often with facial drooping, speech trouble, vision loss, or severe headache\u2014may signal a brain hemorrhage or stroke. This is a critical medical emergency.",
+    "metadata": {
+      "disease_name": "Paralysis (brain hemorrhage)",
+      "aliases": "stroke, brain bleed, weakness one side, facial droop, slurred speech, paralysis",
+      "specialty": "Neurologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "paralysis_brain_hemorrhage.md"
+    }
+  },
+  {
+    "id": "paralysis_brain_hemorrhage::1",
+    "content": "Paralysis (brain hemorrhage) \u2014 Safe Home Care\n- Do NOT wait or attempt home remedies\u2014time-critical emergency care saves brain tissue.\n- Call emergency services immediately (108 / 112 in India) and note the exact time symptoms started.\n- Do not give food, water, or aspirin/blood thinners before hospital brain imaging.",
+    "metadata": {
+      "disease_name": "Paralysis (brain hemorrhage)",
+      "aliases": "stroke, brain bleed, weakness one side, facial droop, slurred speech, paralysis",
+      "specialty": "Neurologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "paralysis_brain_hemorrhage.md"
+    }
+  },
+  {
+    "id": "paralysis_brain_hemorrhage::2",
+    "content": "Paralysis (brain hemorrhage) \u2014 When to See a Doctor\nEmergency CT/MRI imaging in a stroke-capable hospital is mandatory immediately. Ongoing rehabilitation is guided by a neurologist, physiotherapist, and speech therapist.",
+    "metadata": {
+      "disease_name": "Paralysis (brain hemorrhage)",
+      "aliases": "stroke, brain bleed, weakness one side, facial droop, slurred speech, paralysis",
+      "specialty": "Neurologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "paralysis_brain_hemorrhage.md"
+    }
+  },
+  {
+    "id": "paralysis_brain_hemorrhage::3",
+    "content": "Paralysis (brain hemorrhage) \u2014 Questions for Your Doctor\n- What blood pressure and stroke-risk controls are most critical going forward?\n- When should structured physiotherapy and speech rehab begin?\n- Which emergency warning signs require calling 108/112 again immediately?",
+    "metadata": {
+      "disease_name": "Paralysis (brain hemorrhage)",
+      "aliases": "stroke, brain bleed, weakness one side, facial droop, slurred speech, paralysis",
+      "specialty": "Neurologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "paralysis_brain_hemorrhage.md"
+    }
+  },
+  {
+    "id": "peptic_ulcer_disease::0",
+    "content": "Peptic ulcer diseae \u2014 Overview\nPeptic ulcer disease involves open sores in the lining of the stomach or upper small intestine\u2014most often linked to H. pylori infection or frequent NSAID painkiller use\u2014causing gnawing or burning upper abdominal pain.",
+    "metadata": {
+      "disease_name": "Peptic ulcer diseae",
+      "aliases": "peptic ulcer, stomach ulcer, gastric ulcer, burning stomach pain, ulcer disease",
+      "specialty": "Gastroenterologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "peptic_ulcer_disease.md"
+    }
+  },
+  {
+    "id": "peptic_ulcer_disease::1",
+    "content": "Peptic ulcer diseae \u2014 Safe Home Care\n- Avoid NSAID painkillers (ibuprofen, aspirin, diclofenac) unless directed by your doctor.\n- Skip smoking, alcohol, very spicy meals, and late-night heavy eating while healing.\n- Eat smaller, regular meals and note whether pain worsens on an empty stomach or after eating.",
+    "metadata": {
+      "disease_name": "Peptic ulcer diseae",
+      "aliases": "peptic ulcer, stomach ulcer, gastric ulcer, burning stomach pain, ulcer disease",
+      "specialty": "Gastroenterologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "peptic_ulcer_disease.md"
+    }
+  },
+  {
+    "id": "peptic_ulcer_disease::2",
+    "content": "Peptic ulcer diseae \u2014 When to See a Doctor\nSee a gastroenterologist for H. pylori testing or endoscopy evaluation. Seek emergency care immediately for vomiting blood or coffee-ground material, black tarry stools, sudden severe belly pain, or fainting.",
+    "metadata": {
+      "disease_name": "Peptic ulcer diseae",
+      "aliases": "peptic ulcer, stomach ulcer, gastric ulcer, burning stomach pain, ulcer disease",
+      "specialty": "Gastroenterologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "peptic_ulcer_disease.md"
+    }
+  },
+  {
+    "id": "peptic_ulcer_disease::3",
+    "content": "Peptic ulcer diseae \u2014 Questions for Your Doctor\n- Should I be tested for H. pylori infection?\n- Is upper endoscopy recommended based on my symptoms?\n- Which pain relievers are safer for my stomach?",
+    "metadata": {
+      "disease_name": "Peptic ulcer diseae",
+      "aliases": "peptic ulcer, stomach ulcer, gastric ulcer, burning stomach pain, ulcer disease",
+      "specialty": "Gastroenterologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "peptic_ulcer_disease.md"
+    }
+  },
+  {
+    "id": "pneumonia::0",
+    "content": "Pneumonia \u2014 Overview\nPneumonia is an infection of the lung air sacs (bacterial, viral, or fungal) causing cough with phlegm, fever, chills, chest pain when breathing or coughing, fatigue, and shortness of breath.",
+    "metadata": {
+      "disease_name": "Pneumonia",
+      "aliases": "lung infection, chest infection, wet cough fever, bacterial pneumonia, viral pneumonia",
+      "specialty": "Pulmonologist / General Physician",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "pneumonia.md"
+    }
+  },
+  {
+    "id": "pneumonia::1",
+    "content": "Pneumonia \u2014 Safe Home Care\n- Rest generously, drink warm fluids, and monitor breathing rate and temperature.\n- Avoid smoke, dust, and strong fumes that irritate healing airways.\n- Finish every prescribed antibiotic dose exactly as instructed if bacterial pneumonia is diagnosed.",
+    "metadata": {
+      "disease_name": "Pneumonia",
+      "aliases": "lung infection, chest infection, wet cough fever, bacterial pneumonia, viral pneumonia",
+      "specialty": "Pulmonologist / General Physician",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "pneumonia.md"
+    }
+  },
+  {
+    "id": "pneumonia::2",
+    "content": "Pneumonia \u2014 When to See a Doctor\nSeek prompt medical exam, oxygen check, and chest X-ray if you have fever with persistent cough or breathlessness. Go to emergency care immediately for bluish lips, rapid labored breathing, confusion, severe chest pain, or low oxygen readings.",
+    "metadata": {
+      "disease_name": "Pneumonia",
+      "aliases": "lung infection, chest infection, wet cough fever, bacterial pneumonia, viral pneumonia",
+      "specialty": "Pulmonologist / General Physician",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "pneumonia.md"
+    }
+  },
+  {
+    "id": "pneumonia::3",
+    "content": "Pneumonia \u2014 Questions for Your Doctor\n- Do I need a chest X-ray or oxygen saturation monitoring?\n- Is this likely viral or bacterial, and how soon should fever improve?\n- Should I consider pneumococcal or seasonal flu vaccines once recovered?",
+    "metadata": {
+      "disease_name": "Pneumonia",
+      "aliases": "lung infection, chest infection, wet cough fever, bacterial pneumonia, viral pneumonia",
+      "specialty": "Pulmonologist / General Physician",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "pneumonia.md"
+    }
+  },
+  {
+    "id": "psoriasis::0",
+    "content": "Psoriasis \u2014 Overview\nPsoriasis is a chronic immune-mediated skin condition causing raised, dry, scaly patches (plaques) that may itch or feel sore\u2014commonly on the elbows, knees, scalp, or lower back.",
+    "metadata": {
+      "disease_name": "Psoriasis",
+      "aliases": "scaly plaques, silvery skin scales, chronic skin rash, plaque psoriasis",
+      "specialty": "Dermatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "psoriasis.md"
+    }
+  },
+  {
+    "id": "psoriasis::1",
+    "content": "Psoriasis \u2014 Safe Home Care\n- Apply thick, fragrance-free moisturizers promptly after bathing with lukewarm water.\n- Avoid harsh soaps, scratching, or picking plaques to prevent flare-ups.\n- Track personal triggers such as stress, cold weather, skin injury, or throat infections.",
+    "metadata": {
+      "disease_name": "Psoriasis",
+      "aliases": "scaly plaques, silvery skin scales, chronic skin rash, plaque psoriasis",
+      "specialty": "Dermatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "psoriasis.md"
+    }
+  },
+  {
+    "id": "psoriasis::2",
+    "content": "Psoriasis \u2014 When to See a Doctor\nConsult a dermatologist for targeted topical, phototherapy, or systemic treatment options. Mention any morning joint pain, swollen fingers/toes, or nail changes (which may signal psoriatic arthritis).",
+    "metadata": {
+      "disease_name": "Psoriasis",
+      "aliases": "scaly plaques, silvery skin scales, chronic skin rash, plaque psoriasis",
+      "specialty": "Dermatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "psoriasis.md"
+    }
+  },
+  {
+    "id": "psoriasis::3",
+    "content": "Psoriasis \u2014 Questions for Your Doctor\n- Which daily skin barrier and topical plan fits the areas affected?\n- Could stress or medications be triggering my flare-ups?\n- Should I be screened for psoriatic arthritis?",
+    "metadata": {
+      "disease_name": "Psoriasis",
+      "aliases": "scaly plaques, silvery skin scales, chronic skin rash, plaque psoriasis",
+      "specialty": "Dermatologist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "psoriasis.md"
+    }
+  },
+  {
+    "id": "tuberculosis::0",
+    "content": "Tuberculosis \u2014 Overview\nTuberculosis (TB) is a bacterial infection\u2014most commonly affecting the lungs\u2014causing a cough lasting over 2\u20133 weeks, night sweats, low-grade fever, fatigue, appetite loss, and unintentional weight loss.",
+    "metadata": {
+      "disease_name": "Tuberculosis",
+      "aliases": "TB, persistent cough blood, night sweats weight loss, pulmonary TB",
+      "specialty": "Pulmonologist / Infectious Disease Specialist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "tuberculosis.md"
+    }
+  },
+  {
+    "id": "tuberculosis::1",
+    "content": "Tuberculosis \u2014 Safe Home Care\n- Cover your mouth when coughing, ventilate living spaces well, and wear a mask around others until evaluated.\n- Do not interrupt or skip prescribed TB medicines\u2014incomplete treatment causes dangerous drug resistance.\n- Eat protein-rich, nourishing meals and rest during recovery.",
+    "metadata": {
+      "disease_name": "Tuberculosis",
+      "aliases": "TB, persistent cough blood, night sweats weight loss, pulmonary TB",
+      "specialty": "Pulmonologist / Infectious Disease Specialist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "tuberculosis.md"
+    }
+  },
+  {
+    "id": "tuberculosis::2",
+    "content": "Tuberculosis \u2014 When to See a Doctor\nSeek prompt evaluation with sputum testing and chest X-ray for any cough lasting longer than 2 weeks. Seek urgent care for coughing up blood, severe shortness of breath, high fever, stiff neck, or confusion.",
+    "metadata": {
+      "disease_name": "Tuberculosis",
+      "aliases": "TB, persistent cough blood, night sweats weight loss, pulmonary TB",
+      "specialty": "Pulmonologist / Infectious Disease Specialist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "tuberculosis.md"
+    }
+  },
+  {
+    "id": "tuberculosis::3",
+    "content": "Tuberculosis \u2014 Questions for Your Doctor\n- Should I complete sputum molecular testing and a chest X-ray?\n- Should close household contacts be screened for TB?\n- What support helps ensure complete adherence to the full therapy course?",
+    "metadata": {
+      "disease_name": "Tuberculosis",
+      "aliases": "TB, persistent cough blood, night sweats weight loss, pulmonary TB",
+      "specialty": "Pulmonologist / Infectious Disease Specialist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "tuberculosis.md"
+    }
+  },
+  {
+    "id": "typhoid::0",
+    "content": "Typhoid \u2014 Overview\nTyphoid (enteric) fever is a bacterial infection spread through contaminated food or water, causing prolonged rising fever, headache, weakness, stomach pain, and constipation or diarrhea.",
+    "metadata": {
+      "disease_name": "Typhoid",
+      "aliases": "enteric fever, typhoid fever, sustained fever stomach pain, salmonella typhi",
+      "specialty": "General Physician / Infectious Disease Specialist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "typhoid.md"
+    }
+  },
+  {
+    "id": "typhoid::1",
+    "content": "Typhoid \u2014 Safe Home Care\n- Drink only safe boiled or filtered water, rest well, and eat soft, easy-to-digest foods.\n- Maintain strict hand hygiene and avoid preparing food for others while recovering.\n- Complete the entire prescribed antibiotic course rather than stopping once fever drops.",
+    "metadata": {
+      "disease_name": "Typhoid",
+      "aliases": "enteric fever, typhoid fever, sustained fever stomach pain, salmonella typhi",
+      "specialty": "General Physician / Infectious Disease Specialist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "typhoid.md"
+    }
+  },
+  {
+    "id": "typhoid::2",
+    "content": "Typhoid \u2014 When to See a Doctor\nSee a physician promptly for proper blood testing and targeted antibiotics\u2014self-medication hides symptoms and fosters resistance. Seek urgent care for severe abdominal pain, bloody stools, confusion, or persistent vomiting.",
+    "metadata": {
+      "disease_name": "Typhoid",
+      "aliases": "enteric fever, typhoid fever, sustained fever stomach pain, salmonella typhi",
+      "specialty": "General Physician / Infectious Disease Specialist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "typhoid.md"
+    }
+  },
+  {
+    "id": "typhoid::3",
+    "content": "Typhoid \u2014 Questions for Your Doctor\n- Which diagnostic test confirms typhoid versus dengue or viral fever?\n- How many days should fever take to settle after starting treatment?\n- Is typhoid vaccination recommended afterward for future protection?",
+    "metadata": {
+      "disease_name": "Typhoid",
+      "aliases": "enteric fever, typhoid fever, sustained fever stomach pain, salmonella typhi",
+      "specialty": "General Physician / Infectious Disease Specialist",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "typhoid.md"
+    }
+  },
+  {
+    "id": "urinary_tract_infection::0",
+    "content": "Urinary tract infection \u2014 Overview\nA urinary tract infection (UTI) is a bacterial infection affecting the bladder or urinary tract, commonly causing burning during urination, frequent urgent need to pass small amounts of urine, or lower pelvic discomfort.",
+    "metadata": {
+      "disease_name": "Urinary tract infection",
+      "aliases": "UTI, burning urination, painful pee, bladder infection, frequent urination",
+      "specialty": "Urologist / General Physician",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "urinary_tract_infection.md"
+    }
+  },
+  {
+    "id": "urinary_tract_infection::1",
+    "content": "Urinary tract infection \u2014 Safe Home Care\n- Drink plenty of water regularly to help flush bacteria from the urinary tract.\n- Avoid holding urine for long periods and steer clear of irritating fragrances or caffeine briefly.\n- Complete prescribed antibiotics fully even when burning eases after day one.",
+    "metadata": {
+      "disease_name": "Urinary tract infection",
+      "aliases": "UTI, burning urination, painful pee, bladder infection, frequent urination",
+      "specialty": "Urologist / General Physician",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "urinary_tract_infection.md"
+    }
+  },
+  {
+    "id": "urinary_tract_infection::2",
+    "content": "Urinary tract infection \u2014 When to See a Doctor\nSee a doctor promptly for a urine test and targeted antibiotic treatment\u2014UTIs should not be left untreated. Seek urgent care for high fever, chills, flank/lower-back pain, nausea/vomiting, or visible blood in urine (possible kidney infection).",
+    "metadata": {
+      "disease_name": "Urinary tract infection",
+      "aliases": "UTI, burning urination, painful pee, bladder infection, frequent urination",
+      "specialty": "Urologist / General Physician",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "urinary_tract_infection.md"
+    }
+  },
+  {
+    "id": "urinary_tract_infection::3",
+    "content": "Urinary tract infection \u2014 Questions for Your Doctor\n- Should a urine culture be sent before or alongside starting treatment?\n- What preventive steps help if UTIs keep recurring?\n- Which symptoms indicate the infection may have reached the kidneys?",
+    "metadata": {
+      "disease_name": "Urinary tract infection",
+      "aliases": "UTI, burning urination, painful pee, bladder infection, frequent urination",
+      "specialty": "Urologist / General Physician",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "urinary_tract_infection.md"
+    }
+  },
+  {
+    "id": "varicose_veins::0",
+    "content": "Varicose veins \u2014 Overview\nVaricose veins are enlarged, twisted veins\u2014most often in the legs\u2014caused by weakened vein valves allowing blood to pool. They can cause aching, heaviness, swelling around the ankles, or itching.",
+    "metadata": {
+      "disease_name": "Varicose veins",
+      "aliases": "swollen leg veins, bulging veins, aching legs, venous insufficiency",
+      "specialty": "Vascular Surgeon",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Overview",
+      "file": "varicose_veins.md"
+    }
+  },
+  {
+    "id": "varicose_veins::1",
+    "content": "Varicose veins \u2014 Safe Home Care\n- Elevate your legs above heart level for 15\u201320 minutes after long periods of standing or sitting.\n- Walk regularly to activate calf muscles that push blood upward, and avoid crossing legs for long stretches.\n- Ask a clinician whether properly fitted compression stockings would help.",
+    "metadata": {
+      "disease_name": "Varicose veins",
+      "aliases": "swollen leg veins, bulging veins, aching legs, venous insufficiency",
+      "specialty": "Vascular Surgeon",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Safe Home Care",
+      "file": "varicose_veins.md"
+    }
+  },
+  {
+    "id": "varicose_veins::2",
+    "content": "Varicose veins \u2014 When to See a Doctor\nSee a vascular surgeon for persistent aching, skin darkening, or swelling. Seek emergency care immediately for sudden single-leg swelling with warmth and pain (possible blood clot/DVT), bleeding from a vein, or open skin ulcers.",
+    "metadata": {
+      "disease_name": "Varicose veins",
+      "aliases": "swollen leg veins, bulging veins, aching legs, venous insufficiency",
+      "specialty": "Vascular Surgeon",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "When to See a Doctor",
+      "file": "varicose_veins.md"
+    }
+  },
+  {
+    "id": "varicose_veins::3",
+    "content": "Varicose veins \u2014 Questions for Your Doctor\n- Would a Doppler ultrasound check my vein valve function?\n- What grade of compression stocking fits safely?\n- When are minimally invasive vein treatments considered?",
+    "metadata": {
+      "disease_name": "Varicose veins",
+      "aliases": "swollen leg veins, bulging veins, aching legs, venous insufficiency",
+      "specialty": "Vascular Surgeon",
+      "source": "NHS / WHO / ICMR Educational Summary",
+      "last_updated": "2026-12-28",
+      "section": "Questions for Your Doctor",
+      "file": "varicose_veins.md"
     }
   }
 ]
