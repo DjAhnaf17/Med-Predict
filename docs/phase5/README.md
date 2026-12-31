@@ -6,7 +6,7 @@ The screenshots use a local production build and synthetic accounts.
 
 ## Using Sam
 
-- Choose the floating pulse button on the patient dashboard. On a phone it sits above the navigation bar.
+- Open Sam from the pulse button in the patient dashboard header. On a phone, use **More** in the bottom bar to open the full menu.
 - Select **Talk to AI** for text chat. Use the minus button to minimize, the expand button for more space, or the back arrow to return to the actions. Escape and a downward swipe on the header also minimize the panel.
 - The close button clears the panel session. Opening the full AI Chat or Personal Diet workspace also ends that session. These actions do not delete records already saved by other tools.
 - Use **Explain my report** to open Lab Scanner and **View my medications** to open Prescriptions. **Book a doctor** opens Appointments. The shortcut sends no booking request.

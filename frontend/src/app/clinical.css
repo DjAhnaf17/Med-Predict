@@ -1,12 +1,12 @@
 :root {
-  --ink: #102a43;
+  --ink: #0f2544;
   --muted: #52667a;
-  --brand: #155eef;
+  --brand: #1246c8;
   --teal: #0d9488;
   --sea: #09675e;
-  --canvas: #f6f9fc;
+  --canvas: #f8fafc;
   --paper: #fff;
-  --line: #dfe7f0;
+  --line: #e2e8f0;
   --wash: #e9f1ff;
   --mint: #e3f6f0;
   --shade: 0 3px 6px #102a4304, 0 9px 24px -16px #163f6725;
@@ -102,7 +102,7 @@ button:active:not(:disabled) {
   width: 236px;
   border-color: var(--line);
   background: var(--paper);
-  transition: width 0.25s;
+  scrollbar-width: thin;
 }
 .portal-nav {
   padding: 20px 0 0;
@@ -231,7 +231,7 @@ dialog[open] {
   background-color: var(--canvas);
 }
 .portal main > section:not(:has([role="alert"])) {
-  animation: enter 0.24s ease-out;
+  animation: enter 0.22s ease-out;
 }
 .portal [role="alert"] {
   animation: none;
@@ -277,7 +277,7 @@ dialog[open] {
     font-size: 18px;
     max-width: 55vw;
   }
-  .portal main > header div {
+  .portal main > header > div {
     gap: 3px;
   }
   .portal-nav {
@@ -291,9 +291,7 @@ dialog[open] {
   .portal textarea {
     font-size: 16px;
   }
-  .portal main > header h1 {
-    max-width: 44vw;
-  }
+
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -641,9 +639,6 @@ dialog[open] {
   }
   .bottom-bar button[aria-current] {
     color: #155eef;
-  }
-  .composer {
-    bottom: calc(80px + env(safe-area-inset-bottom));
   }
 }
 @media (max-width: 640px) {
@@ -1113,29 +1108,9 @@ dialog[open] {
   }
 }
 @media (max-width: 700px) {
-  .admin-portal main > header {
-    display: block;
-  }
+
   .admin-portal main > header h1 {
     max-width: none;
-  }
-  .admin-portal main > header > div:first-child {
-    padding-right: 94px;
-  }
-  .admin-portal main > header > div:last-child {
-    margin-top: 12px;
-  }
-  .admin-portal main > header > div:last-child > button {
-    position: absolute;
-    top: 10px;
-    right: 12px;
-  }
-  .admin-portal main > header .icon-action:not(.hidden) {
-    right: 58px;
-  }
-  .admin-portal main > header > div:last-child > .relative {
-    width: 100%;
-    margin-top: 8px;
   }
   .admin-kpi {
     flex-direction: column;
@@ -1256,8 +1231,8 @@ dialog[open] {
 .heart-art > svg {
   position: absolute;
   top: 46%;
-  width: 116%;
-  left: -8%;
+  width: 106%;
+  left: -3%;
   stroke: #3391de;
   stroke-width: 2;
   stroke-linejoin: round;
@@ -1438,7 +1413,7 @@ dialog[open] {
     gap: 12px;
   }
   .hero h1 {
-    font-size: clamp(46px, 12.7vw, 66px);
+    font-size: clamp(36px, 11.5vw, 60px);
     margin: 17px 0;
   }
   .hero-copy > p:not(.eyebrow) {
@@ -1469,10 +1444,7 @@ dialog[open] {
   .landing .brand-word span:last-child {
     font-size: 16px;
   }
-  .landing .brand-mark {
-    width: 30px !important;
-    height: 30px !important;
-  }
+
   .home-features > div {
     grid-template-columns: 1fr;
   }
@@ -1486,20 +1458,22 @@ dialog[open] {
     flex-wrap: wrap;
   }
 }
-@media (max-width: 375px) {
-  .landing .brand-word .brand-mark {
+@media (max-width: 410px) {
+  .landing .brand-word span:last-child {
     display: none;
   }
   .entry-links {
     gap: 8px;
   }
   .hero-copy > div {
-    gap: 7px;
+    display: grid;
+    gap: 10px;
   }
   .hero .action,
   .outline-action {
     font-size: 13px;
-    padding: 10px 12px;
+    padding: 12px;
+    justify-content:center;
   }
 }
 
@@ -1540,7 +1514,7 @@ dialog[open] {
 }
 @media (max-width: 490px) {
   .chat-panel .composer textarea {
-    height: 48px;
+    height: 64px;
   }
 }
 .night .portal .eyebrow {

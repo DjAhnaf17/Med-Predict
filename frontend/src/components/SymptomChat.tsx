@@ -88,7 +88,7 @@ export function SymptomChat({
       )}
       {entries.length === 0 ? (
         active === "symptoms" && (
-          <div className="flex flex-col items-center gap-4 py-8 text-center sm:py-12">
+          <div className="flex flex-col items-center gap-4 py-4 text-center sm:py-8">
             <div className="ai-orb">
               <Activity size={28} />
             </div>
@@ -127,7 +127,7 @@ export function SymptomChat({
             ref={log}
             role="log"
             aria-label="Messages"
-            className="max-h-[44dvh] space-y-4 overflow-y-auto py-3 text-sm leading-relaxed"
+            className="max-h-[40dvh] space-y-4 overflow-y-auto py-3 text-sm leading-relaxed"
           >
             {entries.map(({ speaker, text }, i) => (
               <div
@@ -161,7 +161,7 @@ export function SymptomChat({
         </>
       )}
       {children}
-      <div className="composer sticky bottom-2 z-10 bg-white flex items-center gap-2 rounded-2xl border border-slate-300 p-2 shadow-sm focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
+      <div className="composer bg-white flex items-center gap-2 rounded-2xl border border-slate-300 p-2 shadow-sm focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
         <textarea
           id="agent-message"
           aria-label="Message the assistant"
@@ -194,7 +194,7 @@ export function SymptomChat({
           aria-label="Send message"
           disabled={!draft.trim()}
           onClick={() => onSend(draft)}
-          className="rounded-full bg-[#1246c8] p-2.5 text-white hover:bg-blue-800 disabled:opacity-40"
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-[#1246c8] p-2.5 text-white hover:bg-blue-800 disabled:opacity-40"
         >
           <ArrowUp size={19} />
         </button>

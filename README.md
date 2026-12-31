@@ -68,7 +68,7 @@ The same design continues through [patient and doctor sign-in and registration](
 
 ### Sam and weekly meal tracking
 
-In the patient dashboard, select the floating **Sam** button to chat or open symptom checks, meal planning, lab scanning, appointments and prescriptions. Minimize to resume the panel conversation. The close button clears the panel conversation. Full-page AI Chat and Personal Diet use the existing assistant in their own workspace.
+In the patient dashboard, select the **Sam** button in the header to chat or open symptom checks, meal planning, lab scanning, appointments and prescriptions. Minimize to resume the panel conversation. The close button clears the panel conversation. Full-page AI Chat and Personal Diet use the existing assistant in their own workspace.
 
 In **Personal Diet**, generate a weekly menu to log meals and water by day, mark favorite meals and download a shopping checklist. Changing household servings scales the checklist only. Logs and favorites last for the open plan. [See the Phase 5 previews and limitations](docs/phase5/README.md).
 
@@ -260,6 +260,8 @@ npm --prefix frontend run build
 ---
 
 ## Additional Docs
+
+- [Responsive layout review and screenshots](docs/responsive/README.md)
 - [Architecture Diagram (`docs/architecture.svg`)](docs/architecture.svg)
 - [Portal Design Review (`docs/phase4/README.md`)](docs/phase4/README.md)
 - [Sam & Weekly Meal Tracking (`docs/phase5/README.md`)](docs/phase5/README.md)

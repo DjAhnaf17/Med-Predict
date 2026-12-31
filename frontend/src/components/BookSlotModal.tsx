@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AlertCircle, CalendarDays, CheckCircle2, Loader2, X } from "lucide-react";
 import type { DemoDoctor } from "./DoctorsPanel";
 
@@ -35,6 +35,13 @@ export function BookSlotModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+
+  const modal = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = modal.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -71,14 +78,16 @@ export function BookSlotModal({
   }
 
   return (
-    <div
-      data-lenis-prevent
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2544]/40 p-4 backdrop-blur-[2px]"
+    <dialog
+      ref={modal}
+      aria-labelledby="booking-title"
+      onCancel={onClose}
+      className="booking-modal m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto overscroll-contain rounded-2xl bg-transparent"
     >
-      <div className="med-shell w-full max-w-md rounded-2xl p-6">
+      <div className="med-shell w-full rounded-2xl p-4 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-base font-bold text-[#0f2544]">
+            <h3 id="booking-title" className="text-base font-bold text-[#0f2544]">
               Book Demo Appointment
             </h3>
             <p className="mt-0.5 text-xs font-medium text-[#1246c8]">
@@ -90,7 +99,7 @@ export function BookSlotModal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-[#5a6b84] hover:bg-[#eff4ff]"
+            className="flex size-11 shrink-0 items-center justify-center rounded-lg text-[#5a6b84] hover:bg-[#eff4ff]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -191,6 +200,6 @@ export function BookSlotModal({
           </form>
         )}
       </div>
-    </div>
+    </dialog>
   );
 }

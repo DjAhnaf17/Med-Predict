@@ -487,7 +487,7 @@ export function ChennaiMap3D() {
                       {doc.clinic}
                     </p>
 
-                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[11px] text-slate-500">
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[11px] text-slate-600">
                       <span className="inline-flex items-center gap-1 truncate">
                         <MapPin className="h-3 w-3 shrink-0 text-[#1246c8]" />
                         {doc.area}

@@ -35,8 +35,25 @@ export default async function responsive({ base, patient, doc, admin }) {
       await page.goto(base + path);
       await page.locator("main h1").first().waitFor();
       await page.evaluate(() => document.fonts.ready);
-      for (const width of [360, 390, 430, 768, 1024, 1440, 1920]) {
-        await page.setViewportSize({ width, height: width < 640 ? 850 : 960 });
+      for (const [width, height] of [
+        [320, 568],
+        [360, 800],
+        [375, 812],
+        [390, 844],
+        [393, 852],
+        [430, 932],
+        [768, 1024],
+        [820, 1180],
+        [1024, 768],
+        [1024, 1366],
+        [1280, 720],
+        [1366, 768],
+        [1440, 900],
+        [1536, 864],
+        [1920, 1080],
+        [2560, 1440],
+      ]) {
+        await page.setViewportSize({ width, height });
         await page.waitForTimeout(180);
         const overflow = await page.evaluate(() =>
           Array.from(
@@ -48,7 +65,9 @@ export default async function responsive({ base, patient, doc, admin }) {
               const box = el.getBoundingClientRect();
               if (
                 !box.width ||
-                el.closest(".overflow-x-auto,.overflow-auto,[hidden]")
+                el.closest(
+                  ".overflow-x-auto,.overflow-auto,[hidden],.maplibregl-marker,.leaflet-marker-icon",
+                )
               )
                 return false;
               return box.right > innerWidth + 2 || box.left < -2;
@@ -58,11 +77,23 @@ export default async function responsive({ base, patient, doc, admin }) {
             )
             .slice(0, 4),
         );
+        const excess = await page.evaluate(
+          () => document.documentElement.scrollWidth - innerWidth,
+        );
+        if (excess > 1)
+          failures.push([name, width, height, "page overflow", excess]);
         if (overflow.length) failures.push([name, width, overflow]);
         if (process.env.CARE_SCREENSHOTS)
           await page.screenshot({
             path:
-              process.env.CARE_SCREENSHOTS + "/" + name + "-" + width + ".png",
+              process.env.CARE_SCREENSHOTS +
+              "/" +
+              name +
+              "-" +
+              width +
+              "x" +
+              height +
+              ".png",
             fullPage: !actor && name !== "home",
           });
       }
@@ -102,7 +133,7 @@ export default async function responsive({ base, patient, doc, admin }) {
     }
     assert.deepEqual(failures, []);
     console.log(
-      "PASS — seven viewport sizes across home, authentication, patient, doctor and admin pages",
+      "PASS — 16 viewport sizes across home, authentication, patient, doctor and admin pages",
     );
   } finally {
     await browser.close();

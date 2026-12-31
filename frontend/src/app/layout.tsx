@@ -4,6 +4,7 @@ import "./globals.css";
 import "./clinical.css";
 import "./auth.css";
 import "./companion.css";
+import "./responsive.css";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -17,7 +18,7 @@ const manrope = Manrope({
   display: "swap",
 });
 
-export const viewport: Viewport = { themeColor: "#1246c8" };
+export const viewport: Viewport = { themeColor: "#1246c8", interactiveWidget: "resizes-content" };
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://med-predict-psi.vercel.app"),

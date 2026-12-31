@@ -31,6 +31,7 @@ export function BrandLogo({ href = "/", size = "md" }: BrandLogoProps) {
   return (
     <Link
       href={href}
+      aria-label="Med-Predict home"
       className="inline-flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1246c8]/50 focus-visible:ring-offset-2 rounded-lg"
     >
       {content}

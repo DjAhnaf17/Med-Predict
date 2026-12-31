@@ -21,8 +21,8 @@ export function MotionReveal({
   children,
   className,
   staggerSelector,
-  y = 14,
-  duration = 0.55,
+  y = 6,
+  duration = 0.24,
   delay = 0,
   scroll = false,
 }: MotionRevealProps) {
@@ -45,9 +45,9 @@ export function MotionReveal({
       gsap.from(targets, {
         y,
         opacity: 0,
-        duration,
+        duration: Math.min(duration, 0.28),
         delay,
-        stagger: staggerSelector ? 0.055 : 0,
+        stagger: staggerSelector ? 0.025 : 0,
         ease: "power3.out",
         clearProps: "transform,opacity",
         ...(scroll

@@ -523,6 +523,7 @@ export function AdminClient({
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <ThemeButton/>
+              <div className="admin-record-tools">
               <a
                 href="/api/admin/export?type=patients"
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#dce5f7] bg-white px-3 text-[11px] font-semibold text-[#1246c8] hover:bg-[#eff4ff]"
@@ -547,6 +548,7 @@ export function AdminClient({
                   className="h-9 w-full rounded-lg bg-[#e8edf7] pr-3 pl-9 text-xs text-[#0f2544] placeholder-[#7386a3] focus:border-[#1246c8]/40 focus:bg-white focus:outline-none"
                 />
               </div>}
+              </div>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
@@ -597,7 +599,7 @@ export function AdminClient({
             staggerSelector=".admin-kpi"
             y={12}
             duration={0.45}
-            className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
+            className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4"
           >
             {[
               { label: "Patients", value: patients.length, icon: Users },
@@ -697,7 +699,7 @@ export function AdminClient({
                 </div>
               </div>
               <div className="overflow-x-auto" role="region" aria-label="Scrollable records" tabIndex={0}>
-                <table className="w-full min-w-[640px] text-left text-xs">
+                <table className="record-table w-full min-w-[640px] text-left text-xs">
                   <thead>
                     <tr className="border-b border-[#e3eaf7] text-[11px] font-semibold text-[#4a5d79]">
                       <th className="py-2.5 pr-3">Name</th>
@@ -722,11 +724,11 @@ export function AdminClient({
                     ) : (
                       filteredPatients.map((p) => (
                         <tr key={p.id} className="hover:bg-white">
-                          <td className="py-3 pr-3 font-semibold text-[#0f2544]">
+                          <td data-label="Name" className="py-3 pr-3 font-semibold text-[#0f2544]">
                             {p.fullName}
                           </td>
-                          <td className="py-3 pr-3 text-[#5a6b84]">{p.email}</td>
-                          <td className="py-3 pr-3">
+                          <td data-label="Email" className="py-3 pr-3 text-[#5a6b84]">{p.email}</td>
+                          <td data-label="Role" className="py-3 pr-3">
                             <span
                               className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
                                 p.role === "ADMIN"
@@ -737,19 +739,19 @@ export function AdminClient({
                               {p.role}
                             </span>
                           </td>
-                          <td className="max-w-[200px] truncate py-3 pr-3 text-[#5a6b84]">
+                          <td data-label="Conditions / Allergies" className="max-w-[200px] truncate py-3 pr-3 text-[#5a6b84]">
                             {[
                               ...(p.patientProfile?.preExistingConditions ?? []),
                               ...(p.patientProfile?.allergies ?? []),
                             ].join(", ") || "—"}
                           </td>
-                          <td className="py-3 pr-3 font-semibold text-[#1246c8]">
+                          <td data-label="Reports" className="py-3 pr-3 font-semibold text-[#1246c8]">
                             {p.reportCount}
                           </td>
-                          <td className="py-3 pr-3 text-[#5a6b84]">
+                          <td data-label="Joined" className="py-3 pr-3 text-[#5a6b84]">
                             {formatDate(p.createdAt)}
                           </td>
-                          <td className="py-3 text-right">
+                          <td data-label="Actions" className="py-3 text-right">
                             <div className="inline-flex items-center gap-1.5">
                               <button
                                 type="button"
@@ -793,7 +795,7 @@ export function AdminClient({
                 Symptom Check Reports ({filteredReports.length})
               </h2>
               <div className="overflow-x-auto" role="region" aria-label="Scrollable records" tabIndex={0}>
-                <table className="w-full min-w-[700px] text-left text-xs">
+                <table className="record-table w-full min-w-[700px] text-left text-xs">
                   <thead>
                     <tr className="border-b border-[#e3eaf7] text-[11px] font-semibold text-[#4a5d79]">
                       <th className="py-2.5 pr-3">Patient</th>
@@ -817,7 +819,7 @@ export function AdminClient({
                     ) : (
                       filteredReports.map((r) => (
                         <tr key={r.id} className="hover:bg-white">
-                          <td className="py-3 pr-3">
+                          <td data-label="Patient" className="py-3 pr-3">
                             <p className="font-semibold text-[#0f2544]">
                               {r.patientName}
                             </p>
@@ -825,7 +827,7 @@ export function AdminClient({
                               {r.patientEmail}
                             </p>
                           </td>
-                          <td className="py-3 pr-3">
+                          <td data-label="Top Condition" className="py-3 pr-3">
                             <span className="inline-flex items-center gap-1.5 font-semibold text-[#1246c8]">
                               {r.isEmergency && (
                                 <AlertTriangle className="h-3.5 w-3.5 text-[#d14d35]" />
@@ -833,10 +835,10 @@ export function AdminClient({
                               {r.topCondition}
                             </span>
                           </td>
-                          <td className="max-w-[200px] truncate py-3 pr-3 capitalize text-[#5a6b84]">
+                          <td data-label="Symptoms" className="max-w-[200px] truncate py-3 pr-3 capitalize text-[#5a6b84]">
                             {r.symptoms.join(", ")}
                           </td>
-                          <td className="py-3 pr-3">
+                          <td data-label="Severity" className="py-3 pr-3">
                             <span
                               className={`rounded-md px-2 py-0.5 text-[10px] font-semibold capitalize ${
                                 r.isEmergency || r.severity === "urgent"
@@ -849,10 +851,10 @@ export function AdminClient({
                               {r.severity}
                             </span>
                           </td>
-                          <td className="py-3 pr-3 text-[#5a6b84]">
+                          <td data-label="Date" className="py-3 pr-3 text-[#5a6b84]">
                             {formatDate(r.createdAt)}
                           </td>
-                          <td className="py-3 text-right">
+                          <td data-label="Actions" className="py-3 text-right">
                             <div className="inline-flex items-center gap-1.5">
                               <Link
                                 href={`/reports/${r.id}/print`}
@@ -900,7 +902,7 @@ export function AdminClient({
                 </p>
               ) : (
                 <div className="overflow-x-auto" role="region" aria-label="Scrollable records" tabIndex={0}>
-                  <table className="w-full min-w-[680px] text-left text-xs">
+                  <table className="record-table w-full min-w-[680px] text-left text-xs">
                     <thead>
                       <tr className="border-b border-[#e3eaf7] text-[11px] font-semibold text-[#4a5d79]">
                         <th className="py-2.5 pr-3">Patient</th>
@@ -913,7 +915,7 @@ export function AdminClient({
                     <tbody className="divide-y divide-[#edf1f9]">
                       {bookings.map((b) => (
                         <tr key={b.id} className="hover:bg-white">
-                          <td className="py-3 pr-3">
+                          <td data-label="Patient" className="py-3 pr-3">
                             <p className="font-semibold text-[#0f2544]">
                               {b.patientName}
                             </p>
@@ -921,7 +923,7 @@ export function AdminClient({
                               {b.patientEmail}
                             </p>
                           </td>
-                          <td className="py-3 pr-3">
+                          <td data-label="Specialist" className="py-3 pr-3">
                             <p className="font-semibold text-[#1246c8]">
                               {b.doctorName}
                             </p>
@@ -929,10 +931,10 @@ export function AdminClient({
                               {b.specialty} · {b.area}
                             </p>
                           </td>
-                          <td className="py-3 pr-3 text-[#4a5d79]">
+                          <td data-label="Date &amp; Time" className="py-3 pr-3 text-[#4a5d79]">
                             {formatDateTime(b.scheduledFor)}
                           </td>
-                          <td className="py-3 pr-3">
+                          <td data-label="Status" className="py-3 pr-3">
                             <span
                               className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${
                                 BOOKING_STATUS_BADGE[b.status] ??
@@ -942,7 +944,7 @@ export function AdminClient({
                               {b.status}
                             </span>
                           </td>
-                          <td className="py-3 text-right">
+                          <td data-label="Actions" className="py-3 text-right">
                             <div className="inline-flex items-center gap-1.5">
                               <button
                                 type="button"

@@ -1,4 +1,3 @@
-import { SmoothScrollProvider } from "@/components/motion/SmoothScrollProvider";
 import type { Metadata } from "next";
 import { LandingPageClient } from "@/components/LandingPageClient";
 
@@ -9,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
-  return <SmoothScrollProvider><LandingPageClient /></SmoothScrollProvider>;
+  return <LandingPageClient />;
 }

@@ -256,7 +256,7 @@ export function DoctorManagementPanel() {
   return (
     <div className="space-y-5">
       {/* KPI strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 max-md:[&>:last-child]:col-span-2 md:grid-cols-5">
         {[
           { label: "Total Doctors", value: kpis.total, color: "text-[#1246c8]" },
           { label: "Verified", value: kpis.verified, color: "text-emerald-700" },
@@ -338,7 +338,7 @@ export function DoctorManagementPanel() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-xs">
+            <table className="record-table w-full min-w-[720px] text-left text-xs">
               <thead className="border-b border-[#e5ecf8] bg-[#f8faff] text-[11px] font-semibold text-[#4a5d79]">
                 <tr>
                   <th className="px-4 py-3">Doctor</th>
@@ -362,14 +362,14 @@ export function DoctorManagementPanel() {
                     const st = doc.credential?.status ?? "PENDING";
                     return (
                       <tr key={doc.id} className="hover:bg-[#f8faff]">
-                        <td className="px-4 py-3">
+                        <td data-label="Doctor" className="px-4 py-3">
                           <p className="font-bold text-[#0f2544]">{doc.fullName}</p>
                           <p className="text-[11px] text-[#5a6b84]">{doc.email}</p>
                         </td>
-                        <td className="px-3 py-3 font-medium text-[#334155]">
+                        <td data-label="Specialty" className="px-3 py-3 font-medium text-[#334155]">
                           {doc.specialty}
                         </td>
-                        <td className="px-3 py-3">
+                        <td data-label="Credential" className="px-3 py-3">
                           <span
                             className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                               STATUS_BADGE[st] ?? STATUS_BADGE.PENDING
@@ -381,11 +381,11 @@ export function DoctorManagementPanel() {
                             {doc.credential?.registration ?? "Unregistered"}
                           </p>
                         </td>
-                        <td className="px-3 py-3 text-[#334155]">
+                        <td data-label="Workload" className="px-3 py-3 text-[#334155]">
                           {doc.stats.completedVisits} done · {doc.stats.acceptedVisits} live ·{" "}
                           {doc.stats.pendingVisits} pending
                         </td>
-                        <td className="px-3 py-3 font-mono text-[#0f2544]">
+                        <td data-label="Rx Issued" className="px-3 py-3 font-mono text-[#0f2544]">
                           {doc.stats.issuedRx}
                           {doc.stats.revokedRx > 0 && (
                             <span className="ml-1 text-rose-700">
@@ -393,10 +393,10 @@ export function DoctorManagementPanel() {
                             </span>
                           )}
                         </td>
-                        <td className="px-3 py-3 font-mono font-bold text-[#1246c8]">
+                        <td data-label="Open Slots" className="px-3 py-3 font-mono font-bold text-[#1246c8]">
                           {doc.upcomingSlots}
                         </td>
-                        <td className="px-4 py-3 text-right">
+                        <td data-label="Manage" className="px-4 py-3 text-right">
                           <button
                             type="button"
                             onClick={() => void openDoctor(doc)}
