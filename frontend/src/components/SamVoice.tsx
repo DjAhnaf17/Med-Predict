@@ -8,34 +8,48 @@ import {
   useRef,
   useState,
 } from "react";
-import { AudioLines, Mic, Play, Repeat, Square, Volume2, VolumeX } from "lucide-react";
+import {
+  AudioLines,
+  Mic,
+  Play,
+  Repeat,
+  Sparkles,
+  Square,
+  Volume2,
+  VolumeX,
+  Zap,
+} from "lucide-react";
 import { languages, type Language } from "@/lib/sam";
 import type { ChatEntry } from "./SymptomChat";
 import { startDictation, type SpeechWindow } from "@/lib/dictation";
 
 const AUTO_SPEAK_KEY = "sam_auto_speak_v2";
 const AUTO_LISTEN_KEY = "sam_auto_listen_v1";
+const VOICE_MODE_KEY = "sam_voice_mode_v1";
 const BAR_COUNT = 19;
 
 // Tiny valid silent WAV used solely to unlock browser autoplay inside a user gesture.
 const SILENT_WAV =
   "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
 
+export type VoiceMode = "instant" | "hd";
 type Phase = "Ready" | "Listening" | "Finishing" | "Preparing" | "Speaking";
 
 const PHASE_LABEL: Record<Phase, string> = {
   Ready: "Ready to talk",
   Listening: "Listening…",
   Finishing: "Sending…",
-  Preparing: "Preparing voice…",
+  Preparing: "Thinking…",
   Speaking: "Speaking…",
 };
 
 export interface SamVoiceHandle {
   /** Must be called synchronously inside a click/keydown gesture (e.g. Send). */
   unlock: () => void;
-  /** Directly speak a newly arrived reply (bypasses fragile useEffect races). */
-  speakReply: (text: string, lang: Language) => void;
+  /** Returns current voice speed mode so chat can fetch synchronized HD audio in one call. */
+  getMode: () => VoiceMode;
+  /** Speak a newly arrived reply immediately (zero delay in Instant mode, or synced base64 WAV in HD). */
+  speakReply: (text: string, lang: Language, audioBase64?: string | null) => void;
 }
 
 function readBoolPref(key: string, fallback: boolean): boolean {
@@ -46,6 +60,57 @@ function readBoolPref(key: string, fallback: boolean): boolean {
     if (val === "false") return false;
   } catch {}
   return fallback;
+}
+
+function readModePref(): VoiceMode {
+  if (typeof window === "undefined") return "instant";
+  try {
+    const val = localStorage.getItem(VOICE_MODE_KEY);
+    if (val === "hd" || val === "instant") return val;
+  } catch {}
+  // Default to Instant so text and voice fire simultaneously with 0ms gap.
+  return "instant";
+}
+
+function pickBestVoice(
+  voices: SpeechSynthesisVoice[],
+  locale: string,
+): SpeechSynthesisVoice | undefined {
+  const prefix = locale.split("-")[0].toLowerCase();
+  const preferredFemale = [
+    "lekha",
+    "veena",
+    "samantha",
+    "karen",
+    "moira",
+    "tessa",
+    "aria",
+    "zira",
+    "neerja",
+    "aditi",
+    "google हिन्दी",
+    "google தமிழ்",
+    "google uk english female",
+  ];
+  const sameLocale = voices.filter(
+    (v) => v.lang?.toLowerCase() === locale.toLowerCase(),
+  );
+  const sameLang = voices.filter((v) =>
+    v.lang?.toLowerCase().startsWith(prefix),
+  );
+  const pool = sameLocale.length > 0 ? sameLocale : sameLang;
+  if (pool.length === 0) return undefined;
+  const hit = pool.find((v) =>
+    preferredFemale.some((name) => v.name.toLowerCase().includes(name)),
+  );
+  return hit ?? pool.find((v) => /female|woman|natural|neural/i.test(v.name)) ?? pool[0];
+}
+
+function base64WavToBlobUrl(b64: string): string {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
 }
 
 export const SamVoice = forwardRef<
@@ -65,12 +130,12 @@ export const SamVoice = forwardRef<
 ) {
   const [automatic, setAutomatic] = useState<boolean>(true);
   const [autoListen, setAutoListen] = useState<boolean>(false);
+  const [voiceMode, setVoiceMode] = useState<VoiceMode>("instant");
   const [phase, setPhase] = useState<Phase>("Ready");
   const [notice, notify] = useState("");
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
 
   const panelRef = useRef<HTMLDivElement>(null);
-  // Real DOM <audio playsInline> element (far more reliable than detached new Audio() in Safari/Chrome).
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const currentRef = useRef<AbortController | null>(null);
   const finishListeningRef = useRef<(() => void) | null>(null);
@@ -82,6 +147,7 @@ export const SamVoice = forwardRef<
   const phaseRef = useRef<Phase>("Ready");
   const automaticRef = useRef<boolean>(true);
   const autoListenRef = useRef<boolean>(false);
+  const voiceModeRef = useRef<VoiceMode>("instant");
   const draftRef = useRef<string>(draft);
   const languageRef = useRef<Language>(language);
   const onDraftRef = useRef(onDraft);
@@ -98,6 +164,9 @@ export const SamVoice = forwardRef<
     autoListenRef.current = autoListen;
   }, [autoListen]);
   useEffect(() => {
+    voiceModeRef.current = voiceMode;
+  }, [voiceMode]);
+  useEffect(() => {
     draftRef.current = draft;
   }, [draft]);
   useEffect(() => {
@@ -110,15 +179,23 @@ export const SamVoice = forwardRef<
     onSendRef.current = onSend;
   }, [onSend]);
 
-  // Restore saved preferences (fresh v2 key defaults Auto-speak ON for everyone).
+  // Restore persisted preferences and warm up browser speech voices.
   useEffect(() => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.getVoices();
+      } catch {}
+    }
     queueMicrotask(() => {
       const autoVal = readBoolPref(AUTO_SPEAK_KEY, true);
       const listenVal = readBoolPref(AUTO_LISTEN_KEY, false);
+      const modeVal = readModePref();
       automaticRef.current = autoVal;
       autoListenRef.current = listenVal;
+      voiceModeRef.current = modeVal;
       setAutomatic(autoVal);
       setAutoListen(listenVal);
+      setVoiceMode(modeVal);
     });
   }, []);
 
@@ -153,7 +230,7 @@ export const SamVoice = forwardRef<
     setPhase("Ready");
   }, [revokeActiveUrl]);
 
-  // Synchronously unlocks the DOM <audio> element once inside a user gesture (zero AbortError race).
+  // Synchronously unlocks DOM <audio> once per session (zero AbortError race).
   const unlockAudio = useCallback(() => {
     if (
       unlockedRef.current ||
@@ -195,39 +272,49 @@ export const SamVoice = forwardRef<
     }
   }, []);
 
-  // Optional browser TTS fallback if Gemini TTS endpoint is temporarily unavailable or rate-limited.
-  const speakWithBrowserFallback = useCallback(
+  const scheduleFollowUp = useCallback(() => {
+    if (!autoListenRef.current || document.hidden) return;
+    followUpTimerRef.current = window.setTimeout(() => {
+      if (phaseRef.current === "Ready" && !document.hidden) {
+        listenRef.current();
+      }
+    }, 300);
+  }, []);
+
+  // Zero-latency simultaneous speech via native browser SpeechSynthesis (~0ms delay after text renders).
+  const speakInstant = useCallback(
     (text: string, lang: Language, shouldFollowUp: boolean) => {
       if (typeof window === "undefined" || !("speechSynthesis" in window)) {
         return false;
       }
       try {
-        window.speechSynthesis.cancel();
+        stop();
+        notify("");
+        setAutoplayBlocked(false);
         const utter = new SpeechSynthesisUtterance(text);
         utter.lang = languages[lang].locale;
-        const prefix = languages[lang].locale.split("-")[0];
-        const voices = window.speechSynthesis.getVoices?.() ?? [];
-        const match =
-          voices.find((v) => v.lang === languages[lang].locale) ??
-          voices.find((v) => v.lang?.toLowerCase().startsWith(prefix));
-        if (match) utter.voice = match;
-        utter.rate = 0.98;
+        const best = pickBestVoice(
+          window.speechSynthesis.getVoices?.() ?? [],
+          languages[lang].locale,
+        );
+        if (best) utter.voice = best;
+        utter.rate = 1.02;
+        utter.pitch = 1.04;
+        utter.onstart = () => {
+          phaseRef.current = "Speaking";
+          setPhase("Speaking");
+        };
         utter.onend = () => {
           phaseRef.current = "Ready";
           setPhase("Ready");
-          if (shouldFollowUp && autoListenRef.current && !document.hidden) {
-            followUpTimerRef.current = window.setTimeout(() => {
-              if (phaseRef.current === "Ready" && !document.hidden) {
-                listenRef.current();
-              }
-            }, 350);
-          }
+          if (shouldFollowUp) scheduleFollowUp();
         };
-        utter.onerror = () => {
+        utter.onerror = (ev) => {
+          if (ev.error === "canceled" || ev.error === "interrupted") return;
           phaseRef.current = "Ready";
           setPhase("Ready");
           setAutoplayBlocked(true);
-          notify("Voice temporarily unavailable. Tap Replay to retry.");
+          notify("Instant voice unavailable — tap Replay for HD voice.");
         };
         phaseRef.current = "Speaking";
         setPhase("Speaking");
@@ -237,7 +324,93 @@ export const SamVoice = forwardRef<
         return false;
       }
     },
-    [],
+    [scheduleFollowUp, stop],
+  );
+
+  // Play a ready-to-go base64 WAV (returned alongside text in HD mode) or fetch /api/sam (Replay/Preview).
+  const playHd = useCallback(
+    async (
+      text?: string,
+      fromAuto = false,
+      overrideLang?: Language,
+      preloadedBase64?: string | null,
+    ) => {
+      stop();
+      notify("");
+      setAutoplayBlocked(false);
+      const lang = overrideLang ?? languageRef.current;
+      const controller = new AbortController();
+      currentRef.current = controller;
+      const { signal } = controller;
+      const player = audioRef.current;
+
+      phaseRef.current = preloadedBase64 ? "Speaking" : "Preparing";
+      setPhase(preloadedBase64 ? "Speaking" : "Preparing");
+
+      try {
+        let nextSrc = "/sam/" + lang + ".wav";
+        if (preloadedBase64) {
+          const url = base64WavToBlobUrl(preloadedBase64);
+          activeUrlRef.current = url;
+          nextSrc = url;
+        } else if (text) {
+          const result = await fetch("/api/sam", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "speak", text, language: lang }),
+            signal,
+          });
+          if (!result.ok) throw new Error(`TTS_${result.status}`);
+          const blob = await result.blob();
+          if (signal.aborted) return;
+          const url = URL.createObjectURL(blob);
+          activeUrlRef.current = url;
+          nextSrc = url;
+        }
+
+        if (!player) {
+          if (text && speakInstant(text, lang, fromAuto)) return;
+          throw new Error("NO_AUDIO_EL");
+        }
+
+        player.muted = false;
+        player.volume = 1;
+        player.src = nextSrc;
+
+        player.onended = () => {
+          if (signal.aborted) return;
+          stop();
+          if (fromAuto) scheduleFollowUp();
+        };
+
+        player.onerror = () => {
+          if (signal.aborted) return;
+          if (text && speakInstant(text, lang, fromAuto)) return;
+          stop();
+          notify("Audio unavailable. You can still read the chat.");
+        };
+
+        await player.play();
+        if (!signal.aborted) {
+          unlockedRef.current = true;
+          phaseRef.current = "Speaking";
+          setPhase("Speaking");
+        }
+      } catch (err) {
+        if (signal.aborted) return;
+        const name = err instanceof Error ? err.name : "";
+        if (name === "NotAllowedError" && fromAuto) {
+          stop();
+          setAutoplayBlocked(true);
+          notify("Tap Replay once to allow Sam’s voice in this browser.");
+          return;
+        }
+        if (text && speakInstant(text, lang, fromAuto)) return;
+        stop();
+        notify("Couldn’t play audio. Tap Replay to retry.");
+      }
+    },
+    [scheduleFollowUp, speakInstant, stop],
   );
 
   const listen = useCallback(() => {
@@ -281,109 +454,36 @@ export const SamVoice = forwardRef<
     );
   }, [stop, unlockAudio]);
 
-  const play = useCallback(
-    async (text?: string, fromAuto = false, overrideLang?: Language) => {
-      stop();
-      notify("");
-      setAutoplayBlocked(false);
-      const lang = overrideLang ?? languageRef.current;
-      const controller = new AbortController();
-      currentRef.current = controller;
-      const { signal } = controller;
-      const player = audioRef.current;
-
-      phaseRef.current = "Preparing";
-      setPhase("Preparing");
-
-      try {
-        let nextSrc = "/sam/" + lang + ".wav";
-        if (text) {
-          const result = await fetch("/api/sam", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "speak", text, language: lang }),
-            signal,
-          });
-          if (!result.ok) throw new Error(`TTS_${result.status}`);
-          const blob = await result.blob();
-          if (signal.aborted) return;
-          const url = URL.createObjectURL(blob);
-          activeUrlRef.current = url;
-          nextSrc = url;
-        }
-
-        if (!player) {
-          if (text && speakWithBrowserFallback(text, lang, fromAuto)) return;
-          throw new Error("NO_AUDIO_EL");
-        }
-
-        player.muted = false;
-        player.volume = 1;
-        player.src = nextSrc;
-        // Avoid calling player.load() so Safari/Chrome keep the unlocked gesture state intact.
-
-        player.onended = () => {
-          if (signal.aborted) return;
-          const shouldFollowUp =
-            fromAuto && autoListenRef.current && !document.hidden;
-          stop();
-          if (shouldFollowUp) {
-            followUpTimerRef.current = window.setTimeout(() => {
-              if (phaseRef.current === "Ready" && !document.hidden) {
-                listenRef.current();
-              }
-            }, 350);
-          }
-        };
-
-        player.onerror = () => {
-          if (signal.aborted) return;
-          if (text && speakWithBrowserFallback(text, lang, fromAuto)) return;
-          stop();
-          notify("Audio unavailable. You can still read the chat.");
-        };
-
-        await player.play();
-        if (!signal.aborted) {
-          unlockedRef.current = true;
-          phaseRef.current = "Speaking";
-          setPhase("Speaking");
-        }
-      } catch (err) {
-        if (signal.aborted) return;
-        const name = err instanceof Error ? err.name : "";
-        if (name === "NotAllowedError" && fromAuto) {
-          stop();
-          setAutoplayBlocked(true);
-          notify("Tap Replay once to allow Sam’s voice in this browser.");
-          return;
-        }
-        // Any TTS/network error gracefully falls back to the browser voice so Sam still speaks.
-        if (text && speakWithBrowserFallback(text, lang, fromAuto)) {
-          return;
-        }
-        stop();
-        notify("Couldn’t play audio. Tap Replay to retry.");
-      }
-    },
-    [speakWithBrowserFallback, stop],
-  );
-
   useEffect(() => {
     listenRef.current = listen;
   }, [listen]);
 
-  // Expose imperative unlock() and speakReply() directly to ConversationPanel.
+  // Expose zero-delay simultaneous voice handle directly to ConversationPanel.
   useImperativeHandle(
     ref,
     () => ({
       unlock: unlockAudio,
-      speakReply: (text: string, lang: Language) => {
+      getMode: () => voiceModeRef.current,
+      speakReply: (
+        text: string,
+        lang: Language,
+        audioBase64?: string | null,
+      ) => {
         if (!automaticRef.current || !text.trim() || document.hidden) return;
-        void play(text, true, lang);
+        // 1. If synchronized HD WAV arrived with text, play it on this exact frame!
+        if (audioBase64) {
+          void playHd(text, true, lang, audioBase64);
+          return;
+        }
+        // 2. In Instant mode (default), speak on the EXACT same tick text appears (0ms gap!).
+        if (voiceModeRef.current === "instant") {
+          if (speakInstant(text, lang, true)) return;
+        }
+        // 3. Otherwise (HD fallback or browsers without speechSynthesis), fetch HD WAV.
+        void playHd(text, true, lang);
       },
     }),
-    [play, unlockAudio],
+    [playHd, speakInstant, unlockAudio],
   );
 
   function toggleAutomatic(next: boolean) {
@@ -401,8 +501,26 @@ export const SamVoice = forwardRef<
       (last.language ?? "English") === language &&
       phaseRef.current === "Ready"
     ) {
-      void play(last.text, false, language);
+      if (voiceModeRef.current === "instant") {
+        speakInstant(last.text, language, false);
+      } else {
+        void playHd(last.text, false, language);
+      }
     }
+  }
+
+  function toggleVoiceMode(next: VoiceMode) {
+    unlockAudio();
+    voiceModeRef.current = next;
+    setVoiceMode(next);
+    try {
+      localStorage.setItem(VOICE_MODE_KEY, next);
+    } catch {}
+    notify(
+      next === "instant"
+        ? "Instant mode: text & voice fire simultaneously with zero delay."
+        : "HD mode: text & Sam’s studio Gemini voice arrive together in one call.",
+    );
   }
 
   function toggleAutoListen(next: boolean) {
@@ -421,7 +539,6 @@ export const SamVoice = forwardRef<
     }
   }
 
-  // Clean up audio when dialog closes or tab hides — without resetting preferences.
   useEffect(() => {
     const root = panelRef.current;
     if (!root) return;
@@ -451,7 +568,6 @@ export const SamVoice = forwardRef<
     };
   }, [stop]);
 
-  // Also unlock autoplay on any pointer/key interaction inside the chat fieldset.
   useEffect(() => {
     const field = panelRef.current?.closest("fieldset");
     if (!field) return;
@@ -464,7 +580,6 @@ export const SamVoice = forwardRef<
     };
   }, [unlockAudio]);
 
-  // Stop active listening when a new message starts submitting.
   useEffect(() => {
     if (busy && phaseRef.current === "Listening") {
       queueMicrotask(stop);
@@ -483,9 +598,7 @@ export const SamVoice = forwardRef<
       data-state={activeVisualState}
       data-busy={busy ? "true" : "false"}
     >
-      {/* Mounted DOM audio element for reliable autoplay unlock on Chrome & Safari */}
       <audio ref={audioRef} playsInline preload="auto" className="hidden" />
-
       <div className="sam-aurora-border" aria-hidden />
 
       <div className="sam-inner">
@@ -530,7 +643,8 @@ export const SamVoice = forwardRef<
               </span>
             </div>
             <span className="sam-sub">
-              Voice AI · {language}
+              {voiceMode === "instant" ? "Instant Voice" : "HD Studio Voice"} ·{" "}
+              {language}
               {autoListen ? " · Hands-free" : ""}
             </span>
           </div>
@@ -590,7 +704,7 @@ export const SamVoice = forwardRef<
                 className="sam-btn-ghost"
                 onClick={() => {
                   unlockAudio();
-                  void play(undefined, false, language);
+                  void playHd(undefined, false, language);
                 }}
               >
                 <Play size={14} />
@@ -604,11 +718,11 @@ export const SamVoice = forwardRef<
                   }
                   onClick={() => {
                     unlockAudio();
-                    void play(last.text, false, language);
+                    void playHd(last.text, false, language);
                   }}
                 >
                   <Volume2 size={15} />
-                  <span>Replay</span>
+                  <span>Replay HD</span>
                 </button>
               )}
             </>
@@ -629,6 +743,23 @@ export const SamVoice = forwardRef<
           )}
 
           <div className="sam-toggles">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={voiceMode === "instant"}
+              onClick={() =>
+                toggleVoiceMode(voiceMode === "instant" ? "hd" : "instant")
+              }
+              className="sam-toggle-pill"
+              title="Instant: zero-delay simultaneous voice. HD: studio Gemini Achernar voice in one synced response."
+            >
+              {voiceMode === "instant" ? (
+                <Zap size={13} />
+              ) : (
+                <Sparkles size={13} />
+              )}
+              <span>{voiceMode === "instant" ? "Instant" : "HD Voice"}</span>
+            </button>
             <button
               type="button"
               role="switch"
@@ -654,8 +785,9 @@ export const SamVoice = forwardRef<
         </div>
 
         <p className="sam-caption">
-          Browser voice input may use a remote service. Gemini powers natural
-          chat, translation &amp; speech. Use fictional examples.
+          Browser voice input may use a remote service. Instant mode speaks
+          simultaneously with zero delay; switch to HD Voice for Gemini studio
+          audio.
         </p>
         {notice && (
           <p role="status" className="sam-notice">

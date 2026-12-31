@@ -282,11 +282,12 @@ export function ConversationPanel({
           text: (e.original ?? e.text).slice(0, 600),
         }));
         try {
+          const wantHd = voiceRef.current?.getMode() === "hd";
           const res = await fetch("/api/sam", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              action: "chat",
+              action: wantHd ? "chat_and_speak" : "chat",
               language,
               text: original,
               history,
@@ -296,8 +297,10 @@ export function ConversationPanel({
           const data = (await res.json()) as {
             reply?: string;
             suggestedTool?: "symptoms" | "weekly" | "booking" | "reports" | "none";
+            audioBase64?: string | null;
           };
           const replyText = data.reply?.trim() || smallTalkFallback(text);
+          // Show text AND start voice on the exact same tick — zero gap!
           setEntries((prev) => [
             ...prev,
             {
@@ -307,8 +310,11 @@ export function ConversationPanel({
               language,
             },
           ]);
-          // Speak directly right when the reply arrives — zero useEffect race!
-          voiceRef.current?.speakReply(replyText, language);
+          voiceRef.current?.speakReply(
+            replyText,
+            language,
+            data.audioBase64 ?? null,
+          );
           if (data.suggestedTool && data.suggestedTool !== "none") {
             setSuggestedTool(data.suggestedTool);
           }
