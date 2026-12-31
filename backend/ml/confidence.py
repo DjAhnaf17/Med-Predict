@@ -97,21 +97,32 @@ def assess_prediction_confidence(
         )
 
     # Suggest up to 3 targeted clarifying questions contrasting the top 2 matches.
+    # Fall back to IDF-ranked symptoms from dataset.csv so all 41 diseases are covered.
+    from backend.ml.reranker import get_distinguishing_symptoms
+
     questions: list[str] = []
     seen_terms: set[str] = set()
     for candidate in ranked[:2]:
-        key = str(candidate.get("disease", "")).lower().strip()
-        for symptom in DISTINGUISHING_SYMPTOMS.get(key, []):
+        disease_name = str(candidate.get("disease", "")).strip()
+        key = disease_name.lower()
+        terms = list(DISTINGUISHING_SYMPTOMS.get(key, []))
+        if not terms:
+            terms = get_distinguishing_symptoms(
+                disease_name,
+                exclude=recognized_set | seen_terms,
+                limit=3,
+            )
+        for symptom in terms:
             if symptom in recognized_set or symptom in seen_terms:
                 continue
             seen_terms.add(symptom)
             questions.append(
-                f"Are you also experiencing {_humanize(symptom)}? (commonly helps separate {candidate.get('disease', 'top matches')})"
+                f"Are you also experiencing {_humanize(symptom)}? (commonly helps separate {disease_name or 'top matches'})"
             )
             if len(questions) >= 3:
                 return tier, note, questions
 
-    if count <= 2 and len(questions) < 2:
+    if (count <= 2 or tier == "low") and len(questions) < 2:
         questions.append(
             "How many days have these symptoms lasted, and are they getting better, staying the same, or worsening?"
         )

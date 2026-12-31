@@ -16,6 +16,7 @@ from backend.graph.api import router as agent_router
 from backend.ml.confidence import assess_prediction_confidence
 from backend.ml.features import MODEL_PATH, normalize
 from backend.ml.ml_tool import _load_cached_bundle, predict_disease_ml
+from backend.ml.reranker import get_disease_profiles, rerank_with_symptom_overlap
 from backend.rag.ingest import BM25_CORPUS_PATH
 from backend.rag.retriever import (
     _load_bm25_index,
@@ -43,6 +44,7 @@ async def lifespan(_app: FastAPI):
         load_model_bundle()
         if not PORTABLE_ASSETS and MODEL_PATH.exists():
             _load_cached_bundle(str(MODEL_PATH), MODEL_PATH.stat().st_mtime_ns)
+        get_disease_profiles()
         if BM25_CORPUS_PATH.exists():
             _load_bm25_index(str(BM25_CORPUS_PATH), BM25_CORPUS_PATH.stat().st_mtime_ns)
     except Exception:
@@ -219,7 +221,13 @@ def predict(payload: PredictRequest):
             detail="None of the entered symptoms matched the model vocabulary.",
         )
 
-    ranked = predict_disease_ml(recognized, top_k=payload.top_k)
+    total_diseases = len(bundle["labels"])
+    raw_ranked = predict_disease_ml(recognized, top_k=max(payload.top_k, min(total_diseases, 41)))
+    if not bundle.get("synthetic", False):
+        ranked = rerank_with_symptom_overlap(raw_ranked, recognized, top_k=payload.top_k)
+    else:
+        ranked = raw_ranked[:payload.top_k]
+
     top_diseases = [item["disease"] for item in ranked]
     confidence_tier, confidence_note, follow_up_questions = (
         assess_prediction_confidence(ranked, recognized)
@@ -227,8 +235,32 @@ def predict(payload: PredictRequest):
 
     doctors = get_recommended_doctors(top_diseases, limit=3)
 
-    rag_query = " ".join(top_diseases[:2] + recognized[:5])
-    guidelines = retrieve_guidelines(rag_query, top_k=4)
+    # Anchor RAG retrieval to the top matched condition(s) so generic words like
+    # "headache" or "fever" never pull unrelated emergency guidelines (e.g. stroke).
+    guidelines: list[dict[str, Any]] = []
+    seen_chunk_ids: set[str] = set()
+    rag_query = " ".join(top_diseases[:1] + recognized[:5])
+    if top_diseases:
+        for chunk in retrieve_guidelines(rag_query, top_k=4, disease_filter=top_diseases[0]):
+            cid = str(chunk.get("id", ""))
+            if cid and cid not in seen_chunk_ids:
+                seen_chunk_ids.add(cid)
+                guidelines.append(chunk)
+    if len(guidelines) < 4 and len(top_diseases) > 1:
+        secondary_query = " ".join(top_diseases[1:2] + recognized[:4])
+        for chunk in retrieve_guidelines(
+            secondary_query,
+            top_k=4 - len(guidelines),
+            disease_filter=top_diseases[1],
+        ):
+            cid = str(chunk.get("id", ""))
+            if cid and cid not in seen_chunk_ids:
+                seen_chunk_ids.add(cid)
+                guidelines.append(chunk)
+    if not guidelines:
+        guidelines = retrieve_guidelines(" ".join(top_diseases[:2] + recognized[:5]), top_k=4)
+    for idx, chunk in enumerate(guidelines, start=1):
+        chunk["citation_id"] = idx
     summary = generate_clinical_summary(
         top_condition=top_diseases[0] if top_diseases else "Unknown",
         symptoms=recognized,
