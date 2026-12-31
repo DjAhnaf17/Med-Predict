@@ -8,6 +8,7 @@ import {
   needsDietReview,
   mealReply,
   routeMessage,
+  smallTalkFallback,
   urgent,
   type Assistant,
 } from "@/lib/assistant";
@@ -77,6 +78,9 @@ export function ConversationPanel({
   const [language, setLanguage] = useState<Language>("English");
   const [languageError, setLanguageError] = useState("");
   const [entries, setEntries] = useState<ChatEntry[]>([]);
+  const [suggestedTool, setSuggestedTool] = useState<
+    "symptoms" | "weekly" | "booking" | "reports" | null
+  >(null);
   const [pending, setPending] = useState<string | null>(null);
 
   function clearResults() {
@@ -95,6 +99,7 @@ export function ConversationPanel({
     setMessage("");
     setAttempts(0);
     setEntries([]);
+    setSuggestedTool(null);
     setPending(null);
     setNotes("");
     setSelectedSymptoms([]);
@@ -261,10 +266,58 @@ export function ConversationPanel({
         warn(true);
         return;
       }
+      if (tool === "chat") {
+        setSubmitError(null);
+        setSuggestedTool(null);
+        const sent: ChatEntry = { speaker: "You", text: original };
+        setEntries((prev) => [...prev, sent]);
+        setMessage("");
+        const history = entries.slice(-6).map((e) => ({
+          speaker: (e.speaker === "You" ? "user" : "sam") as "user" | "sam",
+          text: (e.original ?? e.text).slice(0, 600),
+        }));
+        try {
+          const res = await fetch("/api/sam", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "chat",
+              language,
+              text: original,
+              history,
+            }),
+          });
+          if (!res.ok) throw Error();
+          const data = (await res.json()) as {
+            reply?: string;
+            suggestedTool?: "symptoms" | "weekly" | "booking" | "reports" | "none";
+          };
+          const replyText = data.reply?.trim() || smallTalkFallback(text);
+          setEntries((prev) => [
+            ...prev,
+            {
+              speaker: "Assistant",
+              text: replyText,
+              original: language === "English" ? replyText : text,
+              language,
+            },
+          ]);
+          if (data.suggestedTool && data.suggestedTool !== "none") {
+            setSuggestedTool(data.suggestedTool);
+          }
+        } catch {
+          const fallback = smallTalkFallback(text);
+          const response = await answer(fallback);
+          setEntries((prev) => [...prev, response]);
+        }
+        return;
+      }
       if (tool !== "symptoms") {
+        setSuggestedTool(null);
         await switchTo(tool, text, original);
         return;
       }
+      setSuggestedTool(null);
       setMenu(undefined);
       activate("symptoms");
     }
@@ -380,6 +433,32 @@ export function ConversationPanel({
             onDraft={setMessage}
             onSend={send}
           >
+            {suggestedTool && patient && (
+              <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-[#d6e4ff] bg-[#eff4ff]/80 px-3 py-2 text-xs text-[#0f2544]">
+                <span className="font-medium">Helpful shortcut:</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = suggestedTool;
+                    setSuggestedTool(null);
+                    if (target === "reports") {
+                      patient.openReports();
+                    } else {
+                      void switchTo(target);
+                    }
+                  }}
+                  className="rounded-lg bg-[#1246c8] px-3 py-1 font-semibold text-white transition hover:bg-[#0f3aa6]"
+                >
+                  {suggestedTool === "symptoms"
+                    ? "Open Symptom Check"
+                    : suggestedTool === "weekly"
+                      ? "Open Personal Diet"
+                      : suggestedTool === "booking"
+                        ? "Open Appointments"
+                        : "Open Reports"}
+                </button>
+              </div>
+            )}
             {patient && active === "symptoms" && !entries.length && (
               <div className="flex justify-center gap-4 flex-wrap text-sm text-blue-700">
                 <button onClick={patient.openReports}>
