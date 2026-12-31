@@ -1,23 +1,33 @@
 .companion-launch {
-  position: fixed;
-  right: 24px;
-  bottom: 22px;
-  z-index: 24;
-  border-radius: 40px;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
   background: var(--paper);
-  color: var(--ink);
-  padding: 5px 17px 5px 5px;
   border: 1px solid var(--line);
-  box-shadow:
-    0 10px 32px #185bc832,
-    0 2px 6px #0c39681a;
-  font: 700 15px var(--heading);
+  border-radius: 24px;
+  padding: 4px 14px 4px 4px;
+  font: 700 14px var(--heading);
+  color: var(--ink);
+  box-shadow: var(--shade);
 }
-.companion-launch:hover {
-  transform: translateY(-3px);
+.companion-launch .companion-orb {
+  width: 34px;
+}
+.companion-launch svg {
+  width: 20px;
+  height: 20px;
+}
+@media (max-width: 639px) {
+  .companion-launch {
+    padding: 4px;
+    box-shadow: none;
+    border: 0;
+  }
+  .companion-launch strong {
+    display: none;
+  }
 }
 .companion-orb {
   position: relative;
@@ -46,7 +56,8 @@
   inset: -5px;
   border-radius: 50%;
   border: 2px solid #379fff;
-  animation: companion-pulse 3s ease-out 3 forwards;
+  opacity: 0;
+  animation: companion-pulse 2.8s ease-out 2;
 }
 @keyframes companion-pulse {
   0% {
@@ -58,18 +69,12 @@
     transform: scale(1.35);
   }
 }
-.portal:has(.companion-launch) main {
-  padding-bottom: 110px;
-}
-.portal:has(.companion-launch) main .composer {
-  bottom: 90px;
-}
 body:has(.companion-panel[open]) {
   overflow: hidden;
 }
 .companion-panel {
   position: fixed;
-  inset: auto 24px 24px auto;
+  inset: 16px max(16px, calc((100vw - 1600px) / 2)) auto auto;
   width: min(440px, 94vw);
   max-width: 100%;
   max-height: calc(100dvh - 48px);
@@ -197,13 +202,6 @@ body:has(.companion-panel[open]) {
   box-shadow: none;
   border: 0;
 }
-/* Long weekly forms need the full viewport while the patient scrolls. */
-.portal .chat-panel:has(.weekly) .composer {
-  position: static;
-}
-.companion-chat .composer {
-  bottom: 0;
-}
 .companion-chat .meal-cards {
   grid-template-columns: 1fr;
 }
@@ -215,22 +213,6 @@ body:has(.companion-panel[open]) {
 }
 .companion-chat .chat-panel [role="group"] {
   flex-wrap: wrap;
-}
-@media (max-width: 1023px) {
-  .companion-launch {
-    right: 14px;
-    bottom: calc(82px + env(safe-area-inset-bottom));
-    padding: 4px;
-  }
-  .companion-launch strong {
-    display: none;
-  }
-  .portal:has(.companion-launch) main {
-    padding-bottom: calc(158px + env(safe-area-inset-bottom));
-  }
-  .portal:has(.companion-launch) main .composer {
-    bottom: calc(146px + env(safe-area-inset-bottom));
-  }
 }
 @media (max-width: 600px) {
   .companion-panel {

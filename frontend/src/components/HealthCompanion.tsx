@@ -30,6 +30,29 @@ const tools = [
 
 type Tool = (typeof tools)[number][0];
 
+export function CompanionLauncher({
+  panel,
+}: {
+  panel: RefObject<HTMLDialogElement | null>;
+}) {
+  return (
+    <button
+      type="button"
+      className="companion-launch no-print"
+      aria-label={`Open ${companionName}, your health companion`}
+      aria-haspopup="dialog"
+      onClick={() => {
+        panel.current?.showModal();
+      }}
+    >
+      <span className="companion-orb">
+        <Activity size={26} />
+      </span>
+      <strong>{companionName}</strong>
+    </button>
+  );
+}
+
 export function HealthCompanion({
   panel,
   name,
@@ -47,7 +70,6 @@ export function HealthCompanion({
   const [chat, setChat] = useState(false);
   const [wide, setWide] = useState(false);
   const [started, start] = useState(false);
-  const [open, setOpen] = useState(false);
   function dismiss() {
     panel.current?.close();
   }
@@ -70,129 +92,110 @@ export function HealthCompanion({
     );
   }
   return (
-    <>
-      <button
-        type="button"
-        className="companion-launch no-print"
-        aria-label={`Open ${companionName}, your health companion`}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={() => {
-          panel.current?.showModal();
-          setOpen(true);
+    <dialog
+      ref={panel}
+      className={"companion-panel" + (wide ? " companion-wide" : "")}
+      aria-label={`${companionName} health companion`}
+      onClose={() => {
+        setWide(false);
+      }}
+      onClick={(e) => {
+        if (e.target === panel.current) {
+          const box = e.currentTarget.getBoundingClientRect();
+          if (
+            e.clientX < box.left ||
+            e.clientX > box.right ||
+            e.clientY < box.top ||
+            e.clientY > box.bottom
+          )
+            dismiss();
+        }
+      }}
+    >
+      <header
+        onTouchStart={(e) => {
+          touch.current = e.touches[0].clientY;
+        }}
+        onTouchEnd={(e) => {
+          if (
+            touch.current !== null &&
+            e.changedTouches[0].clientY - touch.current > 80
+          )
+            dismiss();
+          touch.current = null;
         }}
       >
-        <span className="companion-orb">
-          <Activity size={26} />
-        </span>
-        <strong>{companionName}</strong>
-      </button>
-      <dialog
-        ref={panel}
-        className={"companion-panel" + (wide ? " companion-wide" : "")}
-        aria-label={`${companionName} health companion`}
-        onClose={() => {
-          setOpen(false);
-          setWide(false);
-        }}
-        onClick={(e) => {
-          if (e.target === panel.current) {
-            const box = e.currentTarget.getBoundingClientRect();
-            if (
-              e.clientX < box.left ||
-              e.clientX > box.right ||
-              e.clientY < box.top ||
-              e.clientY > box.bottom
-            )
-              dismiss();
-          }
-        }}
-      >
-        <header
-          onTouchStart={(e) => {
-            touch.current = e.touches[0].clientY;
-          }}
-          onTouchEnd={(e) => {
-            if (
-              touch.current !== null &&
-              e.changedTouches[0].clientY - touch.current > 80
-            )
-              dismiss();
-            touch.current = null;
-          }}
-        >
-          {chat ? (
-            <button
-              aria-label={`Back to ${companionName} actions`}
-              onClick={() => {
-                setChat(false);
-                requestAnimationFrame(() =>
-                  panel.current
-                    ?.querySelector<HTMLButtonElement>(".companion-tools button")
-                    ?.focus(),
-                );
-              }}
-            >
-              <ArrowLeft size={19} />
-            </button>
-          ) : (
-            <span className="companion-orb">
-              <Activity size={21} />
-            </span>
-          )}
-          <div>
-            <strong>{companionName}</strong>
-            <small>Health companion</small>
-          </div>
+        {chat ? (
           <button
-            aria-label={wide ? "Restore panel" : "Expand panel"}
-            onClick={() => setWide(!wide)}
-          >
-            {wide ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
-          </button>
-          <button aria-label={`Minimize ${companionName}`} onClick={dismiss}>
-            <Minus size={20} />
-          </button>
-          <button
-            aria-label={`Close ${companionName} and clear panel chat`}
+            aria-label={`Back to ${companionName} actions`}
             onClick={() => {
-              dismiss();
-              start(false);
               setChat(false);
+              requestAnimationFrame(() =>
+                panel.current
+                  ?.querySelector<HTMLButtonElement>(".companion-tools button")
+                  ?.focus(),
+              );
             }}
           >
-            <X size={20} />
+            <ArrowLeft size={19} />
           </button>
-        </header>
-        {!chat && (
-          <div className="companion-home">
-            <h2>Hello{name ? ", " + name : ""}</h2>
-            <p>What would you like to do today?</p>
-            <div className="companion-tools">
-              {tools.map(([key, label, Icon]) => (
-                <button key={key} onClick={() => choose(key)}>
-                  <span>
-                    <Icon size={21} />
-                  </span>
-                  <ArrowUpRight size={16} />
-                  <strong>
-                    {key === "ai-chat" && started ? "Resume chat" : label}
-                  </strong>
-                </button>
-              ))}
-            </div>
-            <small>
-              For information only. For emergencies, contact local emergency
-              services.
-            </small>
-          </div>
+        ) : (
+          <span className="companion-orb">
+            <Activity size={21} />
+          </span>
         )}
-        {started && (
-          <div hidden={!chat} className="companion-chat">
-            {children}
+        <div>
+          <strong>{companionName}</strong>
+          <small>Health companion</small>
+        </div>
+        <button
+          aria-label={wide ? "Restore panel" : "Expand panel"}
+          onClick={() => setWide(!wide)}
+        >
+          {wide ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+        </button>
+        <button aria-label={`Minimize ${companionName}`} onClick={dismiss}>
+          <Minus size={20} />
+        </button>
+        <button
+          aria-label={`Close ${companionName} and clear panel chat`}
+          onClick={() => {
+            dismiss();
+            start(false);
+            setChat(false);
+          }}
+        >
+          <X size={20} />
+        </button>
+      </header>
+      {!chat && (
+        <div className="companion-home">
+          <h2>Hello{name ? ", " + name : ""}</h2>
+          <p>What would you like to do today?</p>
+          <div className="companion-tools">
+            {tools.map(([key, label, Icon]) => (
+              <button key={key} onClick={() => choose(key)}>
+                <span>
+                  <Icon size={21} />
+                </span>
+                <ArrowUpRight size={16} />
+                <strong>
+                  {key === "ai-chat" && started ? "Resume chat" : label}
+                </strong>
+              </button>
+            ))}
           </div>
-        )}
-      </dialog>
-    </>
+          <small>
+            For information only. For emergencies, contact local emergency
+            services.
+          </small>
+        </div>
+      )}
+      {started && (
+        <div hidden={!chat} className="companion-chat">
+          {children}
+        </div>
+      )}
+    </dialog>
   );
 }
