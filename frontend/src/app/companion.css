@@ -354,38 +354,417 @@ body:has(.companion-panel[open]) {
   }
 }
 
+/* ── Siri-Grade Luminous Sam Voice Console ───────────────────────────── */
 .sam-voice {
+  --sam-level: 0;
+  position: relative;
   container-type: inline-size;
-  border: 1px solid var(--line);
-  background: linear-gradient(110deg,var(--wash),var(--paper) 65%,var(--mint));
-  padding: 14px;
-  border-radius: 20px;
-  color: var(--ink);
+  border-radius: 24px;
+  padding: 1.5px;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(135deg, rgba(18, 70, 200, 0.22), rgba(34, 211, 238, 0.22), rgba(168, 85, 247, 0.16));
+  box-shadow: 0 12px 32px -18px rgba(18, 70, 200, 0.35);
+  transition: box-shadow 0.35s ease, transform 0.25s ease;
 }
-.sam-console,.sam-controls,.sam-wave,.sam-controls button,.sam-controls label {
+.sam-voice[data-state="listening"] {
+  box-shadow:
+    0 14px 36px -14px rgba(14, 165, 233, 0.55),
+    0 0 28px -8px rgba(168, 85, 247, 0.42);
+}
+.sam-voice[data-state="speaking"] {
+  box-shadow:
+    0 16px 42px -14px rgba(18, 70, 200, 0.58),
+    0 0 32px -6px rgba(34, 211, 238, 0.48);
+}
+.sam-voice[data-state="preparing"] {
+  box-shadow: 0 14px 34px -14px rgba(99, 102, 241, 0.48);
+}
+
+/* Rotating iridescent Siri aurora border (GPU transform only) */
+.sam-aurora-border {
+  position: absolute;
+  inset: -75%;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.45;
+  background: conic-gradient(
+    from 0deg,
+    #1246c8,
+    #22d3ee,
+    #34d399,
+    #6366f1,
+    #ec4899,
+    #38bdf8,
+    #1246c8
+  );
+  animation: sam-spin 12s linear infinite;
+  transition: opacity 0.35s ease;
+}
+.sam-voice[data-state="listening"] .sam-aurora-border,
+.sam-voice[data-state="speaking"] .sam-aurora-border {
+  opacity: 1;
+  animation-duration: 3.8s;
+}
+.sam-voice[data-state="preparing"] .sam-aurora-border {
+  opacity: 0.85;
+  animation-duration: 5.5s;
+}
+@keyframes sam-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sam-inner {
+  position: relative;
+  z-index: 1;
+  border-radius: 22.5px;
+  padding: 14px 15px;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 8% 15%, rgba(34, 211, 238, 0.14), transparent 46%),
+    radial-gradient(circle at 92% 85%, rgba(168, 85, 247, 0.1), transparent 48%),
+    linear-gradient(125deg, color-mix(in srgb, var(--paper) 94%, #e0f2fe), var(--paper) 60%, color-mix(in srgb, var(--paper) 94%, #ede9fe));
+  backdrop-filter: blur(12px);
+}
+
+.sam-console {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 11px;
 }
-.sam-console .companion-orb {width:42px; flex:none}
-.sam-console strong {font: 750 16px var(--heading)}
-.sam-console small {display:block; font: 500 12px var(--font-inter);color:var(--muted)}
-.sam-console select {margin-left:auto;background:var(--paper);padding:6px;border:1px solid var(--line);min-height:44px}
-.sam-wave { gap:3px; margin-inline:auto; color:var(--sea); height:32px; }
-.sam-wave i { width:3px; background:currentColor; border-radius:5px; transform:scaleY(.4); }
-.sam-wave[data-active="true"] i {animation:sam-talk .64s ease-in-out infinite alternate}
-@keyframes sam-talk { from {transform:scaleY(.3)} to {transform:scaleY(1.3)} }
-.sam-controls { margin:10px 0 6px;flex-wrap:wrap; font-size:13px; font-weight:600; }
-.sam-controls button,.sam-controls label {min-height:44px;gap:5px}
-.sam-controls button {padding:0 12px;background:var(--paper);border:1px solid var(--line);border-radius:13px}
-.sam-controls button:first-child {background:#1246c8;color:white}
-.sam-controls label {cursor:pointer}
-.sam-controls input {width:16px;height:16px}
-.sam-voice p {font-size:12px;color:var(--muted);line-height:1.5}
-.sam-voice p[role="status"] {margin-top:6px; font-weight:650;color:var(--sea)}
-@container (max-width: 300px){
-  .sam-wave i:nth-child(even) {display:none}
-  .sam-controls {gap:5px; font-size:12px}
-  .sam-controls button {padding-inline:7px}
+
+/* Multi-layered Siri luminous plasma orb */
+.sam-siri-orb {
+  position: relative;
+  width: 50px;
+  height: 50px;
+  flex: none;
+  border-radius: 9999px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
-@container (max-width: 240px){ .sam-wave {display:none} }
+.sam-siri-orb:hover {
+  transform: scale(1.06);
+}
+.sam-siri-orb:active {
+  transform: scale(0.95);
+}
+.sam-siri-orb:focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 3px;
+}
+
+.sam-orb-halo {
+  position: absolute;
+  inset: -8px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgba(34, 211, 238, 0.55) 0%,
+    rgba(99, 102, 241, 0.32) 45%,
+    transparent 72%
+  );
+  opacity: calc(0.28 + var(--sam-level) * 0.72);
+  transform: scale(calc(0.92 + var(--sam-level) * 0.42));
+  transition: opacity 0.18s ease, transform 0.12s linear;
+}
+.sam-voice[data-state="listening"] .sam-orb-halo {
+  opacity: 0.9;
+  animation: sam-halo-pulse 1.4s ease-in-out infinite alternate;
+}
+@keyframes sam-halo-pulse {
+  from { transform: scale(0.92); opacity: 0.55; }
+  to { transform: scale(1.22); opacity: 0.95; }
+}
+
+.sam-orb-core {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 9999px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #0a1433;
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.55),
+    0 6px 16px -4px rgba(18, 70, 200, 0.5);
+  transform: scale(calc(1 + var(--sam-level) * 0.12));
+  transition: transform 0.1s linear;
+}
+.sam-orb-lobe {
+  position: absolute;
+  inset: -25%;
+  border-radius: 42% 58% 60% 40% / 45% 42% 58% 55%;
+  mix-blend-mode: screen;
+  opacity: 0.85;
+}
+.sam-lobe-1 {
+  background: radial-gradient(circle at 30% 30%, #22d3ee, #1246c8 60%, transparent 78%);
+  animation: sam-lobe-a 7s linear infinite;
+}
+.sam-lobe-2 {
+  background: radial-gradient(circle at 70% 65%, #a855f7, #ec4899 50%, transparent 75%);
+  animation: sam-lobe-b 9s linear infinite reverse;
+}
+.sam-lobe-3 {
+  background: radial-gradient(circle at 50% 80%, #2dd4bf, #38bdf8 48%, transparent 72%);
+  animation: sam-lobe-a 11s linear infinite reverse;
+}
+.sam-voice[data-state="speaking"] .sam-orb-lobe,
+.sam-voice[data-state="listening"] .sam-orb-lobe {
+  animation-duration: 2.8s;
+  opacity: 1;
+}
+.sam-voice[data-state="preparing"] .sam-orb-lobe {
+  animation-duration: 3.6s;
+}
+@keyframes sam-lobe-a {
+  to { transform: rotate(360deg) scale(1.06); }
+}
+@keyframes sam-lobe-b {
+  to { transform: rotate(360deg) scale(1.1); }
+}
+.sam-orb-gloss {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.08) 38%, transparent 62%);
+  pointer-events: none;
+}
+.sam-orb-icon {
+  position: relative;
+  z-index: 2;
+  color: #ffffff;
+  filter: drop-shadow(0 1px 4px rgba(10, 20, 51, 0.6));
+}
+
+.sam-identity {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sam-name-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.sam-identity strong {
+  font: 750 16px/1.15 var(--heading);
+  color: var(--ink);
+}
+.sam-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sam-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 10.5px;
+  font-weight: 650;
+  color: var(--sea);
+  background: color-mix(in srgb, var(--mint) 80%, transparent);
+  border: 1px solid color-mix(in srgb, var(--teal) 24%, transparent);
+}
+.sam-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #14b8a6;
+}
+.sam-voice[data-state="listening"] .sam-status-pill {
+  color: #0369a1;
+  background: rgba(186, 230, 253, 0.65);
+  border-color: rgba(14, 165, 233, 0.35);
+}
+.sam-voice[data-state="listening"] .sam-status-dot {
+  background: #0ea5e9;
+  animation: sam-dot-blink 0.9s ease-in-out infinite alternate;
+}
+.sam-voice[data-state="speaking"] .sam-status-pill {
+  color: #1246c8;
+  background: rgba(219, 234, 254, 0.75);
+  border-color: rgba(59, 130, 246, 0.35);
+}
+.sam-voice[data-state="speaking"] .sam-status-dot {
+  background: #ec4899;
+  animation: sam-dot-blink 0.65s ease-in-out infinite alternate;
+}
+.sam-voice[data-state="preparing"] .sam-status-dot {
+  background: #6366f1;
+  animation: sam-dot-blink 0.75s ease-in-out infinite alternate;
+}
+@keyframes sam-dot-blink {
+  from { opacity: 0.35; transform: scale(0.8); }
+  to { opacity: 1; transform: scale(1.25); }
+}
+
+/* 19-bar fluid spectrum waveform */
+.sam-wave {
+  display: flex;
+  align-items: center;
+  gap: 2.5px;
+  margin-inline: auto;
+  height: 36px;
+  padding-inline: 4px;
+}
+.sam-wave i {
+  width: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #22d3ee, #1246c8 55%, #a855f7);
+  opacity: 0.38;
+  transform: scaleY(0.28);
+  transition: transform 0.14s ease, opacity 0.2s ease;
+  will-change: transform;
+}
+.sam-wave[data-active="true"] i {
+  opacity: 0.96;
+}
+.sam-voice[data-state="listening"] .sam-wave i,
+.sam-voice[data-state="preparing"] .sam-wave i {
+  animation: sam-wave-fluid 0.72s ease-in-out infinite alternate;
+}
+.sam-voice[data-state="speaking"] .sam-wave i {
+  animation: sam-wave-fluid 0.56s ease-in-out infinite alternate;
+}
+@keyframes sam-wave-fluid {
+  0% { transform: scaleY(0.26); }
+  50% { transform: scaleY(1.15); }
+  100% { transform: scaleY(0.45); }
+}
+
+.sam-console select {
+  margin-left: auto;
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  color: var(--ink);
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-height: 40px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* Tactile glass controls & toggles */
+.sam-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 12px 0 8px;
+}
+.sam-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 13px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.sam-controls button:active {
+  transform: scale(0.96);
+}
+.sam-btn-primary {
+  background: linear-gradient(135deg, #1246c8, #0284c7);
+  color: #ffffff;
+  border: 1px solid transparent;
+  box-shadow: 0 6px 16px -6px rgba(18, 70, 200, 0.55);
+}
+.sam-btn-primary:hover {
+  box-shadow: 0 8px 20px -6px rgba(14, 165, 233, 0.65);
+}
+.sam-btn-stop {
+  background: linear-gradient(135deg, #e11d48, #f43f5e);
+  color: #ffffff;
+  border: 1px solid transparent;
+  box-shadow: 0 6px 18px -6px rgba(225, 29, 72, 0.55);
+}
+.sam-btn-ghost {
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.sam-btn-ghost:hover {
+  border-color: #93c5fd;
+}
+.sam-btn-highlight {
+  background: linear-gradient(135deg, #eff6ff, #e0f2fe);
+  color: #1246c8;
+  border: 1.5px solid #38bdf8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+}
+
+.sam-toggles {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+.sam-toggle-pill {
+  min-height: 36px !important;
+  padding: 0 11px !important;
+  border-radius: 9999px !important;
+  font-size: 11.5px !important;
+  background: color-mix(in srgb, var(--paper) 78%, transparent);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+.sam-toggle-pill[aria-checked="true"] {
+  background: linear-gradient(135deg, rgba(18, 70, 200, 0.12), rgba(34, 211, 238, 0.16));
+  color: #1246c8;
+  border-color: rgba(18, 70, 200, 0.38);
+}
+
+.sam-caption {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.45;
+  margin: 0;
+}
+.sam-notice {
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--sea);
+}
+
+@container (max-width: 440px) {
+  .sam-wave { display: none; }
+  .sam-toggles { margin-left: 0; }
+}
+@container (max-width: 310px) {
+  .sam-console { flex-wrap: wrap; }
+  .sam-console select { margin-left: 0; }
+  .sam-controls { gap: 5px; }
+  .sam-controls button { padding-inline: 10px; font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sam-aurora-border,
+  .sam-orb-lobe,
+  .sam-orb-halo,
+  .sam-status-dot,
+  .sam-wave i {
+    animation: none !important;
+  }
+}
