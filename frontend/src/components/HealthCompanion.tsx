@@ -7,7 +7,7 @@ import {
   ArrowUpRight,
   CalendarDays,
   Maximize2,
-  MessageCircle,
+  AudioLines,
   Minimize2,
   Minus,
   Pill,
@@ -20,7 +20,7 @@ import {
 const companionName = "Sam";
 
 const tools = [
-  ["ai-chat", "Talk to AI", MessageCircle],
+  ["ai-chat", "Talk to AI", AudioLines],
   ["symptom-check", "Check my symptoms", Stethoscope],
   ["diet", "Plan my meals", Salad],
   ["lab-scanner", "Explain my report", ScanLine],
@@ -182,6 +182,11 @@ export function HealthCompanion({
                 <strong>
                   {key === "ai-chat" && started ? "Resume chat" : label}
                 </strong>
+                {key === "ai-chat" && (
+                  <small className="col-span-2">
+                    Voice and text · 4 languages
+                  </small>
+                )}
               </button>
             ))}
           </div>

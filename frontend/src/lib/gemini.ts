@@ -33,6 +33,8 @@ export async function callGeminiJson<T>(options: {
   systemInstruction: string;
   temperature?: number;
   maxOutputTokens?: number;
+  signal?: AbortSignal;
+  model?: string;
 }): Promise<T> {
   const apiKey = getGeminiApiKey();
   if (!apiKey) {
@@ -41,7 +43,7 @@ export async function callGeminiJson<T>(options: {
     );
   }
 
-  const model = getGeminiModel();
+  const model = options.model ?? getGeminiModel();
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const res = await fetch(endpoint, {
@@ -59,6 +61,7 @@ export async function callGeminiJson<T>(options: {
       },
     }),
     cache: "no-store",
+    signal: options.signal,
   });
 
   const payload = (await res.json().catch(() => null)) as {

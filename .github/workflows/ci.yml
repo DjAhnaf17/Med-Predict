@@ -26,7 +26,7 @@ jobs:
       - run: npx --no-install prisma generate
       - run: npm run lint -- --max-warnings=0
       - run: npx --no-install tsc --noEmit
-      - run: node --test tests/auth-activation.test.mjs tests/assistant.mjs tests/diet.mjs tests/weekly-diet.mjs
+      - run: node --test tests/sam.test.mjs tests/auth-activation.test.mjs tests/assistant.mjs tests/diet.mjs tests/weekly-diet.mjs
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 15

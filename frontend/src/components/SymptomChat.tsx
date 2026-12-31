@@ -1,10 +1,26 @@
+import { SamVoice } from "./SamVoice";
+import type { Language } from "@/lib/sam";
 import type { Assistant } from "@/lib/assistant";
 import { useEffect, useRef } from "react";
-import { ArrowUp, Activity, RotateCcw, Leaf, CalendarDays } from "lucide-react";
+import {
+  AudioLines,
+  ArrowUp,
+  Activity,
+  RotateCcw,
+  Leaf,
+  CalendarDays,
+} from "lucide-react";
 
-export type ChatEntry = { speaker: "You" | "Assistant"; text: string };
+export type ChatEntry = {
+  speaker: "You" | "Assistant";
+  text: string;
+  language?: Language;
+  original?: string;
+};
 
 interface Props {
+  language: Language;
+  changeLanguage: (value: Language) => void;
   active: Assistant;
   choose?: (tool: Assistant) => void;
   children: React.ReactNode;
@@ -20,6 +36,8 @@ interface Props {
 
 export function SymptomChat({
   children,
+  language,
+  changeLanguage,
   active,
   choose,
   entries,
@@ -31,6 +49,7 @@ export function SymptomChat({
   onSend,
   reset,
 }: Props) {
+  const voice = useRef<HTMLDivElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -48,8 +67,23 @@ export function SymptomChat({
     <>
       <div className="flex items-center justify-between pb-4">
         <h2 className="font-semibold text-[#0f2544]">
-          {choose ? "Med-Predict AI" : "Symptom chat"}
+          {choose ? "Chat with Sam" : "Symptom chat"}
         </h2>
+        {choose && (
+          <button
+            type="button"
+            aria-label="Voice controls"
+            className="icon-action"
+            onClick={() => {
+              voice.current?.scrollIntoView({ block: "center" });
+              voice.current
+                ?.querySelector("select")
+                ?.focus({ preventScroll: true });
+            }}
+          >
+            <AudioLines size={20} />
+          </button>
+        )}
         <button
           type="button"
           onClick={reset}
@@ -129,7 +163,7 @@ export function SymptomChat({
             aria-label="Messages"
             className="max-h-[40dvh] space-y-4 overflow-y-auto py-3 text-sm leading-relaxed"
           >
-            {entries.map(({ speaker, text }, i) => (
+            {entries.map(({ speaker, text, original }, i) => (
               <div
                 key={i}
                 className={`w-fit max-w-[90%] whitespace-pre-wrap rounded-2xl px-4 py-3 wrap-anywhere ${
@@ -139,7 +173,13 @@ export function SymptomChat({
                 }`}
               >
                 <span className="sr-only">{speaker}: </span>
-                {text}
+                <div dir="auto">{text}</div>
+                {original && (
+                  <details className="mt-2 text-xs">
+                    <summary>Original English</summary>
+                    {original}
+                  </details>
+                )}
               </div>
             ))}
             {busy && <p className="text-sm text-blue-700">{progress}</p>}
@@ -161,9 +201,22 @@ export function SymptomChat({
         </>
       )}
       {children}
+      {choose && (
+        <div ref={voice}>
+          <SamVoice
+            language={language}
+            change={changeLanguage}
+            draft={draft}
+            onDraft={onDraft}
+            last={entries.at(-1)}
+            busy={busy}
+          />
+        </div>
+      )}
       <div className="composer bg-white flex items-center gap-2 rounded-2xl border border-slate-300 p-2 shadow-sm focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
         <textarea
           id="agent-message"
+          dir="auto"
           aria-label="Message the assistant"
           rows={2}
           ref={input}

@@ -1,5 +1,6 @@
 "use client";
 
+import { languages, translate, type Language } from "@/lib/sam";
 import dynamic from "next/dynamic";
 import type { DashboardUser } from "./DashboardClient";
 import DietPanel, { useDietSession } from "./DietPanel";
@@ -73,6 +74,8 @@ export function ConversationPanel({
   const [message, setMessage] = useState("");
   const [attempts, setAttempts] = useState(0);
 
+  const [language, setLanguage] = useState<Language>("English");
+  const [languageError, setLanguageError] = useState("");
   const [entries, setEntries] = useState<ChatEntry[]>([]);
   const [pending, setPending] = useState<string | null>(null);
 
@@ -83,6 +86,7 @@ export function ConversationPanel({
   }
 
   function reset() {
+    setLanguageError("");
     setMenu(undefined);
     warn(false);
     activate("symptoms");
@@ -154,6 +158,9 @@ export function ConversationPanel({
   function blocked(text: string) {
     if (
       severity === "urgent" ||
+      /سینے میں درد|سانس لینے میں دشواری|سانس نہیں آ رہی|सीने में दर्द|छाती में दर्द|सांस लेने में दिक्कत|साँस लेने में कठिनाई|நெஞ்சு வலி|மார்பு வலி|மூச்சுத்திணறல்|மூச்சு விட முடியவில்லை/.test(
+        text,
+      ) ||
       urgent([text, notes, ...selectedSymptoms].join(" "))
     ) {
       warn(true);
@@ -162,7 +169,23 @@ export function ConversationPanel({
     return false;
   }
 
-  function switchTo(tool: Assistant, text = "") {
+  async function answer(text: string): Promise<ChatEntry> {
+    if (language !== "English") {
+      try {
+        return {
+          speaker: "Assistant",
+          text: await translate(text, language),
+          original: text,
+          language,
+        };
+      } catch {
+        setLanguageError("Translation unavailable. Showing the English reply.");
+      }
+    }
+    return { speaker: "Assistant", text, language: "English" };
+  }
+
+  async function switchTo(tool: Assistant, text = "", original = text) {
     if (blocked(message) || bookingBusy || isSubmitting) return;
     const review = needsDietReview(text);
     if (tool !== "weekly" || review) setMenu(undefined);
@@ -185,25 +208,53 @@ export function ConversationPanel({
               ? "Choose a doctor and review a time. Only the confirmation button sends a request."
               : tool === "manage"
                 ? "Open Appointments to manage a visit or share a report."
-                : "I can explore symptoms, suggest meals or help request an appointment. Choose a tool or type a question.";
+                : languages.English.help;
+    const response = await answer(reply);
     setEntries((prev) => [
       ...(review
         ? prev.filter(
             (entry) =>
               entry.speaker !== "Assistant" ||
-              !entry.text.includes("· Example serving"),
+              !(entry.original ?? entry.text).includes("· Example serving"),
           )
         : prev),
-      { speaker: "You", text },
-      { speaker: "Assistant", text: reply },
+      { speaker: "You", text: original },
+      response,
     ]);
     setMessage("");
   }
 
   async function send(value: string) {
     if (isSubmitting || turn?.status === "urgent") return;
-    const text = value.trim();
-    if (bookingBusy || warning || blocked(text)) return;
+    const original = value.trim();
+    if (bookingBusy || warning || blocked(original)) return;
+    setLanguageError("");
+    setIsSubmitting(true);
+    try {
+      let text = original;
+      if (
+        language !== "English" &&
+        original &&
+        !/^(yes|no|skip|mild|high)$/i.test(original)
+      ) {
+        try {
+          text = await translate(original, "English");
+          if (text.length > 600) throw Error();
+        } catch {
+          setLanguageError(
+            "Couldn’t translate this message. Try again or switch to English.",
+          );
+          return;
+        }
+        if (blocked(text)) return;
+      }
+      await processMessage(text, original);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function processMessage(text: string, original: string) {
     if (patient && text) {
       const tool = routeMessage(text, active, !!pending);
       if (tool === "urgent") {
@@ -211,7 +262,7 @@ export function ConversationPanel({
         return;
       }
       if (tool !== "symptoms") {
-        switchTo(tool, text);
+        await switchTo(tool, text, original);
         return;
       }
       setMenu(undefined);
@@ -231,11 +282,10 @@ export function ConversationPanel({
     }
     const sent: ChatEntry = {
       speaker: "You",
-      text: text || "Run check with " + selectedSymptoms.join(", "),
+      text: original || "Run check with " + selectedSymptoms.join(", "),
     };
     setEntries([...entries, sent]);
     setMessage("");
-    setIsSubmitting(true);
     try {
       const response = await fetch("/api/agents", {
         method: "POST",
@@ -263,19 +313,18 @@ export function ConversationPanel({
           evidence.excerpt +
           "”"
         : next.reply;
-      setEntries([...entries, sent, { speaker: "Assistant", text: reply }]);
+      if (next.status !== "urgent")
+        setEntries([...entries, sent, await answer(reply)]);
       setSelectedSymptoms(next.symptoms);
       setAttempts(next.attempts);
       setMessage("");
       if (next.check) onCheckCreated(next.check);
     } catch (error) {
       setEntries(entries);
-      setMessage(text);
+      setMessage(original);
       setSubmitError(
         error instanceof Error ? error.message : "Analysis unavailable.",
       );
-    } finally {
-      setIsSubmitting(false);
     }
   }
 
@@ -295,9 +344,9 @@ export function ConversationPanel({
           className="rounded-xl bg-red-50 p-5 text-sm text-red-800"
         >
           <strong>Urgent warning</strong>
-          <p className="my-3">
-            {warning
-              ? "This could be an emergency. Call local emergency services now. Do not wait for an appointment."
+          <p dir="auto" className="my-3">
+            {warning || language !== "English"
+              ? languages[language].warning
               : turn?.reply}
           </p>
           <button
@@ -313,7 +362,13 @@ export function ConversationPanel({
           disabled={isSubmitting || bookingBusy}
           className="flex min-w-0 flex-col gap-3"
         >
+          {languageError && <p role="alert">{languageError}</p>}
           <SymptomChat
+            language={language}
+            changeLanguage={(value) => {
+              setLanguage(value);
+              setLanguageError("");
+            }}
             entries={entries}
             draft={message}
             pending={active === "symptoms" ? pending : null}

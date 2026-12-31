@@ -78,6 +78,10 @@ On a phone, use **More** to open the full navigation menu. Choose **Install app*
 
 In the patient dashboard, select the **Sam** button in the header to chat or open symptom checks, meal planning, lab scanning, appointments and prescriptions. Minimize to resume the panel conversation. The close button clears the panel conversation. Full-page AI Chat and Personal Diet use the existing assistant in their own workspace.
 
+Open **Sam → Talk to AI** or **AI Chat** and choose English, Hindi, Urdu or Tamil. **Preview** plays a sample without opening the microphone. **Talk** fills an editable draft in supported browsers. Review it before sending. **Speak replies** is optional. **Replay** reads the last reply in the selected language. Minimizing Sam stops playback and listening.
+
+Use fictional examples. Browser speech recognition may process audio remotely. Translation and speech use Gemini through the signed-in `/api/sam` route and require a server-side `GEMINI_API_KEY` or `GOOGLE_API_KEY`. Forms and detailed reports remain in English.
+
 In **Personal Diet**, generate a weekly menu to log meals and water by day, mark favorite meals and download a shopping checklist. Changing household servings scales the checklist only. Logs and favorites last for the open plan. [See the Phase 5 previews and limitations](docs/phase5/README.md).
 
 ### Portal design
