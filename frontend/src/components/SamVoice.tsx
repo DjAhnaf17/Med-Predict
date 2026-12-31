@@ -72,38 +72,100 @@ function readModePref(): VoiceMode {
   return "instant";
 }
 
+const INDIAN_FEMALE_VOICES = [
+  "veena",
+  "lekha",
+  "neerja",
+  "aditi",
+  "heera",
+  "kavya",
+  "ananya",
+  "swara",
+  "shruti",
+  "pallavi",
+  "kalpana",
+  "priya",
+  "isha",
+  "uzma",
+  "sana",
+];
+
+const NATURAL_FEMALE_VOICES = [
+  "google uk english female",
+  "google हिन्दी",
+  "google தமிழ்",
+  "google اردو",
+  "samantha",
+  "karen",
+  "moira",
+  "tessa",
+  "serena",
+  "kate",
+  "victoria",
+  "fiona",
+  "susan",
+  "ava",
+  "allison",
+  "aria",
+  "jenny",
+  "sonia",
+  "libby",
+  "natasha",
+  "zira",
+  "hazel",
+  "catherine",
+  "martha",
+  "nicky",
+  "sandy",
+  "shelley",
+  "flo",
+];
+
+const KNOWN_MALE_VOICES =
+  /\b(rishi|daniel|alex|fred|oliver|arthur|gordon|thomas|mark|david|george|james|richard|guy|ryan|aaron|reed|rocko|eddy|grandpa|albert|ralph|bruce|junior|male|prabhat|madhur|mohan|valluvar|asad|salman|ravi|hemant|kunal|deepak)\b/i;
+
 function pickBestVoice(
   voices: SpeechSynthesisVoice[],
   locale: string,
-): SpeechSynthesisVoice | undefined {
+): { voice?: SpeechSynthesisVoice; likelyMale: boolean } {
   const prefix = locale.split("-")[0].toLowerCase();
-  const preferredFemale = [
-    "lekha",
-    "veena",
-    "samantha",
-    "karen",
-    "moira",
-    "tessa",
-    "aria",
-    "zira",
-    "neerja",
-    "aditi",
-    "google हिन्दी",
-    "google தமிழ்",
-    "google uk english female",
-  ];
   const sameLocale = voices.filter(
     (v) => v.lang?.toLowerCase() === locale.toLowerCase(),
   );
   const sameLang = voices.filter((v) =>
     v.lang?.toLowerCase().startsWith(prefix),
   );
-  const pool = sameLocale.length > 0 ? sameLocale : sameLang;
-  if (pool.length === 0) return undefined;
-  const hit = pool.find((v) =>
-    preferredFemale.some((name) => v.name.toLowerCase().includes(name)),
-  );
-  return hit ?? pool.find((v) => /female|woman|natural|neural/i.test(v.name)) ?? pool[0];
+  if (sameLang.length === 0) return { likelyMale: false };
+
+  const matchList = (pool: SpeechSynthesisVoice[], names: string[]) =>
+    pool.find((v) => {
+      const n = v.name.toLowerCase();
+      return !KNOWN_MALE_VOICES.test(n) && names.some((f) => n.includes(f));
+    });
+
+  // 1. Prefer Indian female voices first (exact locale or same language).
+  const indian =
+    matchList(sameLocale, INDIAN_FEMALE_VOICES) ??
+    matchList(sameLang, INDIAN_FEMALE_VOICES);
+  if (indian) return { voice: indian, likelyMale: false };
+
+  // 2. Prefer high-quality female voices across the whole language (avoids macOS en-IN Rishi male!).
+  const female =
+    matchList(sameLocale, NATURAL_FEMALE_VOICES) ??
+    matchList(sameLang, NATURAL_FEMALE_VOICES) ??
+    sameLang.find(
+      (v) =>
+        /female|woman|girl/i.test(v.name) && !KNOWN_MALE_VOICES.test(v.name),
+    );
+  if (female) return { voice: female, likelyMale: false };
+
+  // 3. Any non-male voice in the same locale/language.
+  const nonMale =
+    sameLocale.find((v) => !KNOWN_MALE_VOICES.test(v.name)) ??
+    sameLang.find((v) => !KNOWN_MALE_VOICES.test(v.name));
+  if (nonMale) return { voice: nonMale, likelyMale: false };
+
+  return { voice: sameLocale[0] ?? sameLang[0], likelyMale: true };
 }
 
 function base64WavToBlobUrl(b64: string): string {
@@ -184,6 +246,26 @@ export const SamVoice = forwardRef<
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       try {
         window.speechSynthesis.getVoices();
+        const warm = () => {
+          try {
+            window.speechSynthesis.getVoices();
+          } catch {}
+        };
+        window.speechSynthesis.addEventListener?.("voiceschanged", warm);
+        queueMicrotask(() => {
+          const autoVal = readBoolPref(AUTO_SPEAK_KEY, true);
+          const listenVal = readBoolPref(AUTO_LISTEN_KEY, false);
+          const modeVal = readModePref();
+          automaticRef.current = autoVal;
+          autoListenRef.current = listenVal;
+          voiceModeRef.current = modeVal;
+          setAutomatic(autoVal);
+          setAutoListen(listenVal);
+          setVoiceMode(modeVal);
+        });
+        return () => {
+          window.speechSynthesis.removeEventListener?.("voiceschanged", warm);
+        };
       } catch {}
     }
     queueMicrotask(() => {
@@ -293,13 +375,17 @@ export const SamVoice = forwardRef<
         setAutoplayBlocked(false);
         const utter = new SpeechSynthesisUtterance(text);
         utter.lang = languages[lang].locale;
-        const best = pickBestVoice(
+        const picked = pickBestVoice(
           window.speechSynthesis.getVoices?.() ?? [],
           languages[lang].locale,
         );
-        if (best) utter.voice = best;
-        utter.rate = 1.02;
-        utter.pitch = 1.04;
+        // If voices haven't loaded yet, or only a male voice is installed (e.g. macOS en-IN Rishi),
+        // defer to Sam's female Gemini Achernar voice rather than letting Chrome pick a male default.
+        if (picked.likelyMale || !picked.voice) return false;
+        utter.voice = picked.voice;
+        utter.lang = picked.voice.lang || languages[lang].locale;
+        utter.rate = 1.0;
+        utter.pitch = 1.06;
         utter.onstart = () => {
           phaseRef.current = "Speaking";
           setPhase("Speaking");
