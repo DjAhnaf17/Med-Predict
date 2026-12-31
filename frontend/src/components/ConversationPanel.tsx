@@ -13,8 +13,9 @@ import {
   type Assistant,
 } from "@/lib/assistant";
 import { SymptomChat, type ChatEntry } from "./SymptomChat";
+import type { SamVoiceHandle } from "./SamVoice";
 import { AgentResults, readTurn, type AgentTurn } from "./AgentResults";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Loader2, Search, X } from "lucide-react";
 
 import type { SavedSymptomCheck } from "./SymptomCheckPanel";
@@ -78,6 +79,7 @@ export function ConversationPanel({
   const [language, setLanguage] = useState<Language>("English");
   const [languageError, setLanguageError] = useState("");
   const [entries, setEntries] = useState<ChatEntry[]>([]);
+  const voiceRef = useRef<SamVoiceHandle | null>(null);
   const [suggestedTool, setSuggestedTool] = useState<
     "symptoms" | "weekly" | "booking" | "reports" | null
   >(null);
@@ -226,10 +228,13 @@ export function ConversationPanel({
       { speaker: "You", text: original },
       response,
     ]);
+    voiceRef.current?.speakReply(response.text, response.language ?? language);
     setMessage("");
   }
 
   async function send(value: string) {
+    // Unlock the DOM <audio> element synchronously inside the Send click / Enter gesture!
+    voiceRef.current?.unlock();
     if (isSubmitting || turn?.status === "urgent") return;
     const original = value.trim();
     if (bookingBusy || warning || blocked(original)) return;
@@ -302,6 +307,8 @@ export function ConversationPanel({
               language,
             },
           ]);
+          // Speak directly right when the reply arrives — zero useEffect race!
+          voiceRef.current?.speakReply(replyText, language);
           if (data.suggestedTool && data.suggestedTool !== "none") {
             setSuggestedTool(data.suggestedTool);
           }
@@ -309,6 +316,10 @@ export function ConversationPanel({
           const fallback = smallTalkFallback(text);
           const response = await answer(fallback);
           setEntries((prev) => [...prev, response]);
+          voiceRef.current?.speakReply(
+            response.text,
+            response.language ?? language,
+          );
         }
         return;
       }
@@ -366,8 +377,14 @@ export function ConversationPanel({
           evidence.excerpt +
           "”"
         : next.reply;
-      if (next.status !== "urgent")
-        setEntries([...entries, sent, await answer(reply)]);
+      if (next.status !== "urgent") {
+        const response = await answer(reply);
+        setEntries([...entries, sent, response]);
+        voiceRef.current?.speakReply(
+          response.text,
+          response.language ?? language,
+        );
+      }
       setSelectedSymptoms(next.symptoms);
       setAttempts(next.attempts);
       setMessage("");
@@ -432,6 +449,7 @@ export function ConversationPanel({
             reset={reset}
             onDraft={setMessage}
             onSend={send}
+            voiceRef={voiceRef}
           >
             {suggestedTool && patient && (
               <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-[#d6e4ff] bg-[#eff4ff]/80 px-3 py-2 text-xs text-[#0f2544]">

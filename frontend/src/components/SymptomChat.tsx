@@ -1,7 +1,7 @@
-import { SamVoice } from "./SamVoice";
+import { SamVoice, type SamVoiceHandle } from "./SamVoice";
 import type { Language } from "@/lib/sam";
 import type { Assistant } from "@/lib/assistant";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import {
   AudioLines,
   ArrowUp,
@@ -31,6 +31,7 @@ interface Props {
   progress: string;
   onDraft: (text: string) => void;
   onSend: (text: string) => void;
+  voiceRef?: RefObject<SamVoiceHandle | null>;
   reset: () => void;
 }
 
@@ -47,6 +48,7 @@ export function SymptomChat({
   progress,
   onDraft,
   onSend,
+  voiceRef,
   reset,
 }: Props) {
   const voice = useRef<HTMLDivElement>(null);
@@ -204,6 +206,7 @@ export function SymptomChat({
       {choose && (
         <div ref={voice}>
           <SamVoice
+            ref={voiceRef}
             language={language}
             change={changeLanguage}
             draft={draft}

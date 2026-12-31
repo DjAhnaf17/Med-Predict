@@ -1,16 +1,23 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
 import { AudioLines, Mic, Play, Repeat, Square, Volume2, VolumeX } from "lucide-react";
 import { languages, type Language } from "@/lib/sam";
 import type { ChatEntry } from "./SymptomChat";
 import { startDictation, type SpeechWindow } from "@/lib/dictation";
 
-const AUTO_SPEAK_KEY = "sam_auto_speak_v1";
+const AUTO_SPEAK_KEY = "sam_auto_speak_v2";
 const AUTO_LISTEN_KEY = "sam_auto_listen_v1";
 const BAR_COUNT = 19;
 
-// 1-sample silent WAV used solely to unlock Chrome/Safari autoplay on user gesture.
+// Tiny valid silent WAV used solely to unlock browser autoplay inside a user gesture.
 const SILENT_WAV =
   "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
 
@@ -20,9 +27,16 @@ const PHASE_LABEL: Record<Phase, string> = {
   Ready: "Ready to talk",
   Listening: "Listening…",
   Finishing: "Sending…",
-  Preparing: "Thinking…",
+  Preparing: "Preparing voice…",
   Speaking: "Speaking…",
 };
+
+export interface SamVoiceHandle {
+  /** Must be called synchronously inside a click/keydown gesture (e.g. Send). */
+  unlock: () => void;
+  /** Directly speak a newly arrived reply (bypasses fragile useEffect races). */
+  speakReply: (text: string, lang: Language) => void;
+}
 
 function readBoolPref(key: string, fallback: boolean): boolean {
   if (typeof window === "undefined") return fallback;
@@ -34,23 +48,21 @@ function readBoolPref(key: string, fallback: boolean): boolean {
   return fallback;
 }
 
-export function SamVoice({
-  language,
-  change,
-  draft,
-  onDraft,
-  onSend,
-  last,
-  busy,
-}: {
-  language: Language;
-  change: (language: Language) => void;
-  draft: string;
-  onDraft: (value: string) => void;
-  onSend: (text: string) => void;
-  last?: ChatEntry;
-  busy: boolean;
-}) {
+export const SamVoice = forwardRef<
+  SamVoiceHandle,
+  {
+    language: Language;
+    change: (language: Language) => void;
+    draft: string;
+    onDraft: (value: string) => void;
+    onSend: (text: string) => void;
+    last?: ChatEntry;
+    busy: boolean;
+  }
+>(function SamVoice(
+  { language, change, draft, onDraft, onSend, last, busy },
+  ref,
+) {
   const [automatic, setAutomatic] = useState<boolean>(true);
   const [autoListen, setAutoListen] = useState<boolean>(false);
   const [phase, setPhase] = useState<Phase>("Ready");
@@ -58,14 +70,14 @@ export function SamVoice({
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
 
   const panelRef = useRef<HTMLDivElement>(null);
+  // Real DOM <audio playsInline> element (far more reliable than detached new Audio() in Safari/Chrome).
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const currentRef = useRef<AbortController | null>(null);
   const finishListeningRef = useRef<(() => void) | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
   const unlockedRef = useRef<boolean>(false);
-  const lastSpokenKeyRef = useRef<string>("");
+  const activeUrlRef = useRef<string>("");
   const followUpTimerRef = useRef<number>(0);
 
-  // Latest-value refs so async playback & dictation never cancel on unrelated re-renders.
   const phaseRef = useRef<Phase>("Ready");
   const automaticRef = useRef<boolean>(true);
   const autoListenRef = useRef<boolean>(false);
@@ -73,9 +85,6 @@ export function SamVoice({
   const languageRef = useRef<Language>(language);
   const onDraftRef = useRef(onDraft);
   const onSendRef = useRef(onSend);
-  const playRef = useRef<(text?: string, fromAuto?: boolean) => Promise<void>>(
-    async () => {},
-  );
   const listenRef = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -100,7 +109,7 @@ export function SamVoice({
     onSendRef.current = onSend;
   }, [onSend]);
 
-  // Load persisted voice preferences after mount (SSR-safe).
+  // Restore saved preferences (fresh v2 key defaults Auto-speak ON for everyone).
   useEffect(() => {
     queueMicrotask(() => {
       const autoVal = readBoolPref(AUTO_SPEAK_KEY, true);
@@ -112,39 +121,12 @@ export function SamVoice({
     });
   }, []);
 
-  // Direct native <audio> element — never hijacked by AudioContext so it can never be muted.
-  const ensureAudioElement = useCallback((): HTMLAudioElement => {
-    if (!audioRef.current) {
-      const el = new Audio();
-      el.preload = "auto";
-      audioRef.current = el;
+  const revokeActiveUrl = useCallback(() => {
+    if (activeUrlRef.current) {
+      URL.revokeObjectURL(activeUrlRef.current);
+      activeUrlRef.current = "";
     }
-    return audioRef.current;
   }, []);
-
-  // Unlock browser autoplay silently on any direct user interaction inside the chat.
-  const unlockAudio = useCallback(() => {
-    if (unlockedRef.current) return;
-    try {
-      const el = ensureAudioElement();
-      el.src = SILENT_WAV;
-      el.muted = true;
-      const p = el.play();
-      if (p) {
-        void p
-          .then(() => {
-            el.pause();
-            el.muted = false;
-            el.currentTime = 0;
-            unlockedRef.current = true;
-            setAutoplayBlocked(false);
-          })
-          .catch(() => {
-            el.muted = false;
-          });
-      }
-    } catch {}
-  }, [ensureAudioElement]);
 
   const stop = useCallback(() => {
     if (followUpTimerRef.current) {
@@ -154,14 +136,88 @@ export function SamVoice({
     currentRef.current?.abort();
     currentRef.current = null;
     finishListeningRef.current = null;
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.onended = null;
-      audioRef.current.onerror = null;
+    const el = audioRef.current;
+    if (el) {
+      el.pause();
+      el.onended = null;
+      el.onerror = null;
     }
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {}
+    }
+    revokeActiveUrl();
     phaseRef.current = "Ready";
     setPhase("Ready");
+  }, [revokeActiveUrl]);
+
+  // Synchronously unlocks the DOM <audio> element inside any user gesture (Send, Enter, Talk, toggles).
+  const unlockAudio = useCallback(() => {
+    if (unlockedRef.current) return;
+    const el = audioRef.current;
+    if (!el) return;
+    try {
+      el.muted = true;
+      el.src = SILENT_WAV;
+      const promise = el.play();
+      if (promise) {
+        void promise
+          .then(() => {
+            // Only reset if real speech hasn't already started on this element.
+            if (phaseRef.current === "Ready" || phaseRef.current === "Preparing") {
+              el.pause();
+              el.currentTime = 0;
+            }
+            el.muted = false;
+            unlockedRef.current = true;
+            setAutoplayBlocked(false);
+          })
+          .catch(() => {
+            el.muted = false;
+          });
+      }
+    } catch {
+      el.muted = false;
+    }
   }, []);
+
+  // Optional browser TTS fallback if Gemini TTS endpoint is temporarily unavailable or rate-limited.
+  const speakWithBrowserFallback = useCallback(
+    (text: string, lang: Language, shouldFollowUp: boolean) => {
+      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+        return false;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = languages[lang].locale;
+        utter.rate = 0.98;
+        utter.onend = () => {
+          phaseRef.current = "Ready";
+          setPhase("Ready");
+          if (shouldFollowUp && autoListenRef.current && !document.hidden) {
+            followUpTimerRef.current = window.setTimeout(() => {
+              if (phaseRef.current === "Ready" && !document.hidden) {
+                listenRef.current();
+              }
+            }, 350);
+          }
+        };
+        utter.onerror = () => {
+          phaseRef.current = "Ready";
+          setPhase("Ready");
+        };
+        phaseRef.current = "Speaking";
+        setPhase("Speaking");
+        window.speechSynthesis.speak(utter);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [],
+  );
 
   const listen = useCallback(() => {
     unlockAudio();
@@ -181,7 +237,7 @@ export function SamVoice({
     notify(
       handsFree
         ? "Speak naturally — Sam will send automatically after a short pause."
-        : "Listening… tap Stop when you’re done, then review and send.",
+        : "Listening… tap Stop when you’re done, then press Send.",
     );
     phaseRef.current = "Listening";
     setPhase("Listening");
@@ -193,7 +249,6 @@ export function SamVoice({
       (val) => onDraftRef.current(val),
       (message, transcript) => {
         stop();
-        // In hands-free Follow-up mode, auto-send captured speech right to Sam!
         if (autoListenRef.current && transcript && transcript.trim().length > 0) {
           notify("");
           onSendRef.current(transcript.trim());
@@ -206,28 +261,21 @@ export function SamVoice({
   }, [stop, unlockAudio]);
 
   const play = useCallback(
-    async (text?: string, fromAuto = false) => {
+    async (text?: string, fromAuto = false, overrideLang?: Language) => {
       stop();
       notify("");
       setAutoplayBlocked(false);
-      const lang = languageRef.current;
+      const lang = overrideLang ?? languageRef.current;
       const controller = new AbortController();
       currentRef.current = controller;
       const { signal } = controller;
-      const player = ensureAudioElement();
-      let url = "";
-
-      const onAbort = () => {
-        player.pause();
-        player.onended = null;
-        player.onerror = null;
-        if (url) URL.revokeObjectURL(url);
-      };
-      signal.addEventListener("abort", onAbort, { once: true });
+      const player = audioRef.current;
 
       phaseRef.current = "Preparing";
       setPhase("Preparing");
+
       try {
+        let nextSrc = "/sam/" + lang + ".wav";
         if (text) {
           const result = await fetch("/api/sam", {
             method: "POST",
@@ -235,23 +283,29 @@ export function SamVoice({
             body: JSON.stringify({ action: "speak", text, language: lang }),
             signal,
           });
-          if (!result.ok) throw Error("TTS unavailable");
+          if (!result.ok) throw new Error(`TTS_${result.status}`);
           const blob = await result.blob();
           if (signal.aborted) return;
-          url = URL.createObjectURL(blob);
+          const url = URL.createObjectURL(blob);
+          activeUrlRef.current = url;
+          nextSrc = url;
+        }
+
+        if (!player) {
+          if (text && speakWithBrowserFallback(text, lang, fromAuto)) return;
+          throw new Error("NO_AUDIO_EL");
         }
 
         player.muted = false;
         player.volume = 1;
-        player.src = url || "/sam/" + lang + ".wav";
-        player.currentTime = 0;
+        player.src = nextSrc;
+        player.load();
 
         player.onended = () => {
           if (signal.aborted) return;
           const shouldFollowUp =
             fromAuto && autoListenRef.current && !document.hidden;
           stop();
-          if (url) URL.revokeObjectURL(url);
           if (shouldFollowUp) {
             followUpTimerRef.current = window.setTimeout(() => {
               if (phaseRef.current === "Ready" && !document.hidden) {
@@ -262,10 +316,10 @@ export function SamVoice({
         };
 
         player.onerror = () => {
-          if (!signal.aborted) {
-            stop();
-            notify("Audio unavailable. You can still read the chat.");
-          }
+          if (signal.aborted) return;
+          if (text && speakWithBrowserFallback(text, lang, fromAuto)) return;
+          stop();
+          notify("Audio unavailable. You can still read the chat.");
         };
 
         await player.play();
@@ -276,24 +330,42 @@ export function SamVoice({
         }
       } catch (err) {
         if (signal.aborted) return;
-        stop();
         const name = err instanceof Error ? err.name : "";
+        const msg = err instanceof Error ? err.message : "";
+        // If Gemini TTS failed (e.g. 429/503/network), gracefully fall back to browser voice!
+        if (msg.startsWith("TTS_") && text) {
+          if (speakWithBrowserFallback(text, lang, fromAuto)) {
+            return;
+          }
+        }
+        stop();
         if (name === "NotAllowedError" && fromAuto) {
           setAutoplayBlocked(true);
-          notify("Browser blocked auto-play. Tap Replay once to hear Sam.");
+          notify("Tap Replay once to allow Sam’s voice in this browser.");
         } else {
-          notify("Couldn’t play audio. Try Replay or read the chat.");
+          notify("Couldn’t play audio. Tap Replay to retry.");
         }
       }
     },
-    [ensureAudioElement, stop],
+    [speakWithBrowserFallback, stop],
   );
 
-  // Keep latest callbacks in refs so auto-speak effect NEVER cancels on re-render.
   useEffect(() => {
-    playRef.current = play;
     listenRef.current = listen;
-  }, [play, listen]);
+  }, [listen]);
+
+  // Expose imperative unlock() and speakReply() directly to ConversationPanel.
+  useImperativeHandle(
+    ref,
+    () => ({
+      unlock: unlockAudio,
+      speakReply: (text: string, lang: Language) => {
+        if (!automaticRef.current || !text.trim() || document.hidden) return;
+        void play(text, true, lang);
+      },
+    }),
+    [play, unlockAudio],
+  );
 
   function toggleAutomatic(next: boolean) {
     unlockAudio();
@@ -310,7 +382,7 @@ export function SamVoice({
       (last.language ?? "English") === language &&
       phaseRef.current === "Ready"
     ) {
-      void play(last.text, false);
+      void play(last.text, false, language);
     }
   }
 
@@ -330,7 +402,7 @@ export function SamVoice({
     }
   }
 
-  // Stop active audio cleanly when dialog closes or tab hides — without wiping preferences.
+  // Clean up audio when dialog closes or tab hides — without resetting preferences.
   useEffect(() => {
     const root = panelRef.current;
     if (!root) return;
@@ -360,7 +432,7 @@ export function SamVoice({
     };
   }, [stop]);
 
-  // Unlock autoplay on any click/key inside the chat fieldset (Send, Enter, Talk, etc.).
+  // Also unlock autoplay on any pointer/key interaction inside the chat fieldset.
   useEffect(() => {
     const field = panelRef.current?.closest("fieldset");
     if (!field) return;
@@ -373,28 +445,7 @@ export function SamVoice({
     };
   }, [unlockAudio]);
 
-  // Rock-solid auto-speak: depends ONLY on [last, language] so unrelated renders NEVER cancel it.
-  useEffect(() => {
-    if (!last || last.speaker !== "Assistant") return;
-    const msgLang = last.language ?? "English";
-    if (msgLang !== language) return;
-    const key = `${msgLang}::${last.text}`;
-    if (key === lastSpokenKeyRef.current) return;
-    lastSpokenKeyRef.current = key;
-
-    if (
-      !automaticRef.current ||
-      document.hidden ||
-      !panelRef.current?.getClientRects().length
-    ) {
-      return;
-    }
-
-    // Fire directly via ref without a cancellable timeout race.
-    void playRef.current(last.text, true);
-  }, [last, language]);
-
-  // Only stop active listening when a new message starts submitting.
+  // Stop active listening when a new message starts submitting.
   useEffect(() => {
     if (busy && phaseRef.current === "Listening") {
       queueMicrotask(stop);
@@ -413,6 +464,9 @@ export function SamVoice({
       data-state={activeVisualState}
       data-busy={busy ? "true" : "false"}
     >
+      {/* Mounted DOM audio element for reliable autoplay unlock on Chrome & Safari */}
+      <audio ref={audioRef} playsInline preload="auto" className="hidden" />
+
       <div className="sam-aurora-border" aria-hidden />
 
       <div className="sam-inner">
@@ -421,6 +475,7 @@ export function SamVoice({
             type="button"
             className="sam-siri-orb"
             onClick={() => {
+              unlockAudio();
               if (phase === "Ready") listen();
               else if (phase === "Listening") {
                 setPhase("Finishing");
@@ -516,7 +571,7 @@ export function SamVoice({
                 className="sam-btn-ghost"
                 onClick={() => {
                   unlockAudio();
-                  void play(undefined, false);
+                  void play(undefined, false, language);
                 }}
               >
                 <Play size={14} />
@@ -530,7 +585,7 @@ export function SamVoice({
                   }
                   onClick={() => {
                     unlockAudio();
-                    void play(last.text, false);
+                    void play(last.text, false, language);
                   }}
                 >
                   <Volume2 size={15} />
@@ -591,4 +646,4 @@ export function SamVoice({
       </div>
     </div>
   );
-}
+});
