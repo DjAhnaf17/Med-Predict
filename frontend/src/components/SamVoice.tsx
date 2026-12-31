@@ -4,21 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AudioLines, Mic, Play, Square, Volume2 } from "lucide-react";
 import { languages, type Language } from "@/lib/sam";
 import type { ChatEntry } from "./SymptomChat";
-
-interface Recognition {
-  lang: string;
-  start(): void;
-  abort(): void;
-  onresult: (event: {
-    results: ArrayLike<ArrayLike<{ transcript: string }>>;
-  }) => void;
-  onerror: (event: { error: string }) => void;
-  onend: () => void;
-}
-type SpeechWindow = Window & {
-  SpeechRecognition?: new () => Recognition;
-  webkitSpeechRecognition?: new () => Recognition;
-};
+import { startDictation, type SpeechWindow } from "@/lib/dictation";
 
 export function SamVoice({
   language,
@@ -37,15 +23,17 @@ export function SamVoice({
 }) {
   const [automatic, enable] = useState(false);
   const [phase, setPhase] = useState<
-    "Ready" | "Listening" | "Preparing" | "Speaking"
+    "Ready" | "Listening" | "Finishing" | "Preparing" | "Speaking"
   >("Ready");
   const [notice, notify] = useState("");
   const panel = useRef<HTMLDivElement>(null);
   const current = useRef<AbortController | null>(null);
+  const finishListening = useRef<(() => void) | null>(null);
   const previous = useRef(last);
   const stop = useCallback(() => {
     current.current?.abort();
     current.current = null;
+    finishListening.current = null;
     setPhase("Ready");
   }, []);
 
@@ -110,43 +98,19 @@ export function SamVoice({
     }
     const controller = new AbortController();
     current.current = controller;
-    const { signal } = controller;
-    try {
-      const mic = new Engine();
-      mic.lang = languages[language].locale;
-      signal.addEventListener("abort", () => mic.abort());
-      mic.onresult = (event) => {
-        if (signal.aborted) return;
-        const text = [draft.trim(), event.results[0][0].transcript]
-          .filter(Boolean)
-          .join(" ");
-        if (text.length > 600)
-          notify("Message too long. Try a shorter recording.");
-        else {
-          onDraft(text);
-          notify("Check the transcript before sending.");
-        }
+    notify("Tap Stop when you’re done, then review and send.");
+    setPhase("Listening");
+    finishListening.current = startDictation(
+      Engine,
+      languages[language].locale,
+      draft,
+      controller.signal,
+      onDraft,
+      (message) => {
         stop();
-      };
-      mic.onerror = (event) => {
-        if (signal.aborted) return;
-        notify(
-          event.error === "not-allowed"
-            ? "Allow microphone access or type below."
-            : "Couldn’t hear you. Try again or type below.",
-        );
-        stop();
-      };
-      mic.onend = () => {
-        if (!signal.aborted) stop();
-      };
-      notify("");
-      setPhase("Listening");
-      mic.start();
-    } catch {
-      stop();
-      notify("Microphone unavailable. Type your message below.");
-    }
+        notify(message);
+      },
+    );
   }
 
   useEffect(() => {
@@ -155,6 +119,7 @@ export function SamVoice({
     const wrapper = root.closest(".companion-chat");
     const quiet = () => {
       stop();
+      notify("");
       enable(false);
     };
     const hide = () => {
@@ -195,14 +160,38 @@ export function SamVoice({
   }, [last, automatic, language, play, stop]);
 
   useEffect(() => {
-    if (!busy && phase !== "Listening") return;
+    if (!busy && phase !== "Listening" && phase !== "Finishing") return;
     const field = panel.current?.closest("fieldset");
-    const cancel = () => stop();
+    const cancel = () => {
+      stop();
+      notify("");
+    };
+    const send = (event: KeyboardEvent) => {
+      if (
+        event.key === "Enter" &&
+        event.target instanceof HTMLTextAreaElement &&
+        !event.isComposing &&
+        !event.shiftKey
+      )
+        cancel();
+    };
+    const click = (event: MouseEvent) => {
+      if (
+        event.target instanceof Element &&
+        !panel.current?.contains(event.target) &&
+        event.target.closest("button")
+      )
+        cancel();
+    };
+    field?.addEventListener("keydown", send, true);
+    field?.addEventListener("click", click, true);
     field?.addEventListener("input", cancel);
     const frame = busy ? requestAnimationFrame(stop) : 0;
     return () => {
       cancelAnimationFrame(frame);
       field?.removeEventListener("input", cancel);
+      field?.removeEventListener("keydown", send, true);
+      field?.removeEventListener("click", click, true);
     };
   }, [busy, phase, stop]);
 
@@ -263,7 +252,15 @@ export function SamVoice({
               )}
           </>
         ) : (
-          <button type="button" onClick={stop}>
+          <button
+            type="button"
+            disabled={phase === "Finishing"}
+            onClick={() => {
+              if (phase !== "Listening") return stop();
+              setPhase("Finishing");
+              finishListening.current?.();
+            }}
+          >
             <Square size={16} />
             Stop
           </button>
