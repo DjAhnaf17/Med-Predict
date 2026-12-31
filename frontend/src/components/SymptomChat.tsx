@@ -208,6 +208,7 @@ export function SymptomChat({
             change={changeLanguage}
             draft={draft}
             onDraft={onDraft}
+            onSend={onSend}
             last={entries.at(-1)}
             busy={busy}
           />

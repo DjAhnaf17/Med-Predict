@@ -480,6 +480,14 @@ body:has(.companion-panel[open]) {
   opacity: 0.9;
   animation: sam-halo-pulse 1.4s ease-in-out infinite alternate;
 }
+.sam-voice[data-state="speaking"] .sam-orb-halo {
+  opacity: 0.95;
+  animation: sam-halo-pulse 0.85s ease-in-out infinite alternate;
+}
+.sam-voice[data-state="preparing"] .sam-orb-halo {
+  opacity: 0.65;
+  animation: sam-halo-pulse 1.6s ease-in-out infinite alternate;
+}
 @keyframes sam-halo-pulse {
   from { transform: scale(0.92); opacity: 0.55; }
   to { transform: scale(1.22); opacity: 0.95; }

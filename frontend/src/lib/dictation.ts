@@ -23,18 +23,25 @@ export function startDictation(
   draft: string,
   signal: AbortSignal,
   update: (text: string) => void,
-  done: (message: string) => void,
+  done: (message: string, transcript: string) => void,
+  options?: { autoStopAfterSilenceMs?: number },
 ) {
   let mic: Recognition | undefined;
-  let timer: ReturnType<typeof setTimeout>;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let silenceTimer: ReturnType<typeof setTimeout> | undefined;
   let text = draft.trim();
   let finishing = false;
   let silentEnds = 0;
   let closed = false;
 
+  function clearTimers() {
+    if (timer) clearTimeout(timer);
+    if (silenceTimer) clearTimeout(silenceTimer);
+  }
+
   function cancel() {
     closed = true;
-    clearTimeout(timer);
+    clearTimers();
     mic?.abort();
   }
   signal.addEventListener("abort", cancel, { once: true });
@@ -46,8 +53,27 @@ export function startDictation(
   ) {
     if (closed) return;
     signal.removeEventListener("abort", cancel);
+    const finalTranscript = text.trim();
     cancel();
-    done(message);
+    done(message, finalTranscript);
+  }
+
+  function scheduleSilenceStop() {
+    const wait = options?.autoStopAfterSilenceMs;
+    if (!wait || wait <= 0) return;
+    if (silenceTimer) clearTimeout(silenceTimer);
+    if (text === draft.trim()) return;
+    silenceTimer = setTimeout(() => {
+      if (closed || finishing) return;
+      finishing = true;
+      if (!mic) return finish("Sending…");
+      timer = setTimeout(() => finish("Sending…"), 1200);
+      try {
+        mic.stop();
+      } catch {
+        finish("Sending…");
+      }
+    }, wait);
   }
 
   function begin() {
@@ -61,7 +87,6 @@ export function startDictation(
       session.interimResults = true;
       session.onresult = ({ results }) => {
         if (closed || mic !== session) return;
-        // Each event contains this session's full list. Interim words may be revised.
         const parts = Array.from(results, (result) =>
           result[0]?.transcript.trim(),
         );
@@ -74,6 +99,7 @@ export function startDictation(
         }
         text = next;
         update(text);
+        scheduleSilenceStop();
       };
       session.onerror = ({ error }) => {
         if (closed || mic !== session || error === "no-speech") return;
@@ -88,7 +114,6 @@ export function startDictation(
         if (closed || mic !== session) return;
         mic = undefined;
         if (finishing) return finish();
-        // Some mobile browsers end recognition at a pause even in continuous mode.
         silentEnds = text === prefix ? silentEnds + 1 : 0;
         if (silentEnds >= 3) return finish();
         timer = setTimeout(begin, 200);
@@ -103,9 +128,9 @@ export function startDictation(
   return () => {
     if (closed || finishing) return;
     finishing = true;
+    clearTimers();
     if (!mic) return finish();
-    // Let the browser deliver the last final result before releasing the session.
-    timer = setTimeout(() => finish(), 1500);
+    timer = setTimeout(() => finish(), 1200);
     try {
       mic.stop();
     } catch {
