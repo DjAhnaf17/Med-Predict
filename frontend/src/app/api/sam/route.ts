@@ -49,43 +49,61 @@ const headers = { "Cache-Control": "private, no-store" };
 
 async function voice(text: string, language: string, signal: AbortSignal) {
   const apiKey = getGeminiApiKey();
-  if (!apiKey) throw Error();
-  const response = await fetch(
-    "https://generativelanguage.googleapis.com/v1beta/interactions",
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      cache: "no-store",
-      signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
-      body: JSON.stringify({
-        model: "gemini-3.8-flash-tts",
-        store: false,
-        input: [
+  if (!apiKey) throw new Error("MISSING_GEMINI_KEY");
+  const requestBody = JSON.stringify({
+    model: "gemini-3.8-flash-tts",
+    store: false,
+    input: [
+      {
+        type: "user_input",
+        content: [
           {
-            type: "user_input",
-            content: [
+            type: "text",
+            text,
+            annotations: [
               {
-                type: "text",
-                text,
-                annotations: [
-                  {
-                    type: "speech_metadata",
-                    style:
-                      "Speak in natural Indian " +
-                      language +
-                      " as Sam, a friendly young adult woman. Soft, warm and clear with a gently lifted pitch, an unhurried pace and short natural pauses. Read only the supplied words.",
-                  },
-                ],
+                type: "speech_metadata",
+                style:
+                  "Speak in natural Indian " +
+                  language +
+                  " as Sam, a friendly young adult woman. Soft, warm and clear with a gently lifted pitch, an unhurried pace and short natural pauses. Read only the supplied words.",
               },
             ],
           },
         ],
-        response_format: { type: "audio" },
-        generation_config: { speech_config: [{ voice: "Achernar" }] },
-      }),
-    },
-  );
-  if (!response.ok) throw Error();
+      },
+    ],
+    response_format: { type: "audio" },
+    generation_config: { speech_config: [{ voice: "Achernar" }] },
+  });
+
+  // Retry once on transient Gemini TTS errors (429 / 5xx) so back-to-back replies don't drop audio.
+  let response: Response | null = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    response = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/interactions",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        cache: "no-store",
+        signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
+        body: requestBody,
+      },
+    );
+    if (response.ok) break;
+    const retryable =
+      response.status === 429 ||
+      response.status === 500 ||
+      response.status === 502 ||
+      response.status === 503 ||
+      response.status === 504;
+    if (!retryable || attempt === 1 || signal.aborted) {
+      console.error("[api/sam:speak] Gemini TTS failed:", response.status);
+      throw new Error(`TTS_${response.status}`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 600));
+  }
+  if (!response || !response.ok) throw new Error("TTS_EMPTY");
   const data = z
     .object({
       steps: z.array(

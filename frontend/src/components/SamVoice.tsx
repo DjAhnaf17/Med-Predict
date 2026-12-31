@@ -75,6 +75,7 @@ export const SamVoice = forwardRef<
   const currentRef = useRef<AbortController | null>(null);
   const finishListeningRef = useRef<(() => void) | null>(null);
   const unlockedRef = useRef<boolean>(false);
+  const unlockingRef = useRef<boolean>(false);
   const activeUrlRef = useRef<string>("");
   const followUpTimerRef = useRef<number>(0);
 
@@ -152,11 +153,18 @@ export const SamVoice = forwardRef<
     setPhase("Ready");
   }, [revokeActiveUrl]);
 
-  // Synchronously unlocks the DOM <audio> element inside any user gesture (Send, Enter, Talk, toggles).
+  // Synchronously unlocks the DOM <audio> element once inside a user gesture (zero AbortError race).
   const unlockAudio = useCallback(() => {
-    if (unlockedRef.current) return;
+    if (
+      unlockedRef.current ||
+      unlockingRef.current ||
+      phaseRef.current !== "Ready"
+    ) {
+      return;
+    }
     const el = audioRef.current;
     if (!el) return;
+    unlockingRef.current = true;
     try {
       el.muted = true;
       el.src = SILENT_WAV;
@@ -164,8 +172,8 @@ export const SamVoice = forwardRef<
       if (promise) {
         void promise
           .then(() => {
-            // Only reset if real speech hasn't already started on this element.
-            if (phaseRef.current === "Ready" || phaseRef.current === "Preparing") {
+            unlockingRef.current = false;
+            if (phaseRef.current === "Ready") {
               el.pause();
               el.currentTime = 0;
             }
@@ -174,10 +182,15 @@ export const SamVoice = forwardRef<
             setAutoplayBlocked(false);
           })
           .catch(() => {
+            unlockingRef.current = false;
             el.muted = false;
           });
+      } else {
+        unlockingRef.current = false;
+        el.muted = false;
       }
     } catch {
+      unlockingRef.current = false;
       el.muted = false;
     }
   }, []);
@@ -192,6 +205,12 @@ export const SamVoice = forwardRef<
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(text);
         utter.lang = languages[lang].locale;
+        const prefix = languages[lang].locale.split("-")[0];
+        const voices = window.speechSynthesis.getVoices?.() ?? [];
+        const match =
+          voices.find((v) => v.lang === languages[lang].locale) ??
+          voices.find((v) => v.lang?.toLowerCase().startsWith(prefix));
+        if (match) utter.voice = match;
         utter.rate = 0.98;
         utter.onend = () => {
           phaseRef.current = "Ready";
@@ -207,6 +226,8 @@ export const SamVoice = forwardRef<
         utter.onerror = () => {
           phaseRef.current = "Ready";
           setPhase("Ready");
+          setAutoplayBlocked(true);
+          notify("Voice temporarily unavailable. Tap Replay to retry.");
         };
         phaseRef.current = "Speaking";
         setPhase("Speaking");
@@ -299,7 +320,7 @@ export const SamVoice = forwardRef<
         player.muted = false;
         player.volume = 1;
         player.src = nextSrc;
-        player.load();
+        // Avoid calling player.load() so Safari/Chrome keep the unlocked gesture state intact.
 
         player.onended = () => {
           if (signal.aborted) return;
@@ -331,20 +352,18 @@ export const SamVoice = forwardRef<
       } catch (err) {
         if (signal.aborted) return;
         const name = err instanceof Error ? err.name : "";
-        const msg = err instanceof Error ? err.message : "";
-        // If Gemini TTS failed (e.g. 429/503/network), gracefully fall back to browser voice!
-        if (msg.startsWith("TTS_") && text) {
-          if (speakWithBrowserFallback(text, lang, fromAuto)) {
-            return;
-          }
-        }
-        stop();
         if (name === "NotAllowedError" && fromAuto) {
+          stop();
           setAutoplayBlocked(true);
           notify("Tap Replay once to allow Sam’s voice in this browser.");
-        } else {
-          notify("Couldn’t play audio. Tap Replay to retry.");
+          return;
         }
+        // Any TTS/network error gracefully falls back to the browser voice so Sam still speaks.
+        if (text && speakWithBrowserFallback(text, lang, fromAuto)) {
+          return;
+        }
+        stop();
+        notify("Couldn’t play audio. Tap Replay to retry.");
       }
     },
     [speakWithBrowserFallback, stop],
