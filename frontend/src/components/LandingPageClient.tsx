@@ -5,6 +5,7 @@ import { HeartArt } from "./HeartArt";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { InstallButton } from "./InstallApp";
 import { BrandLogo } from "./BrandLogo";
 import { ArrowRight, ArrowDown, PhoneCall, Activity, ShieldCheck, Video, Stethoscope, Salad, ScanLine, CalendarDays, FolderHeart, Sparkles } from "lucide-react";
 import { DoctorAvatar } from "./DoctorsPanel";
@@ -466,6 +467,7 @@ export function LandingPageClient() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-4">
+            <InstallButton />
             <a
               href="tel:911"
               className="font-medium text-red-700 hover:underline"

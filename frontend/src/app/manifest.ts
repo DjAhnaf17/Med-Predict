@@ -15,8 +15,6 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#1246c8",
     icons: [
       { src: "/icon.svg", type: "image/svg+xml", sizes: "any" },
-      { src: "/apple-icon.svg", type: "image/svg+xml", sizes: "180x180" },
-      { src: "/med-predict-logo.jpg", type: "image/jpeg", sizes: "512x512" },
       { src: "/app-192.png", type: "image/png", sizes: "192x192" },
       { src: "/app-512.png", type: "image/png", sizes: "512x512" },
     ],

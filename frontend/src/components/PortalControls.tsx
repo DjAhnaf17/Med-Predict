@@ -63,7 +63,9 @@ export function MobileDrawer({
       aria-label="Navigation"
       className="portal-drawer"
       ref={ref}
-      onCancel={close}
+      onCancel={(event) => {
+        if (event.target === event.currentTarget) close();
+      }}
       onClick={(event) => {
         if (event.target === event.currentTarget) close();
       }}

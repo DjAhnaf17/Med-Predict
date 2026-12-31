@@ -1,4 +1,6 @@
 "use client";
+import { HealthActivity } from "./HealthActivity";
+import { InstallButton } from "./InstallApp";
 import {BrandLogo} from "./BrandLogo";
 import {MobileDrawer,ThemeButton} from "./PortalControls";
 import {PanelLeft, ArrowUpRight, ChevronRight, Leaf, History, Pill, MessagesSquare, Sparkles} from "lucide-react";
@@ -380,39 +382,16 @@ export function DashboardClient({
     );
   }, [displayed,searchQuery,level,activeNav]);
 
-  // Live severity counts for bars & donut chart
-  const severityCounts = useMemo(() => {
-    const counts = { routine: 0, mild: 0, moderate: 0, urgent: 0 };
-    for (const c of summaryChecks) {
-      if (c.isEmergency || c.severity === "urgent") counts.urgent += 1;
-      else if (c.severity === "moderate") counts.moderate += 1;
-      else if (c.severity === "routine") counts.routine += 1;
-      else counts.mild += 1;
-    }
-    return counts;
-  }, [summaryChecks]);
-
   const totalChecks = summaryChecks.length;
-  const donutCircumference = 2 * Math.PI * 64; // ~402.12
-  const routineArc =
-    totalChecks > 0
-      ? ((severityCounts.routine + severityCounts.mild) / totalChecks) *
-        donutCircumference
-      : 0;
-  const moderateArc =
-    totalChecks > 0
-      ? (severityCounts.moderate / totalChecks) * donutCircumference
-      : 0;
-  const urgentArc =
-    totalChecks > 0
-      ? (severityCounts.urgent / totalChecks) * donutCircumference
-      : 0;
+  const shortcuts = items.filter(({key}) =>
+    ["dashboard", "ai-chat", doctor ? "reports" : "symptom-check", "appointments"].includes(key)
+  );
 
   const reminders = doctor ? [
     {id: "requests", initials: "AP", avatarBg: "bg-[#d8e4fc] text-[#1246c8]",
-      title: "Review requests", subtitle: pending + " pending", action: () => setActiveNav("appointments")},
+      title: "Review requests", subtitle: pending + " pending", destination: "appointments" as const},
     {id: "reports", initials: "RP", avatarBg: "bg-[#fbe2dc] text-[#b4432d]",
-      title: "Review reports", subtitle: shared.length + " shared", action: () => {setShowOwn(false); setActiveNav("reports");}},
+      title: "Review reports", subtitle: shared.length + " shared", destination: "reports" as const},
   ] : [
     {
       id: "rem-profile",
@@ -420,7 +399,7 @@ export function DashboardClient({
       avatarBg: "bg-[#d8e4fc] text-[#1246c8]",
       title: "Complete profile details",
       subtitle: `${profilePercent}% filled`,
-      action: () => setActiveNav("profile"),
+      destination: "profile" as const,
     },
     {
       id: "rem-check",
@@ -428,7 +407,7 @@ export function DashboardClient({
       avatarBg: "bg-[#fbe2dc] text-[#b4432d]",
       title: "Run a symptom check",
       subtitle: totalChecks === 0 ? "No checks yet" : `${totalChecks} saved`,
-      action: () => setActiveNav("symptom-check"),
+      destination: "symptom-check" as const,
     },
   ];
   const visibleReminders = reminders.filter((r) => !dismissedIds.includes(r.id));
@@ -476,13 +455,24 @@ export function DashboardClient({
 
   const companionPanel = useRef<HTMLDialogElement>(null);
   const [profileRevision, reviseProfile] = useState(0);
-  function navigate(key:NavKey){
+  const pageHeading = useRef<HTMLHeadingElement>(null);
+  const previousPage = useRef(activeNav);
+  useEffect(() => {
+    if (previousPage.current === activeNav) return;
+    previousPage.current = activeNav;
     companionPanel.current?.close();
+    pageHeading.current?.focus({preventScroll: true});
+  }, [activeNav]);
+
+  function navigate(key: NavKey, visitId: string | null = null) {
     setActiveNav(key);
     setMobileMenuOpen(false);
-    if(key!=="reports")setSearchQuery("");
-    jump({id:null});
-    window.scrollTo(0,0);
+    if (key !== "reports") {
+      setSearchQuery("");
+      setLevel("");
+    }
+    jump({id:visitId});
+    window.scrollTo({top:0, behavior:"instant"});
   }
   const inlineAssistant = activeNav === "diet" || activeNav === "ai-chat";
   const conversation = (
@@ -546,6 +536,7 @@ export function DashboardClient({
       )}
 
       <div className="mt-auto px-3 pt-4 pb-6">
+        <InstallButton />
         <LogoutButton variant="sidebar" />
       </div>
     </div>
@@ -565,14 +556,14 @@ export function DashboardClient({
           <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#f5f7fc] px-4 py-3 sm:px-6">
             <div className="flex min-w-0 items-center gap-2">
               <button aria-expanded={!compact} className="icon-action hidden lg:grid" aria-label="Toggle sidebar" onClick={()=>collapse(!compact)}><PanelLeft size={19}/></button>
-            <h1 tabIndex={-1} className="text-xl font-bold tracking-tight text-[#0f2544] sm:text-[22px]">
+            <h1 ref={pageHeading} tabIndex={-1} className="text-xl font-bold tracking-tight text-[#0f2544] sm:text-[22px]">
               {NAV_ITEMS.find((n) => n.key === activeNav)?.label ?? "Dashboard"}
             </h1>
             </div>
             <div className="portal-tools flex items-center gap-2">
               {user.role==="PATIENT" && <CompanionLauncher panel={companionPanel}/>}
               <ThemeButton/>
-              {user.role!=="ADMIN"&&<Alerts counts={setCounts} go={id=>{jump({id});setActiveNav("appointments");window.dispatchEvent(new Event("focus"))}}/>}
+              {user.role!=="ADMIN"&&<Alerts counts={setCounts} go={id=>{navigate("appointments",id);window.dispatchEvent(new Event("focus"))}}/>}
 
               <div className="portal-search relative hidden sm:block">
                 <Search
@@ -583,7 +574,7 @@ export function DashboardClient({
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  onKeyDown={e=>{if(e.key==="Enter" && activeNav!=="patients")setActiveNav("reports")}} placeholder={activeNav==="patients"?"Search patients":"Search reports ↵"}
+                  onKeyDown={e=>{if(e.key==="Enter" && activeNav!=="patients")navigate("reports")}} placeholder={activeNav==="patients"?"Search patients":"Search reports ↵"}
                   aria-label={activeNav==="patients"?"Search patients":"Search reports"}
                   className="h-9 w-full rounded-lg border border-transparent bg-[#e8edf7] pr-3 pl-9 text-xs text-[#0f2544] placeholder-[#7386a3] transition focus:border-[#1246c8]/40 focus:bg-white focus:outline-none"
                 />
@@ -620,7 +611,7 @@ export function DashboardClient({
                     <h3 className="font-bold">{formatDateShort(v.startsAt)} · {formatTimeBadge(v.startsAt)} · {v.status.toLowerCase()}</h3>
                     {v.report&&<p>Shared symptoms — {v.report.symptoms.join(", ")} · {v.report.severity}</p>}
                     {v.recommendation&&<p>Recommendation — {v.recommendation}</p>}
-                    <button className="sub-action" onClick={()=>{jump({id:v.id});setActiveNav("appointments")}}>View visit <ArrowUpRight size={15}/></button>
+                    <button className="sub-action" onClick={()=>{navigate("appointments",v.id)}}>View visit <ArrowUpRight size={15}/></button>
                   </section>)}
                 </details>)}
             </section>
@@ -660,7 +651,7 @@ export function DashboardClient({
             <ReportScannerPanel />
           ) : activeNav === "doctors" ? (
             <div className="space-y-4">
-              {!doctor && <button onClick={()=>setActiveNav("appointments")} className="rounded-xl bg-[#1246c8] px-4 py-3 text-sm font-semibold text-white">
+              {!doctor && <button onClick={()=>navigate("appointments")} className="rounded-xl bg-[#1246c8] px-4 py-3 text-sm font-semibold text-white">
                 Request an appointment with an approved doctor
               </button>}
               <DoctorsPanel readOnly={doctor} />
@@ -691,7 +682,7 @@ export function DashboardClient({
                 </p>
                 <button
                   type="button"
-                  onClick={() => setActiveNav("symptom-check")}
+                  onClick={() => navigate("symptom-check")}
                   className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#1246c8] px-3.5 text-xs font-semibold text-white hover:bg-[#0e38a4]"
                 >
                   <Stethoscope className="h-3.5 w-3.5" />
@@ -742,7 +733,7 @@ export function DashboardClient({
                             {item.severity}
                           </span>
                           {sharedView ? (
-                            <button className="text-xs font-semibold text-blue-700" onClick={()=>setActiveNav("appointments")}>Appointments</button>
+                            <button className="text-xs font-semibold text-blue-700" onClick={()=>navigate("appointments")}>Appointments</button>
                           ) : (
                             <>
                               <Link
@@ -793,7 +784,7 @@ export function DashboardClient({
               <Appointments counts={counts} focusId={target.id} checks={checks} />
               <details className="rounded-xl bg-white p-4 text-sm">
                 <summary className="cursor-pointer font-medium">Demo bookings · separate from doctor appointments</summary>
-                <BookingsPanel onGoToDoctors={()=>setActiveNav("doctors")}/>
+                <BookingsPanel onGoToDoctors={()=>navigate("doctors")}/>
               </details>
             </div>
           ) : activeNav === "settings" ? (
@@ -801,19 +792,24 @@ export function DashboardClient({
               <Settings className="mx-auto text-blue-700"/>
               <h2 className="my-4 font-semibold">Account settings</h2>
               <button className="rounded-xl bg-[#1246c8] px-5 py-3 text-sm text-white"
-                onClick={()=>setActiveNav("profile")}>{doctor ? "View Profile" : "Edit Profile"}</button>
+                onClick={()=>navigate("profile")}>{doctor ? "View Profile" : "Edit Profile"}</button>
             </section>
           ) : (
             <>
               <section className="welcome">
+                <svg className="welcome-waves" viewBox="0 0 800 200" preserveAspectRatio="none" aria-hidden="true">
+                  {Array.from({length: 20}, (_,i) => (
+                    <path key={i} d={`M0 ${180+i*4} Q200 ${180-i*9} 380 ${94+i*6} T800 ${5+i*7}`}/>
+                  ))}
+                </svg>
                 <svg className="welcome-trace" viewBox="0 0 350 95" aria-hidden="true" fill="none">
                   <path d="M2 48H28L36 38L45 58L57 12L69 83L80 38L90 48H258L269 38L280 58L292 12L304 82L316 38L327 48H348"/>
                 </svg>
                 <Image alt="" width={420} height={420} src="/images/heart.webp" priority/>
                 <div>
-                  <p className="eyebrow">{doctor?user.specialty||"Clinical overview":"Your health overview"} · {todayShort}</p>
+                  <p className="eyebrow"><CalendarDays size={14}/>{todayShort}</p>
                   <h2>Welcome back, {user.fullName.replace(/^Dr\.?\s+/i,"").split(" ")[0]}.</h2>
-                  <p>{doctor?pending+" requests awaiting review · "+accepted+" accepted visits":"Check symptoms, review your results or plan your next visit."}</p>
+                  {doctor && <p>{pending} requests awaiting review · {accepted} accepted visits</p>}
                   <button className="action" onClick={()=>navigate(doctor?"appointments":"ai-chat")}>{doctor?<CalendarDays size={18}/>:<Sparkles size={18}/>}{doctor?"Review appointments":"Ask Med-Predict"}<ArrowUpRight size={17}/></button>
                 </div>
               </section>
@@ -821,18 +817,22 @@ export function DashboardClient({
                 {items.filter(n=>(doctor?["reports","appointments","messages","prescriptions"]:["symptom-check","lab-scanner","diet","appointments"]).includes(n.key)).map(({key,label,icon:Icon})=>
                 <button className="surface" key={key} onClick={()=>navigate(key)}><Icon size={22}/><span>{label}</span><ChevronRight size={16}/></button>)}
               </section>
+              {(!doctor || !visitError) && (
+                <HealthActivity checks={summaryChecks} doctor={doctor}
+                  onStart={() => navigate(doctor ? "appointments" : "symptom-check")} />
+              )}
               <section className="overview-pair">
                 <article className="surface overview-list">
                   <div><h2>Upcoming visits</h2><button onClick={()=>navigate("appointments")}>View all</button></div>
-                  {nextVisits.map(v=><button className="record-row" key={v.id} onClick={()=>{jump({id:v.id});setActiveNav("appointments")}}>
+                  {nextVisits.map(v=><button className="record-row" key={v.id} onClick={()=>{navigate("appointments",v.id)}}>
                     <CalendarDays size={20}/><span><strong>{doctor?v.patient.fullName:v.doctor.fullName}</strong><small>{formatDateShort(v.startsAt)} · {formatTimeBadge(v.startsAt)}</small></span>
                     <small className="capitalize">{v.status.toLowerCase()}</small></button>)}
                   {!nextVisits.length&&<p>{visitError?"Visits unavailable. Open Appointments to retry.":"No upcoming visits."}</p>}
                   {!doctor&&<button className="sub-action" onClick={()=>navigate("appointments")}>Request a visit <ArrowUpRight size={16}/></button>}
                 </article>
                 <article className="surface overview-list">
-                  <div><h2>{doctor?"Shared reports":"Recent checks"}</h2><button onClick={()=>navigate("reports")}>All reports</button></div>
-                  {filteredChecks.slice(0,3).map(c=><button className="record-row" key={c.id} onClick={()=>navigate("reports")}><FileText size={20}/><span><strong>{c.patientName||c.symptoms.join(", ")}</strong><small>{formatDateShort(c.createdAt)}</small></span><small className="capitalize">{c.isEmergency?"Urgent":c.severity}</small></button>)}
+                  <div><h2>{doctor?"Shared reports":"Recent checks"}</h2><button onClick={()=>{setShowOwn(false);navigate("reports")}}>All reports</button></div>
+                  {filteredChecks.slice(0,3).map(c=><button className="record-row" key={c.id} onClick={()=>{setShowOwn(false);navigate("reports")}}><FileText size={20}/><span><strong>{c.patientName||c.symptoms.join(", ")}</strong><small>{formatDateShort(c.createdAt)}</small></span><small data-level={c.isEmergency?"urgent":c.severity} className="capitalize">{c.isEmergency?"Urgent":c.severity}</small></button>)}
                   {!filteredChecks.length&&<p>{doctor?"No shared reports to display.":"Your saved symptom checks will appear here."}</p>}
                   {!doctor&&<button className="sub-action" onClick={()=>navigate("symptom-check")}>Start a check <ArrowUpRight size={16}/></button>}
                 </article>
@@ -853,7 +853,7 @@ export function DashboardClient({
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-medium text-[#4a5d79]">
-                      {doctor ? "Pending Requests" : "Total Checks"}
+                      {doctor ? "Pending Requests" : "Loaded Checks"}
                     </p>
                     <p className="mt-0.5 text-2xl font-bold tracking-tight text-[#0f2544]">
                       <AnimatedNumber
@@ -862,7 +862,7 @@ export function DashboardClient({
                       />
                     </p>
                     <p className="mt-0.5 text-[11px] text-[#6c7d96]">
-                      {doctor ? "Awaiting review" : "Till Today"}
+                      {doctor ? "Awaiting review" : "In report library"}
                     </p>
                   </div>
                 </article>
@@ -913,167 +913,9 @@ export function DashboardClient({
                 </article>
               </MotionReveal>
 
-              {/* Row 2: Main Summary Grid */}
-              <section className="med-card-soft rounded-2xl p-4 sm:p-5">
-                <div className="grid grid-cols-1 gap-5 xl:grid-cols-[0.88fr_1.05fr_1.07fr]">
-                  {/* Donut Chart */}
-                  <div className="flex flex-col">
-                    <h2 className="text-sm font-semibold text-[#0f2544]">
-                      {doctor ? "Shared report severity" : "Checks Summary " + calendarData.monthLabel}
-                    </h2>
-                    <div className="mt-5 flex flex-1 flex-col items-center justify-center">
-                      <svg
-                        viewBox="0 0 180 180"
-                        className="h-44 w-44"
-                        role="img"
-                        aria-label="Checks summary donut chart"
-                      >
-                        <circle
-                          cx="90"
-                          cy="90"
-                          r="64"
-                          fill="none"
-                          stroke="#cfdcf9"
-                          strokeWidth="28"
-                        />
-                        {totalChecks > 0 && (
-                          <>
-                            <circle
-                              cx="90"
-                              cy="90"
-                              r="64"
-                              fill="none"
-                              stroke="#1246c8"
-                              strokeWidth="28"
-                              strokeDasharray={`${routineArc} ${donutCircumference}`}
-                              strokeDashoffset="0"
-                            />
-                            <circle
-                              cx="90"
-                              cy="90"
-                              r="64"
-                              fill="none"
-                              stroke="#f2b73b"
-                              strokeWidth="28"
-                              strokeDasharray={`${moderateArc} ${donutCircumference}`}
-                              strokeDashoffset={-routineArc}
-                            />
-                            <circle
-                              cx="90"
-                              cy="90"
-                              r="64"
-                              fill="none"
-                              stroke="#e06b53"
-                              strokeWidth="28"
-                              strokeDasharray={`${urgentArc} ${donutCircumference}`}
-                              strokeDashoffset={-(routineArc + moderateArc)}
-                            />
-                          </>
-                        )}
-                      </svg>
-
-                      <ul className="mt-5 w-full max-w-[190px] space-y-2 text-xs text-[#3d4f69]">
-                        <li className="flex items-center justify-between">
-                          <span className="flex items-center gap-2">
-                            <span className="h-2.5 w-2.5 rounded-[2px] bg-[#1246c8]" />
-                            Routine / Mild
-                          </span>
-                          <span className="font-semibold">
-                            {severityCounts.routine + severityCounts.mild}
-                          </span>
-                        </li>
-                        <li className="flex items-center justify-between">
-                          <span className="flex items-center gap-2">
-                            <span className="h-2.5 w-2.5 rounded-[2px] bg-[#f2b73b]" />
-                            Moderate
-                          </span>
-                          <span className="font-semibold">
-                            {severityCounts.moderate}
-                          </span>
-                        </li>
-                        <li className="flex items-center justify-between">
-                          <span className="flex items-center gap-2">
-                            <span className="h-2.5 w-2.5 rounded-[2px] bg-[#e06b53]" />
-                            Urgent
-                          </span>
-                          <span className="font-semibold">
-                            {severityCounts.urgent}
-                          </span>
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-
-                  {/* Recent Checks */}
-                  <div className="med-card-tint flex flex-col rounded-2xl p-4">
-                    <h2 className="text-sm font-semibold text-[#1246c8]">
-                      {doctor ? "Recent Patient Reports" : "Recent Checks"}
-                    </h2>
-                    <div className="mt-3 flex items-center justify-between text-[11px] font-semibold text-[#4a5d79]">
-                      <span>Condition / Symptoms</span>
-                      <span>Time</span>
-                    </div>
-
-                    <ul className="mt-2.5 flex-1 space-y-2.5">
-                      {filteredChecks.length === 0 ? (
-                        <li className="flex flex-col items-center justify-center rounded-xl bg-white/70 px-4 py-8 text-center">
-                          <p className="text-xs font-medium text-[#4a5d79]">
-                            {doctor ? "No shared reports found" : "No symptom checks yet"}
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => setActiveNav(doctor ? "appointments" : "symptom-check")}
-                            className="mt-3 rounded-lg bg-[#1246c8] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#0e38a4]"
-                          >
-                            {doctor ? "View appointments" : "Start first check"}
-                          </button>
-                        </li>
-                      ) : (
-                        filteredChecks.slice(0, 4).map((item) => (
-                          <li
-                            key={item.id}
-                            className="flex items-center justify-between gap-2.5 rounded-xl bg-white/70 px-2.5 py-2 transition hover:bg-white"
-                          >
-                            <div className="flex min-w-0 items-center gap-2.5">
-                              <span
-                                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
-                                  item.isEmergency
-                                    ? "bg-[#fbe2dc] text-[#b4432d]"
-                                    : "bg-[#d8e4fc] text-[#1246c8]"
-                                }`}
-                              >
-                                {item.isEmergency
-                                  ? "!"
-                                  : item.topCondition.slice(0, 2).toUpperCase()}
-                              </span>
-                              <div className="min-w-0">
-                                <p className="truncate text-xs font-semibold text-[#1246c8]">
-                                  {item.patientName && item.patientName + " · "}{item.topCondition}
-                                </p>
-                                <p className="truncate text-[10.5px] capitalize text-[#5a6b84]">
-                                  {item.symptoms.join(", ")}
-                                </p>
-                              </div>
-                            </div>
-                            <span className="shrink-0 rounded-md bg-[#cddcfb] px-2.5 py-1 text-[10.5px] font-semibold text-[#1246c8]">
-                              {formatTimeBadge(item.createdAt)}
-                            </span>
-                          </li>
-                        ))
-                      )}
-                    </ul>
-
-                    <button
-                      type="button"
-                      onClick={() => {setShowOwn(false); setActiveNav("reports");}}
-                      className="mt-3 w-fit text-xs font-semibold text-[#1246c8] hover:underline"
-                    >
-                      See All
-                    </button>
-                  </div>
-
+              <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                   {/* Patient Details */}
-                  <div className="med-card-tint flex flex-col rounded-2xl p-4">
+                  <div className="med-card-tint flex flex-col rounded-2xl p-5 lg:row-span-2">
                     <h2 className="text-sm font-semibold text-[#1246c8]">
                       {doctor ? "Doctor Details" : "Patient Details"}
                     </h2>
@@ -1164,7 +1006,7 @@ export function DashboardClient({
                     <div className="mt-4 grid grid-cols-3 gap-2">
                       <button
                         type="button"
-                        onClick={() => setActiveNav(doctor ? "appointments" : "symptom-check")}
+                        onClick={() => navigate(doctor ? "appointments" : "symptom-check")}
                         className="inline-flex h-8 items-center justify-center gap-1 rounded-md bg-[#1246c8] px-2 text-[10.5px] font-semibold text-white transition hover:bg-[#0e38a4]"
                       >
                         <Stethoscope
@@ -1175,7 +1017,7 @@ export function DashboardClient({
                       </button>
                       <button
                         type="button"
-                        onClick={() => {setShowOwn(false); setActiveNav("reports");}}
+                        onClick={() => {setShowOwn(false); navigate("reports");}}
                         className="inline-flex h-8 items-center justify-center gap-1 rounded-md border border-[#1246c8]/60 bg-white px-2 text-[10.5px] font-semibold text-[#1246c8] transition hover:bg-[#e5edfd]"
                       >
                         <FileText
@@ -1186,7 +1028,7 @@ export function DashboardClient({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setActiveNav("profile")}
+                        onClick={() => navigate("profile")}
                         className="inline-flex h-8 items-center justify-center gap-1 rounded-md border border-[#1246c8]/60 bg-white px-2 text-[10.5px] font-semibold text-[#1246c8] transition hover:bg-[#e5edfd]"
                       >
                         <User
@@ -1201,63 +1043,6 @@ export function DashboardClient({
                       {doctor ? "Open Appointments to respond to patients." : "For informational use only. Consult a doctor for medical advice."}
                     </p>
                   </div>
-                </div>
-              </section>
-
-              {/* Row 3: Breakdown | Reminders | Calendar */}
-              <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                <article className="med-card-soft rounded-2xl p-5">
-                  <h2 className="text-sm font-semibold text-[#0f2544]">
-                    {doctor ? "Report Breakdown" : "Checks Breakdown"}
-                  </h2>
-                  <div className="mt-4 space-y-3.5 text-xs text-[#4a5d79]">
-                    {[
-                      {
-                        label: "Routine",
-                        count: severityCounts.routine,
-                        color: "bg-[#1246c8]",
-                      },
-                      {
-                        label: "Mild",
-                        count: severityCounts.mild,
-                        color: "bg-[#1e9e5a]",
-                      },
-                      {
-                        label: "Moderate",
-                        count: severityCounts.moderate,
-                        color: "bg-[#e89124]",
-                      },
-                      {
-                        label: "Urgent",
-                        count: severityCounts.urgent,
-                        color: "bg-[#2bb3c0]",
-                      },
-                    ].map((row) => {
-                      const width =
-                        totalChecks > 0
-                          ? Math.round((row.count / totalChecks) * 100)
-                          : 0;
-                      return (
-                        <div
-                          key={row.label}
-                          className="grid grid-cols-[68px_1fr_24px] items-center gap-3"
-                        >
-                          <span>{row.label}</span>
-                          <div className="h-2 w-full overflow-hidden rounded-full bg-[#e3eaf8]">
-                            <div
-                              className={`h-full rounded-full ${row.color}`}
-                              style={{ width: `${width}%` }}
-                            />
-                          </div>
-                          <span className="text-right text-[11px] font-semibold text-[#5a6b84]">
-                            {row.count}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </article>
-
                 <article className="med-card-tint rounded-2xl p-5">
                   <h2 className="text-sm font-semibold text-[#1246c8]">
                     Reminders
@@ -1327,7 +1112,10 @@ export function DashboardClient({
                               <button
                                 type="button"
                                 aria-label="Open task"
-                                onClick={item.action}
+                                onClick={() => {
+                                  if (item.destination === "reports") setShowOwn(false);
+                                  navigate(item.destination);
+                                }}
                                 className="flex h-6 w-6 items-center justify-center rounded bg-[#c9f0ec] text-[#128f88] transition hover:bg-[#b2e7e1]"
                               >
                                 <MessageSquare className="h-3 w-3" />
@@ -1389,14 +1177,18 @@ export function DashboardClient({
         </main>
         {user.role === "PATIENT" && (
           <HealthCompanion panel={companionPanel} key={inlineAssistant ? "inline" : profileRevision} inline={inlineAssistant}
-            name={user.fullName.trim().split(/\s+/)[0]} navigate={navigate}>
+            name={user.fullName.trim().split(/\s+/)[0]} navigate={key => {companionPanel.current?.close(); navigate(key);}}>
             {conversation}
           </HealthCompanion>
         )}
         <nav className="bottom-bar" aria-label="Quick navigation">
-          {items.filter(n=>["dashboard","ai-chat",doctor?"reports":"diet","appointments"].includes(n.key)).map(({icon:Icon,key,label})=>
-            <button key={key} onClick={()=>navigate(key)} aria-current={activeNav===key?"page":undefined}><Icon size={20}/>{key==="dashboard"?"Home":key==="appointments"?"Visits":key==="diet"?"Diet":key==="ai-chat"?"AI Chat":label}</button>)}
-          <button aria-label="More — Open navigation menu" onClick={()=>setMobileMenuOpen(true)}><Menu size={20}/>More</button>
+          {shortcuts.map(({icon:Icon,key,label})=>
+            <button key={key} onClick={()=>navigate(key)} aria-current={activeNav===key?"page":undefined}>
+              <Icon size={21}/>{key==="dashboard"?"Home":key==="appointments"?"Visits":key==="symptom-check"?"Check":label}
+            </button>)}
+          <button aria-label="More — Open navigation menu" aria-haspopup="dialog" aria-expanded={mobileMenuOpen}
+            data-active={!shortcuts.some(item => item.key === activeNav)}
+            onClick={()=>setMobileMenuOpen(true)}><Menu size={21}/>More</button>
         </nav>
       </div>
     </div>

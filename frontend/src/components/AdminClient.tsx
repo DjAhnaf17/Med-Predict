@@ -1,5 +1,6 @@
 "use client";
 import {BrandLogo} from "./BrandLogo";
+import { InstallButton } from "./InstallApp";
 import {MobileDrawer,ThemeButton} from "./PortalControls";
 import {PanelLeft} from "lucide-react";
 import {CredentialQueue} from "./Care";
@@ -494,6 +495,7 @@ export function AdminClient({
       </nav>
 
       <div className="mt-auto px-3 pt-4 pb-6">
+        <InstallButton />
         <LogoutButton variant="sidebar" />
       </div>
     </div>

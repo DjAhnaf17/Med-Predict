@@ -66,6 +66,14 @@ The homepage introduces the care tools with an original glass heart illustration
 
 The same design continues through [patient and doctor sign-in and registration](docs/phase4/README.md#account-access). Patients start at `/login` or `/register`. Doctors start at `/doctor/login` or `/doctor/register`.
 
+### Dashboard and mobile app
+
+Preview the [desktop dashboard](docs/responsive/dashboard-desktop.png), [phone dashboard](docs/responsive/dashboard-mobile.png) and [mobile menu](docs/responsive/dashboard-menu.png) with simulated records.
+
+Choose **7D**, **30D** or **90D** to explore activity by local calendar date. Select a bar to see the severity breakdown for that day or group of days. Select a severity to filter the bars. **Reset** clears both selections. Patients see their latest 50 saved checks. Doctors see reports shared with them, counted per appointment by the original check date. The charts summarize recorded activity only.
+
+On a phone, use **More** to open the full navigation menu. Choose **Install app** there, in the desktop sidebar or in the homepage footer. On iPhone or iPad, use Safari’s **Share → Add to Home Screen**. Installation requires a supported browser and HTTPS or localhost. In production, a service worker supplies a connection screen with a retry link when page navigation fails. It does not cache records or API responses. Sign-in and care features require a connection.
+
 ### Sam and weekly meal tracking
 
 In the patient dashboard, select the **Sam** button in the header to chat or open symptom checks, meal planning, lab scanning, appointments and prescriptions. Minimize to resume the panel conversation. The close button clears the panel conversation. Full-page AI Chat and Personal Diet use the existing assistant in their own workspace.
@@ -251,7 +259,7 @@ python -m backend.ml.medgemma --prepare
 python -m pytest -q tests/test_ml.py tests/test_agents.py
 
 # Frontend quality gates
-node --test frontend/tests/assistant.mjs frontend/tests/weekly-diet.mjs frontend/tests/diet.mjs
+node --test frontend/tests/check-activity.test.mjs frontend/tests/assistant.mjs frontend/tests/weekly-diet.mjs frontend/tests/diet.mjs
 npm --prefix frontend run lint
 ./frontend/node_modules/.bin/tsc -p frontend/tsconfig.json --noEmit
 npm --prefix frontend run build

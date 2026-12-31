@@ -129,6 +129,7 @@ export default async function responsive({ base, patient, doc, admin }) {
         );
         if (issues.length) failures.push([name, mode, issues]);
       }
+      if (name === "patient") await checkMobileDashboard(page);
       await page.close();
     }
     assert.deepEqual(failures, []);
@@ -138,4 +139,34 @@ export default async function responsive({ base, patient, doc, admin }) {
   } finally {
     await browser.close();
   }
+}
+
+
+// care.mjs supplies a saved check for today. Exercise both charts from a phone.
+async function checkMobileDashboard(page) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const activity = page.getByRole("region", { name: "Health activity" });
+  const bars = activity.locator(".activity-bars button");
+  for (const days of [90, 7]) {
+    await activity.getByLabel(days + "D, last " + days + " days").click();
+    assert.equal(await bars.count(), days === 7 ? 7 : 6);
+  }
+  await bars.last().press("Enter");
+  assert.equal(await bars.last().getAttribute("aria-pressed"), "true");
+  const severity = activity.locator(".severity-legend button:enabled").first();
+  await severity.click();
+  assert.equal(await severity.getAttribute("aria-pressed"), "true");
+  await activity.getByRole("button", { name: "Reset" }).click();
+  assert.equal(await bars.last().getAttribute("aria-pressed"), "false");
+  assert.equal(await severity.getAttribute("aria-pressed"), "false");
+
+  await page.getByLabel("Open navigation menu").click();
+  const menu = page.getByRole("dialog", { name: "Navigation" });
+  await menu.getByRole("button", { name: /Install app/ }).click();
+  await page.getByRole("dialog", { name: "Install Med-Predict" }).waitFor();
+  await page.keyboard.press("Escape");
+  await menu.getByRole("button", { name: "Personal Diet" }).click();
+  await page.locator("main h1").filter({ hasText: "Personal Diet" }).waitFor();
+  await page.locator(".bottom-bar").getByRole("button", { name: "Home" }).click();
+  await activity.waitFor();
 }

@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Manrope } from "next/font/google";
+import { InstallProvider } from "@/components/InstallApp";
 import "./globals.css";
 import "./clinical.css";
 import "./auth.css";
 import "./companion.css";
 import "./responsive.css";
+import "./dashboard.css";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -31,7 +33,7 @@ export const metadata: Metadata = {
   icons: {
     icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
     shortcut: ["/icon.svg"],
-    apple: ["/apple-icon.svg"],
+    apple: [{ url: "/app-192.png", sizes: "192x192", type: "image/png" }],
   },
 };
 
@@ -44,7 +46,7 @@ export default function RootLayout({
       className={`${inter.variable} ${manrope.variable} h-full antialiased`}
     >
       <body className="min-h-full font-sans text-[#0f2544] selection:bg-[#1246c8]/15 selection:text-[#0f2544]">
-        {children}
+        <InstallProvider>{children}</InstallProvider>
       </body>
     </html>
   );
