@@ -28,7 +28,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { HealthCompanion } from "./HealthCompanion";
+import { CompanionLauncher, HealthCompanion } from "./HealthCompanion";
 import { ConversationPanel } from "./ConversationPanel";
 import { BookingsPanel } from "./BookingsPanel";
 import {Alerts} from "./Care";
@@ -235,6 +235,30 @@ export function DashboardClient({
   const items=NAV_ITEMS.filter(({key})=>key==="patients"?doctor:user.role==="PATIENT" || !["wellbeing","diet","history"].includes(key));
   const [visits, setVisits] = useState<Visit[]>([]);
   const [visitError, setVisitError] = useState(false);
+
+  // Silently pre-warm the Render prediction API once per 5 min when opening the dashboard.
+  useEffect(() => {
+    try {
+      const key = "med_predict_last_warm_ts";
+      const last = Number(sessionStorage.getItem(key) || "0");
+      if (Date.now() - last < 5 * 60_000) return;
+      sessionStorage.setItem(key, String(Date.now()));
+    } catch {
+      // Ignore storage errors in private browsing.
+    }
+    const base =
+      process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
+      "https://med-predict-asit.onrender.com";
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 65_000);
+    fetch(`${base}/health`, { signal: ctrl.signal, cache: "no-store" })
+      .catch(() => {})
+      .finally(() => clearTimeout(timer));
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, []);
   useEffect(() => {
     if ((!doctor && (user.role!=="PATIENT" || activeNav!=="dashboard")) || ["appointments","messages","prescriptions"].includes(activeNav)) return;
     let request: AbortController | undefined;
@@ -545,11 +569,12 @@ export function DashboardClient({
               {NAV_ITEMS.find((n) => n.key === activeNav)?.label ?? "Dashboard"}
             </h1>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="portal-tools flex items-center gap-2">
+              {user.role==="PATIENT" && <CompanionLauncher panel={companionPanel}/>}
               <ThemeButton/>
               {user.role!=="ADMIN"&&<Alerts counts={setCounts} go={id=>{jump({id});setActiveNav("appointments");window.dispatchEvent(new Event("focus"))}}/>}
 
-              <div className="relative hidden w-44 sm:block md:w-56">
+              <div className="portal-search relative hidden sm:block">
                 <Search
                   className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#7386a3]"
                   aria-hidden="true"
@@ -559,7 +584,7 @@ export function DashboardClient({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onKeyDown={e=>{if(e.key==="Enter" && activeNav!=="patients")setActiveNav("reports")}} placeholder={activeNav==="patients"?"Search patients":"Search reports ↵"}
-                  aria-label="Search checks"
+                  aria-label={activeNav==="patients"?"Search patients":"Search reports"}
                   className="h-9 w-full rounded-lg border border-transparent bg-[#e8edf7] pr-3 pl-9 text-xs text-[#0f2544] placeholder-[#7386a3] transition focus:border-[#1246c8]/40 focus:bg-white focus:outline-none"
                 />
               </div>
@@ -576,14 +601,7 @@ export function DashboardClient({
                   <LogoutButton variant="button"/>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(true)}
-                aria-label="Open navigation menu"
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#3d4f69] transition hover:bg-white hover:text-[#1246c8] lg:hidden"
-              >
-                <Menu className="h-5 w-5" aria-hidden="true" />
-              </button>
+
             </div>
           </header>
 
@@ -803,7 +821,7 @@ export function DashboardClient({
                 {items.filter(n=>(doctor?["reports","appointments","messages","prescriptions"]:["symptom-check","lab-scanner","diet","appointments"]).includes(n.key)).map(({key,label,icon:Icon})=>
                 <button className="surface" key={key} onClick={()=>navigate(key)}><Icon size={22}/><span>{label}</span><ChevronRight size={16}/></button>)}
               </section>
-              <section className="grid gap-5 lg:grid-cols-2">
+              <section className="overview-pair">
                 <article className="surface overview-list">
                   <div><h2>Upcoming visits</h2><button onClick={()=>navigate("appointments")}>View all</button></div>
                   {nextVisits.map(v=><button className="record-row" key={v.id} onClick={()=>{jump({id:v.id});setActiveNav("appointments")}}>
@@ -1377,8 +1395,8 @@ export function DashboardClient({
         )}
         <nav className="bottom-bar" aria-label="Quick navigation">
           {items.filter(n=>["dashboard","ai-chat",doctor?"reports":"diet","appointments"].includes(n.key)).map(({icon:Icon,key,label})=>
-            <button key={key} onClick={()=>navigate(key)} aria-current={activeNav===key?"page":undefined}><Icon size={20}/>{key==="dashboard"?"Home":key==="appointments"?"Visits":key==="diet"?"Diet":key==="ai-chat"?"Assistant":label}</button>)}
-          <button onClick={()=>setMobileMenuOpen(true)}><Menu size={20}/>More</button>
+            <button key={key} onClick={()=>navigate(key)} aria-current={activeNav===key?"page":undefined}><Icon size={20}/>{key==="dashboard"?"Home":key==="appointments"?"Visits":key==="diet"?"Diet":key==="ai-chat"?"AI Chat":label}</button>)}
+          <button aria-label="More — Open navigation menu" onClick={()=>setMobileMenuOpen(true)}><Menu size={20}/>More</button>
         </nav>
       </div>
     </div>

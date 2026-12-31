@@ -6,8 +6,6 @@ from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from .workflow import stream_turn
-
 router = APIRouter()
 
 
@@ -25,6 +23,9 @@ class AgentRequest(BaseModel):
 def agents(payload: AgentRequest):
     def events():
         try:
+            # Lazy import keeps FastAPI cold startup fast when serving /health and /predict.
+            from .workflow import stream_turn
+
             for event in stream_turn(**payload.model_dump()):
                 yield json.dumps(event, allow_nan=False) + "\n"
         except Exception as exc:

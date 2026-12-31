@@ -1,23 +1,30 @@
 name: Render demo keepalive
 on:
   schedule:
-    - cron: '*/14 * * * *'
+    # Run every 9 minutes so GitHub Actions cron jitter stays under Render's 15-minute sleep threshold.
+    - cron: '*/9 * * * *'
   workflow_dispatch:
 
 permissions: {}
 
+concurrency:
+  group: render-keepalive
+  cancel-in-progress: false
+
 jobs:
   health:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 3
     steps:
-      - name: Check the public health endpoint
+      - name: Ping Render health endpoint
         run: |
-          curl --fail --silent --show-error --output /dev/null --connect-timeout 10 --max-time 85 \
+          curl --fail --silent --show-error --output /dev/null \
+            --connect-timeout 10 --max-time 85 \
+            --retry 2 --retry-delay 5 --retry-all-errors \
             https://med-predict-asit.onrender.com/health || {
               code=$?
               if [ "$code" = 28 ]; then
-                echo "::notice::Render health check timed out. The next run will retry."
+                echo "::notice::Render health check timed out while waking. The next scheduled run will retry."
               else
                 exit "$code"
               fi

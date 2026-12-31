@@ -1,5 +1,6 @@
 """FastAPI backend for Med-Predict."""
 
+from contextlib import asynccontextmanager
 from functools import lru_cache
 from typing import Any, Literal, Optional
 
@@ -14,8 +15,10 @@ from pydantic import BaseModel, Field
 from backend.graph.api import router as agent_router
 from backend.ml.confidence import assess_prediction_confidence
 from backend.ml.features import MODEL_PATH, normalize
-from backend.ml.ml_tool import predict_disease_ml
+from backend.ml.ml_tool import _load_cached_bundle, predict_disease_ml
+from backend.rag.ingest import BM25_CORPUS_PATH
 from backend.rag.retriever import (
+    _load_bm25_index,
     get_rag_coverage,
     retrieve_guidelines,
     retrieve_guidelines_with_meta,
@@ -33,7 +36,22 @@ DISCLAIMER = (
     "prescription. Always consult a licensed healthcare professional."
 )
 
-app = FastAPI(title="Med-Predict API", version="0.3.0")
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Pre-warm lightweight in-memory caches so the first /predict is instant."""
+    try:
+        load_model_bundle()
+        if not PORTABLE_ASSETS and MODEL_PATH.exists():
+            _load_cached_bundle(str(MODEL_PATH), MODEL_PATH.stat().st_mtime_ns)
+        if BM25_CORPUS_PATH.exists():
+            _load_bm25_index(str(BM25_CORPUS_PATH), BM25_CORPUS_PATH.stat().st_mtime_ns)
+    except Exception:
+        # Never block server startup if optional warm-up assets are absent.
+        pass
+    yield
+
+
+app = FastAPI(title="Med-Predict API", version="0.3.0", lifespan=lifespan)
 app.include_router(agent_router)
 
 app.add_middleware(

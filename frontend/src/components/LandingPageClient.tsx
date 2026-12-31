@@ -129,7 +129,8 @@ export function LandingPageClient() {
       process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
       "https://med-predict-asit.onrender.com";
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 8000);
+    // Allow enough time for a sleeping Render free container to finish waking up.
+    const timer = setTimeout(() => ctrl.abort(), 65_000);
     fetch(`${base}/health`, { signal: ctrl.signal, cache: "no-store" })
       .then((res) => setApiStatus(res.ok ? "ready" : "standby"))
       .catch(() => setApiStatus("standby"))

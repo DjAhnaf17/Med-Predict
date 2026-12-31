@@ -98,12 +98,22 @@ export async function POST(request: NextRequest) {
   };
 
   try {
-    const res = await fetch(`${BACKEND_URL}/predict`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(parsed.data),
-      cache: "no-store",
-    });
+    const fetchPredict = () =>
+      fetch(`${BACKEND_URL}/predict`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(parsed.data),
+        cache: "no-store",
+        signal: AbortSignal.timeout(75_000),
+      });
+
+    let res = await fetchPredict();
+    // Retry once if Render free-tier proxy briefly returns 502/503/504 while waking up.
+    if (res.status === 502 || res.status === 503 || res.status === 504) {
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      res = await fetchPredict();
+    }
+
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
       return NextResponse.json(
@@ -114,7 +124,10 @@ export async function POST(request: NextRequest) {
     backendData = json;
   } catch {
     return NextResponse.json(
-      { error: "Prediction server is offline. Make sure FastAPI is running on port 8000." },
+      {
+        error:
+          "Prediction server is waking up or offline. Please retry in a few seconds.",
+      },
       { status: 503 }
     );
   }
